@@ -20,14 +20,16 @@ Cada cambio que se sube a `main` se publica solo (ver *Acciones* en GitHub).
 ## Versión Godot: qué tiene hoy
 
 - Santiago 1810 con el mismo trazado de la versión web: Plaza de Armas, Catedral en obras, Real Audiencia, Cabildo, Consulado, Casa de Moneda, río Mapocho con el Puente de Cal y Canto y el cerro Santa Lucía.
+- Portada con **Continuar** y **Nueva partida**; eliges dónde partir (Plaza de Armas = patriotas, Real Audiencia = realistas; el lof mapuche llega con el Wallmapu), nombre, hombre o mujer y clase de época (Granadero/Dragón, Cazador, Hierbatero), con la ropa del color de tu bando.
+- Faroles que se encienden y guardan la partida.
 - Personaje en tercera persona con la cámara que se mueve (mouse o dedo), caminar, correr y saltar.
-- Javiera Carrera, Manuel Rodríguez y un aguatero con diálogos.
+- Personajes según tu bando: Javiera Carrera y Manuel Rodríguez (patriotas) o doña Josefa y el sargento Ruiz (realistas), con diálogos que te llaman por tu nombre.
 - 8 lugares para descubrir, cada uno con un dato histórico.
 - Controles de PC (WASD, Shift, Espacio, E) y de celular (joystick y botones).
 
 ## Próximos pasos del paso a Godot
 
-1. Creación de personaje (nombre, género, clase de época) y bandos.
+1. ~~Creación de personaje y bandos~~ (listo).
 2. Combate sin sangre, habilidades 1-4 y equipo de 3.
 3. Misiones, faroles de guardado y jefe final de la Plaza.
 4. Wallmapu al sur del Biobío.

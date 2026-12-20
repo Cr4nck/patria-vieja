@@ -35,7 +35,9 @@ func _ready() -> void:
 
 	modelo = Node3D.new()
 	add_child(modelo)
-	anim = get_parent().poner_modelo(modelo, "Knight", anim_lib)
+	var a: Dictionary = Datos.aspecto(Partida.bando, Partida.clase, Partida.genero)
+	anim = get_parent().poner_modelo(modelo, a.modelo, anim_lib)
+	Recolor.aplicar(modelo, a.reglas)
 
 	pivote = Node3D.new()
 	pivote.top_level = true
@@ -54,6 +56,9 @@ func _ready() -> void:
 	camara.far = 1500
 	brazo.add_child(camara)
 	camara.make_current()
+	var v := get_viewport().get_visible_rect().size
+	if v.y > v.x:
+		dist = 9.5   # en celular vertical, la cámara un poco más lejos
 	_tocar("Idle")
 
 
@@ -80,7 +85,7 @@ func hablar() -> void:
 	if ui.dialogo_abierto():
 		ui.siguiente_linea()
 	elif npc_cerca != null:
-		ui.abrir_dialogo(npc_cerca.get_meta("nombre"), npc_cerca.get_meta("lineas"))
+		get_parent().interactuar(npc_cerca)
 
 
 func _physics_process(dt: float) -> void:

@@ -28,10 +28,17 @@ const LUGARES := [
 		"dato": "Los mapuche lo llamaban Huelén. Pedro de Valdivia fundó Santiago a sus pies."},
 ]
 
+const FAROLES := [
+	{"id": "plaza", "nombre": "Plaza de Armas", "x": 16.0, "z": -10.0},
+	{"id": "puente", "nombre": "Puente de Cal y Canto", "x": -40.0, "z": -212.0},
+	{"id": "lucia", "nombre": "Cumbre del Santa Lucía", "x": 233.0, "z": 97.0},
+	{"id": "moneda", "nombre": "Casa de Moneda", "x": -150.0, "z": 175.0},
+]
+
 var jugador: CharacterBody3D
 var ui: CanvasLayer
-var descubiertos := {}
-var npcs: Array = []
+var npcs: Array = []           # personajes y faroles con los que se puede interactuar
+var faroles := {}              # id -> {nodo, luz, llama}
 var anim_lib: AnimationLibrary
 
 
@@ -45,19 +52,57 @@ func _ready() -> void:
 	_crear_edificios()
 	_crear_ciudad()
 	_crear_arboles()
+	_crear_faroles()
 	anim_lib = _cargar_animaciones()
-	_crear_npcs()
+	randomize()
 
 	ui = preload("res://scripts/ui.gd").new()
 	add_child(ui)
+	ui.visible = false
+
+	# cámara de portada mientras se crea el personaje
+	var cam := Camera3D.new()
+	cam.name = "CamaraPortada"
+	add_child(cam)
+	cam.global_position = Vector3(40, 22, 70)
+	cam.look_at(Vector3(-10, 4, -20))
+	cam.make_current()
+
+	var creacion := preload("res://scripts/creacion.gd").new()
+	creacion.listo.connect(_comenzar)
+	add_child(creacion)
+
+
+## Se llama al terminar la creación de personaje (o al continuar una partida).
+func _comenzar(continuar: bool) -> void:
+	get_node("CamaraPortada").queue_free()
+	var b: Dictionary = Datos.BANDOS[Partida.bando]
+	_crear_npcs()
+	for id in Partida.faroles:
+		_encender(id, false)
 
 	jugador = preload("res://scripts/jugador.gd").new()
 	jugador.anim_lib = anim_lib
 	jugador.ui = ui
 	add_child(jugador)
-	jugador.global_position = Vector3(0, altura(0, 18) + 1.0, 18)
-	ui.actualizar_lugares(0, LUGARES.size())
-	ui.mostrar_historia()
+	var inicio: Vector3 = b.inicio
+	var mira: float = b.mira
+	if continuar and Partida.farol_actual != "":
+		for f in FAROLES:
+			if f.id == Partida.farol_actual:
+				inicio = Vector3(f.x + 2.5, 0, f.z + 2.5)
+	inicio.y = altura(inicio.x, inicio.z) + 1.0
+	jugador.global_position = inicio
+	jugador.yaw = mira + PI
+	jugador.modelo.rotation.y = mira
+
+	ui.visible = true
+	ui.mostrar_jugador(Partida.nombre, Partida.rol(), b.color)
+	ui.actualizar_lugares(Partida.descubiertos.size(), LUGARES.size())
+	if continuar:
+		ui.aviso("¡Hola de nuevo, %s!" % Partida.nombre, "Sigues donde guardaste. Te faltan %d lugares por descubrir." % (LUGARES.size() - Partida.descubiertos.size()))
+	else:
+		ui.mostrar_historia(b.titulo, "%s, %s.\n\n%s\n\nRecorre la ciudad, habla con su gente y descubre los %d lugares icónicos de nuestra historia. Los faroles guardan tu avance." % [Partida.nombre, Partida.rol().to_lower(), b.historia, LUGARES.size()])
 
 
 func _process(_dt: float) -> void:
@@ -65,19 +110,44 @@ func _process(_dt: float) -> void:
 		return
 	var p := jugador.global_position
 	for l in LUGARES:
-		if descubiertos.has(l.nombre):
+		if Partida.descubiertos.has(l.nombre):
 			continue
 		if Vector2(p.x - l.x, p.z - l.z).length() < 22.0:
-			descubiertos[l.nombre] = true
+			Partida.descubiertos.append(l.nombre)
+			Partida.guardar()
 			ui.aviso("¡Descubriste: %s!" % l.nombre, l.dato)
-			ui.actualizar_lugares(descubiertos.size(), LUGARES.size())
-	# personaje más cercano con quien hablar
+			ui.actualizar_lugares(Partida.descubiertos.size(), LUGARES.size())
+	# personaje o farol más cercano
 	var cerca = null
+	var mejor := 4.5
 	for n in npcs:
-		if n.global_position.distance_to(p) < 4.5:
+		var d: float = n.global_position.distance_to(p)
+		if d < mejor:
+			mejor = d
 			cerca = n
 	jugador.npc_cerca = cerca
-	ui.mostrar_boton_hablar(cerca != null)
+	var texto := ""
+	if cerca != null:
+		texto = "Encender farol" if cerca.has_meta("farol") else "Hablar"
+		if cerca.has_meta("farol") and Partida.faroles.has(cerca.get_meta("farol")):
+			texto = "Guardar"
+	ui.mostrar_boton_hablar(cerca != null, texto)
+
+
+## Interactuar con lo que está cerca: hablar o encender un farol.
+func interactuar(n: Node3D) -> void:
+	if n.has_meta("farol"):
+		var id: String = n.get_meta("farol")
+		var nuevo := not Partida.faroles.has(id)
+		_encender(id, true)
+		Partida.farol_actual = id
+		Partida.guardar()
+		ui.aviso(("¡Farol encendido!" if nuevo else "Partida guardada"), "%s. Si sales del juego, con Continuar vuelves aquí." % n.get_meta("nombre"))
+	else:
+		var lineas: Array = []
+		for l in n.get_meta("lineas"):
+			lineas.append(l.replace("{n}", Partida.nombre))
+		ui.abrir_dialogo(n.get_meta("nombre"), lineas)
 
 
 # ---------------------------------------------------------------- terreno
@@ -415,7 +485,7 @@ func _cargar_animaciones() -> AnimationLibrary:
 
 
 ## Pone un modelo con animaciones dentro de "padre". Devuelve su AnimationPlayer.
-func poner_modelo(padre: Node3D, archivo: String, lib: AnimationLibrary, tinte := Color(0, 0, 0, 0)) -> AnimationPlayer:
+func poner_modelo(padre: Node3D, archivo: String, lib: AnimationLibrary) -> AnimationPlayer:
 	var m: Node3D = load("res://assets/personajes/%s.glb" % archivo).instantiate()
 	m.scale = Vector3.ONE * 0.75
 	padre.add_child(m)
@@ -427,34 +497,107 @@ func poner_modelo(padre: Node3D, archivo: String, lib: AnimationLibrary, tinte :
 	if ap.has_animation_library(""):
 		ap.remove_animation_library("")
 	ap.add_animation_library("", lib)
-	if tinte.a > 0:
-		for mi in m.find_children("*", "MeshInstance3D", true, false):
-			var mat := StandardMaterial3D.new()
-			var orig = mi.mesh.surface_get_material(0)
-			if orig is StandardMaterial3D:
-				mat = orig.duplicate()
-			mat.albedo_color = tinte
-			mi.material_override = mat
 	return ap
 
 
+func _crear_faroles() -> void:
+	for f in FAROLES:
+		var n := Node3D.new()
+		add_child(n)
+		n.position = Vector3(f.x, altura(f.x, f.z), f.z)
+		n.set_meta("farol", f.id)
+		n.set_meta("nombre", f.nombre)
+		var poste := MeshInstance3D.new()
+		var pm := CylinderMesh.new()
+		pm.top_radius = 0.12
+		pm.bottom_radius = 0.18
+		pm.height = 3.4
+		poste.mesh = pm
+		poste.material_override = _mat(Color(0.15, 0.13, 0.12))
+		poste.position.y = 1.7
+		n.add_child(poste)
+		var llama := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.6, 0.75, 0.6)
+		llama.mesh = bm
+		var mat := _mat(Color(0.35, 0.3, 0.25))
+		llama.material_override = mat
+		llama.position.y = 3.7
+		n.add_child(llama)
+		var luz := OmniLight3D.new()
+		luz.light_color = Color(1.0, 0.75, 0.4)
+		luz.light_energy = 1.2
+		luz.omni_range = 10
+		luz.position.y = 3.8
+		luz.visible = false
+		n.add_child(luz)
+		var etiqueta := Label3D.new()
+		etiqueta.text = "FAROL"
+		etiqueta.modulate = Color(1.0, 0.8, 0.4)
+		etiqueta.outline_size = 10
+		etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		etiqueta.font_size = 40
+		etiqueta.pixel_size = 0.008
+		etiqueta.position.y = 4.8
+		n.add_child(etiqueta)
+		faroles[f.id] = {"luz": luz, "llama": llama}
+		npcs.append(n)
+
+
+func _encender(id: String, con_efecto: bool) -> void:
+	if not faroles.has(id):
+		return
+	var f: Dictionary = faroles[id]
+	f.luz.visible = true
+	var m := _mat(Color(0.9, 0.55, 0.2))
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.6, 0.2)
+	m.emission_energy_multiplier = 0.6
+	f.llama.material_override = m
+	if not Partida.faroles.has(id):
+		Partida.faroles.append(id)
+	if con_efecto:
+		var t := create_tween()
+		f.llama.scale = Vector3.ONE * 1.8
+		t.tween_property(f.llama, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK)
+
+
 func _crear_npcs() -> void:
-	var datos := [
-		{"nombre": "Javiera Carrera", "modelo": "Rogue_Hooded", "pos": Vector3(8, 0, 10), "rot": PI * 0.8,
-			"lineas": [
-				"¡Hola, forastero! Soy Javiera Carrera.",
-				"Hoy es 18 de septiembre de 1810. En el Cabildo, al norte de la Plaza, los vecinos eligen una Junta de Gobierno.",
-				"Recorre Santiago y descubre sus lugares: la Catedral, el Cabildo, la Casa de Moneda, el puente sobre el Mapocho y el cerro Santa Lucía.",
-				"Cuando los conozcas todos, ¡vuelve a contarme!",
-			]},
-		{"nombre": "Manuel Rodríguez", "modelo": "Rogue", "pos": Vector3(-24, 0, -30), "rot": 0.4,
-			"lineas": [
-				"Psst... Manuel Rodríguez, para servirle.",
-				"Dicen que desde la cima del Santa Lucía se ve toda la ciudad. Queda al oriente, sigue el camino.",
-			]},
-		{"nombre": "Aguatero", "modelo": "Barbarian", "pos": Vector3(4, 0, -4), "rot": -0.6,
-			"lineas": ["¡Agua fresca del Mapocho! Bueno... casi fresca."]},
-	]
+	var aguatero := {"nombre": "Aguatero", "modelo": "Barbarian", "reglas": [], "pos": Vector3(4, 0, -4), "rot": -0.6,
+		"lineas": ["¡Agua fresca del Mapocho, {n}! Bueno... casi fresca."]}
+	var datos: Array
+	if Partida.bando == "patriotas":
+		datos = [
+			{"nombre": "Javiera Carrera", "modelo": "Rogue_Hooded", "reglas": [[Datos.VERDE, Color("#2c4f9e")]], "pos": Vector3(8, 0, 10), "rot": PI * 0.8,
+				"lineas": [
+					"¡Hola, {n}! Soy Javiera Carrera.",
+					"Hoy es 18 de septiembre de 1810. Los vecinos se reúnen en cabildo abierto para formar una Junta de Gobierno.",
+					"Recorre Santiago y descubre sus lugares: la Catedral, el Cabildo, la Casa de Moneda, el puente sobre el Mapocho y el cerro Santa Lucía.",
+					"Y enciende los faroles: así guardas tu avance.",
+				]},
+			{"nombre": "Manuel Rodríguez", "modelo": "Rogue", "reglas": [[Datos.VERDE, Color("#3a3a6a")]], "pos": Vector3(-24, 0, -30), "rot": 0.4,
+				"lineas": [
+					"Psst... Manuel Rodríguez, para servirle, {n}.",
+					"Dicen que desde la cima del Santa Lucía se ve toda la ciudad. Queda al oriente, sigue el camino.",
+				]},
+			aguatero,
+		]
+	else:
+		datos = [
+			{"nombre": "Doña Josefa", "modelo": "Rogue_Hooded", "reglas": [[Datos.VERDE, Color("#8a2430")]], "pos": Vector3(-20, 0, -22), "rot": PI * 0.9,
+				"lineas": [
+					"Buenos días, {n}. Soy doña Josefa, vecina fiel al rey.",
+					"Dicen que los criollos quieren formar una junta. La Real Audiencia no está de acuerdo.",
+					"Mientras tanto, conoce la ciudad: la Catedral, el Cabildo, la Casa de Moneda, el puente sobre el Mapocho y el cerro Santa Lucía.",
+					"Y enciende los faroles: así guardas tu avance.",
+				]},
+			{"nombre": "Sargento Ruiz", "modelo": "Knight", "reglas": [[[0.93, 1.0], Color("#9a2028")], [[0.0, 0.04], Color("#9a2028")]], "pos": Vector3(-6, 0, -34), "rot": 0.3,
+				"lineas": [
+					"¡Firmes, {n}! Sargento Ruiz, del Regimiento del Rey.",
+					"Desde la cima del Santa Lucía se vigila toda la ciudad. Queda al oriente, sigue el camino.",
+				]},
+			aguatero,
+		]
 	for d in datos:
 		var n := Node3D.new()
 		n.name = d.nombre
@@ -464,6 +607,7 @@ func _crear_npcs() -> void:
 		n.position = Vector3(d.pos.x, altura(d.pos.x, d.pos.z), d.pos.z)
 		n.rotation.y = d.rot
 		var ap := poner_modelo(n, d.modelo, anim_lib)
+		Recolor.aplicar(n, d.reglas)
 		ap.play("Idle")
 		var etiqueta := Label3D.new()
 		etiqueta.text = "!\n" + d.nombre

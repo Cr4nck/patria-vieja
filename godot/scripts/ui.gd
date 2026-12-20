@@ -6,11 +6,14 @@ var _salto_pedido := false
 var _es_tactil := false
 
 var _lugares: Label
+var _quien: Label
 var _aviso: PanelContainer
 var _aviso_titulo: Label
 var _aviso_texto: Label
 var _aviso_tiempo := 0.0
 var _historia: PanelContainer
+var _historia_titulo: Label
+var _historia_texto: Label
 var _dialogo: PanelContainer
 var _dialogo_nombre: Label
 var _dialogo_texto: Label
@@ -30,9 +33,13 @@ func _ready() -> void:
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
 
+	_quien = Label.new()
+	_quien.position = Vector2(16, 10)
+	_estilo_texto(_quien, 22)
+	raiz.add_child(_quien)
 	_lugares = Label.new()
-	_lugares.position = Vector2(16, 12)
-	_estilo_texto(_lugares, 22)
+	_lugares.position = Vector2(16, 42)
+	_estilo_texto(_lugares, 19)
 	raiz.add_child(_lugares)
 
 	var ayuda := Label.new()
@@ -76,7 +83,7 @@ func _ready() -> void:
 	_dialogo_texto.custom_minimum_size = Vector2(600, 70)
 	vd.add_child(_dialogo_texto)
 	var seguir := Button.new()
-	seguir.text = "Seguir ▸"
+	seguir.text = "Seguir"
 	seguir.size_flags_horizontal = Control.SIZE_SHRINK_END
 	seguir.pressed.connect(siguiente_linea)
 	vd.add_child(seguir)
@@ -114,12 +121,12 @@ func _ready() -> void:
 	vh.add_theme_constant_override("separation", 12)
 	_historia.add_child(vh)
 	var t := Label.new()
-	t.text = "Santiago, septiembre de 1810"
+	_historia_titulo = t
 	_estilo_texto(t, 30)
 	t.modulate = Color(1, 0.85, 0.3)
 	vh.add_child(t)
 	var h := Label.new()
-	h.text = "El rey de España está preso de Napoleón y en Santiago todos se preguntan quién debe gobernar. Los vecinos se juntarán en el Cabildo para decidirlo.\n\nRecorre la ciudad, habla con su gente y descubre los 8 lugares icónicos de nuestra historia."
+	_historia_texto = h
 	_estilo_texto(h, 19)
 	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.custom_minimum_size = Vector2(580, 0)
@@ -181,6 +188,7 @@ func _estilo_texto(l: Label, tam: int) -> void:
 
 
 func _process(dt: float) -> void:
+	_process_anchos()
 	if _aviso.visible:
 		_aviso_tiempo -= dt
 		if _aviso_tiempo <= 0:
@@ -189,11 +197,30 @@ func _process(dt: float) -> void:
 
 # ---------------------------------------------------------------- API para el juego
 
-func mostrar_historia() -> void:
+## Ancho de los paneles: se achica en celular vertical.
+func _ancho(maximo: float) -> float:
+	return minf(maximo, get_viewport().get_visible_rect().size.x - 24)
+
+
+func _process_anchos() -> void:
+	_historia.custom_minimum_size.x = _ancho(620)
+	_historia_texto.custom_minimum_size.x = _ancho(620) - 40
+	_dialogo.custom_minimum_size.x = _ancho(640)
+	_dialogo_texto.custom_minimum_size.x = _ancho(640) - 40
+	_aviso.custom_minimum_size.x = _ancho(520)
+
+
+func mostrar_historia(titulo: String, texto: String) -> void:
+	_historia_titulo.text = titulo
+	_historia_texto.text = texto
 	_historia.visible = true
 
+func mostrar_jugador(nombre: String, rol: String, color: Color) -> void:
+	_quien.text = "%s · %s" % [nombre, rol]
+	_quien.add_theme_color_override("font_color", color.lightened(0.45))
+
 func actualizar_lugares(n: int, total: int) -> void:
-	_lugares.text = "📜 Lugares descubiertos: %d / %d" % [n, total]
+	_lugares.text = "Lugares: %d / %d" % [n, total]
 	if n == total and total > 0:
 		aviso("¡Descubriste todo Santiago!", "Vuelve a la Plaza y cuéntale a Javiera Carrera.")
 
@@ -203,8 +230,9 @@ func aviso(titulo: String, texto: String) -> void:
 	_aviso.visible = true
 	_aviso_tiempo = 6.0
 
-func mostrar_boton_hablar(si: bool) -> void:
+func mostrar_boton_hablar(si: bool, texto := "Hablar") -> void:
 	_btn_hablar.visible = si and not _dialogo.visible
+	_btn_hablar.text = texto if _es_tactil else texto + " (E)"
 
 func dialogo_abierto() -> bool:
 	return _dialogo.visible or _historia.visible
