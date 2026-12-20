@@ -1,0 +1,77 @@
+# Publica el juego en GitHub Pages cada vez que se sube un cambio a main.
+#   https://<usuario>.github.io/patria-vieja/        -> versión web actual (Three.js)
+#   https://<usuario>.github.io/patria-vieja/godot/  -> versión Godot (exportada a web)
+name: Publicar juego
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Caché de Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-web
+
+      - name: Descargar Godot y plantilla web
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          V=${GODOT_VERSION}-stable
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSL -o g.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+          unzip -q g.zip && mv Godot_v${V}_linux.x86_64 godot && rm g.zip
+          curl -sSL -o t.tpz "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_export_templates.tpz"
+          mkdir -p plantillas && unzip -q -j t.tpz 'templates/web_nothreads_*' 'templates/version.txt' -d plantillas && rm t.tpz
+
+      - name: Instalar plantilla
+        run: |
+          D=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$D" && cp ~/godot/plantillas/* "$D/"
+
+      - name: Exportar versión Godot a web
+        run: |
+          mkdir -p build/godot
+          cd godot
+          ~/godot/godot --headless --import --path . || true
+          ~/godot/godot --headless --path . --export-release "Web" ../build/godot/index.html
+          ls -la ../build/godot
+
+      - name: Copiar versión web actual
+        run: |
+          cp -r web/index.html web/m build/
+          touch build/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

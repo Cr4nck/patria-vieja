@@ -1,0 +1,15 @@
+#!/bin/bash
+# Une las partes (parts/*.js) en un solo index.html. Ejecutar desde la carpeta web/.
+cd "$(dirname "$0")"
+{
+cat parts/head.html
+cat <<'X'
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+X
+cat parts/a_world.js
+echo "await new Promise(r=>setTimeout(r,60));"
+cat parts/b_build.js parts/c_chars.js parts/b2_sur.js parts/d_data.js parts/d2_gear.js parts/d3_extra.js parts/e_game.js parts/f_ui.js parts/g_multi.js parts/h_jefes.js
+echo "</script>"
+echo "</body></html>"
+} > index.html
