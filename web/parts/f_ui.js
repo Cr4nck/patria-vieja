@@ -64,7 +64,7 @@ function paintMap(){const W=(MB.x1-MB.x0)*MB.s,Hh=(MB.z1-MB.z0)*MB.s;mapBase.wid
   g.font=`700 ${14*MB.s/1.6}px Georgia`;g.fillStyle='#24303a';g.fillText('Río Mapocho',X(140),Z(-240));g.fillText('La Chimba',X(-160),Z(-330));g.fillText('La Cañada',X(100),Z(228));g.fillText('Santa Lucía',X(HILL.x),Z(HILL.z+HILL.r+14));g.fillText('Plaza de Armas',X(0),Z(4));}
 const mini=$('mini'),mx=mini.getContext('2d');
 function drawMini(){const R=150,S2=mini.width;mx.clearRect(0,0,S2,S2);mx.save();mx.beginPath();mx.arc(S2/2,S2/2,S2/2,0,7);mx.clip();
-  const span=150;const k=S2/(span*MB.s);mx.fillStyle='#6f8a52';mx.fillRect(0,0,S2,S2);
+  const span=MINISPAN;const k=S2/(span*MB.s);mx.fillStyle='#6f8a52';mx.fillRect(0,0,S2,S2);
   mx.drawImage(mapBase,(pl.x-span/2-MB.x0)*MB.s,(pl.z-span/2-MB.z0)*MB.s,span*MB.s,span*MB.s,0,0,S2,S2);
   const P2=(x,z)=>[(x-pl.x)/span*S2+S2/2,(z-pl.z)/span*S2+S2/2];
   for(const f of farolObjs){const [a,b]=P2(f.x,f.z);dot(a,b,S.faroles.includes(f.f.id)?'#6ad0ff':'#667',7,'◆');}
@@ -258,20 +258,46 @@ let shopNPC=null;
 function openShop(d){shopNPC=d;paused=true;if(document.pointerLockElement)document.exitPointerLock();drawShop();$('shopP').classList.remove('hide');}
 function closeShop(){$('shopP').classList.add('hide');paused=false;}
 $('shX').onclick=closeShop;
-function drawShop(){const d=shopNPC,lvl=S.party[0]?S.party[0].lvl:1;
-  $('shT').textContent=d?d.name:'Tu equipo';$('shS').textContent=`${S.name} · Nivel ${lvl} · ${S.reales} reales`+(d?'':' · Compra más en el armero de la Plaza o el rütrafe del lof');
+let shopTab='w';
+function drawShop(){const d=shopNPC,m0=S.party[0],lvl=m0?m0.lvl:1;
+  $('shT').textContent=d?d.name:'Inventario';$('shS').textContent=`${S.name} · Nivel ${lvl} · ${S.reales} reales`+(d?'':' · Compra más en el armero de la Plaza o con el rütrafe del lof');
+  const w=wpn(),def=armorDef(),pc=v=>Math.round(v*100)+'%';
+  const chip=(ic,v,n)=>`<div class="chip"><i>${ic}</i><div><b>${v}</b><small>${n}</small></div></div>`;
+  let st=chip('⚔',m0?Math.round(atkOf(m0)):0,'Ataque')+chip('❤',m0?maxHp(m0):0,'Vida')+chip('🛡',pc(def),'Defensa')+chip('»',pc(w.spd||1),'Velocidad');
+  if(w.reach)st+=chip('◎',w.reach+' m','Alcance');if(w.stun)st+=chip('💫',pc(w.stun),'Aturdir');if(w.heal&&w.heal!==1)st+=chip('✚',pc(w.heal),'Curación');
+  const df=(v,t)=>Math.abs(v)<.001?'':` <em class="${v>0?'up':'dn'}">(${v>0?'+':'−'}${t(Math.abs(v))})</em>`;
   const row=(kind,id,o,stat,name)=>{const own=S.inv.includes(id),on=(kind==='w'?S.eq.w:S.eq.a)===id;const need=o.lvl||1;
     let btn;if(on)btn='<button class="opt" disabled>Equipado</button>';else if(own)btn=`<button class="ok" data-eq="${kind}:${id}">Equipar</button>`;
-    else if(!d)btn='<button class="opt" disabled>No lo tienes</button>';else if(lvl<need)btn=`<button class="opt" disabled>Nivel ${need}</button>`;
+    else if(!d)btn='<button class="opt" disabled>No lo tienes</button>';else if(lvl<need)btn=`<button class="opt" disabled>🔒 Nivel ${need}</button>`;
     else btn=`<button class="ok" data-buy="${kind}:${id}"${S.reales<o.price?' disabled':''}>Comprar · ${o.price}</button>`;
-    return `<div class="it${on?' eq':''}"><span class="ii">${kind==='w'?'⚔':'🛡'}</span><div class="tx"><b>${esc(name)}</b><span>${esc(o.d)}</span><div class="st">${stat}</div></div>${btn}</div>`;};
-  const ws=Object.entries(WEAPONS).filter(([k,w])=>w.cls===S.cls&&(d||S.inv.includes(k)));
+    return `<div class="it${on?' eq':''}"><span class="ii">${kind==='w'?(S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔'):'🧥'}</span><div class="tx"><b>${esc(name)}${on?' <small style="color:#f6d98a">(puesto)</small>':''}</b><span>${esc(o.d)}</span><div class="st">${stat}</div></div>${btn}</div>`;};
+  const ws=Object.entries(WEAPONS).filter(([k,x])=>x.cls===S.cls&&(d||S.inv.includes(k)));
   const as=Object.entries(ARMORS).filter(([k])=>d||S.inv.includes(k));
-  const sg=v=>(v>=0?'+':'')+v;
-  $('shB').innerHTML=`<div class="shh">Armas de ${esc(CLASSES[S.cls].n[S.fac][S.gen==='f'?1:0].toLowerCase())}</div>`+ws.map(([k,w])=>row('w',k,w,`Ataque ${sg(w.atk)} · Velocidad ${Math.round(w.spd*100)}%`+(w.reach?` · Alcance ${w.reach} m`:'')+(w.stun?` · Aturde ${Math.round(w.stun*100)}%`:'')+(w.heal&&w.heal!==1?` · Curación ${Math.round(w.heal*100)}%`:''),wName(k,S.fac))).join('')
-    +'<div class="shh">Armaduras</div>'+as.map(([k,a])=>row('a',k,a,`Defensa ${Math.round(a.def*100)}%`,armorName(k,S.fac))).join('');
+  const sg=v=>(v>=0?'+':'')+v,n0=x=>x;
+  const list=shopTab==='w'?ws.map(([k,x])=>row('w',k,x,`Ataque ${sg(x.atk)}${df(x.atk-(w.atk||0),n0)} · Velocidad ${pc(x.spd)}${df(x.spd-(w.spd||1),pc)}`+(x.reach?` · Alcance ${x.reach} m${df(x.reach-(w.reach||x.reach),v=>v.toFixed(1)+' m')}`:'')+(x.stun?` · Aturde ${pc(x.stun)}`:'')+(x.heal&&x.heal!==1?` · Curación ${pc(x.heal)}`:''),wName(k,S.fac))).join('')
+    :as.map(([k,a])=>row('a',k,a,`Defensa ${pc(a.def)}${df(a.def-def,pc)}`,armorName(k,S.fac))).join('');
+  S.mslot=S.mslot||[null,null];
+  const eqc=(ic,n,lk)=>`<div class="eqc${lk?' lk':''}"><div class="bx">${ic}</div>${esc(n)}</div>`;
+  $('shB').innerHTML=`<div class="stats">${st}</div><div class="tabs"><button data-tab="w" class="${shopTab==='w'?'on':''}">⚔ Armas</button><button data-tab="a" class="${shopTab==='a'?'on':''}">🧥 Armaduras</button></div>`
+    +(list||'<p class="sub">Todavía no tienes otras. Búscalas en el armero de la Plaza o con el rütrafe del lof.</p>')
+    +`<div class="shh" style="text-align:center">Equipado</div><div class="eqr" style="border:0;margin-top:2px">${eqc(S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔',wName(S.eq.w,S.fac),0)}${eqc('🧥',armorName(S.eq.a,S.fac),0)}<div class="eqsep"></div>${S.mslot.map(id=>id?eqc(MYTHPOW[id].ic,MYTHPOW[id].n,0):eqc('🔒','Vence un mito',1)).join('')}</div>`;
+  $('shB').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{shopTab=b.dataset.tab;drawShop();});
   $('shB').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const [kind,id]=b.dataset.buy.split(':');const o=kind==='w'?WEAPONS[id]:ARMORS[id];if(S.reales<o.price)return;S.reales-=o.price;S.inv.push(id);SFX.chest();equip(kind,id);});
   $('shB').querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [kind,id]=b.dataset.eq.split(':');equip(kind,id);});}
+/* Ajustes (engranaje): música, sonidos, vibración, calidad y dificultad */
+function openAj(){paused=true;if(document.pointerLockElement)document.exitPointerLock();drawAj();$('ajP').classList.remove('hide');}
+function closeAj(){$('ajP').classList.add('hide');if($('menuP').classList.contains('hide'))paused=false;else refreshMenuOpts();}
+function drawAj(){const sw=(k,t,ic)=>`<div class="ajt"><div class="tt">${t}</div><div class="rw"><span class="ic">${ic}</span><button class="sw${OPT[k]?' on':''}" data-sw="${k}">${OPT[k]?'SÍ':'NO'}</button></div></div>`;
+  const seg=(t,ic,id,keys,names,cur)=>`<div class="ajt"><div class="tt">${t}</div><div class="rw"><span class="ic">${ic}</span><div class="seg">${keys.map((k,i)=>`<button data-${id}="${k}" class="${k===cur?'on':''}">${names[i]}</button>`).join('')}</div></div></div>`;
+  $('ajB').innerHTML=`<div class="ajg">${sw('music','Música','🎵')}${sw('sfx','Sonidos','🔊')}${navigator.vibrate?sw('vib','Vibración al recibir golpes','📳'):''}`
+    +seg('Calidad de imagen','🖼','q',['auto','baja','media','alta'],['Auto','Baja','Media','Alta'],QMODE)
+    +seg('Dificultad','⚔','d',['facil','normal','dificil'],['Fácil','Normal','Difícil'],OPT.diff||'normal')+`</div><div class="ajn">Si el juego se pega en tu celular, baja la calidad de imagen.</div>`;
+  $('ajB').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;OPT[k]=!OPT[k];saveOpt();if(k==='vib'&&OPT.vib)try{navigator.vibrate(80);}catch(e){}drawAj();});
+  $('ajB').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{applyQuality(b.dataset.q);drawAj();});
+  $('ajB').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{OPT.diff=b.dataset.d;saveOpt();drawAj();});}
+$('ajX').onclick=closeAj;$('mAj').onclick=()=>openAj();
+$('pAj').onpointerdown=e=>{e.stopPropagation();if(playing&&!paused)openAj();};
+$('mZoom').onpointerdown=e=>{e.stopPropagation();e.preventDefault();MINISPAN=MINISPAN<250?300:150;$('mZoom').textContent=MINISPAN<250?'🔍':'🔎';};
 function equip(kind,id){if(kind==='w')S.eq.w=id;else S.eq.a=id;buildHero();tone(740,.1,'triangle',.05);save();drawShop();}
 function openBounties(d){paused=true;if(document.pointerLockElement)document.exitPointerLock();
   const done=S.bounties.length;info('Se busca',`${done} de ${BOUNTIES.length} encargos cumplidos · Puedes hacerlos en cualquier orden`,

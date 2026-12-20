@@ -168,11 +168,12 @@ function tintBoss(f,w){f.c.root.scale.multiplyScalar(w.scale/1.3);f.c.g.traverse
 /* Barra de habilidades 1-2-3-4: teclas en el PC y casillas en el celular */
 function drawSbar(){let el=$('sbar');if(!el){el=document.createElement('div');el.id='sbar';$('hud').append(el);}
   const m=activeM();if(!m||!S.fac){el.innerHTML='';return;}const k=KIT[m.id];S.mslot=S.mslot||[null,null];
-  const SKIC={dash:'➹',shield:'🛡',smoke:'💨',heal:'✚',spinSkill:'🌀'};const sl=[{ic:SKIC[k.skill.fn]||'✶',n:k.skill.n,fn:'s1'},{ic:'✦',n:k.burst.n,fn:'s2'},...S.mslot.map((id,i)=>id?{ic:MYTHPOW[id].ic,n:MYTHPOW[id].n,fn:'s'+(i+3),id}:{ic:'·',n:'Vence a un mito',fn:'s'+(i+3),empty:1})];
-  el.innerHTML=sl.map((s,i)=>`<div class="sq${s.empty?' empty':''}" data-s="${s.fn}"><span class="ic">${s.ic}</span><span class="nm">${esc(s.n)}</span><span class="kk">${esc(keyName(BIND[s.fn]))}</span><div class="cd hide"></div></div>`).join('');
-  el.querySelectorAll('.sq').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(playing&&!paused)useSlot(b.dataset.s);}));el.dataset.k=m.id+S.mslot.join();}
+  const SKIC={dash:'➹',shield:'🛡',smoke:'💨',heal:'✚',spinSkill:'🌀'};const sl=[{ic:SKIC[k.skill.fn]||'✶',n:k.skill.n,fn:'s1'},{ic:'✦',n:k.burst.n,fn:'s2'},...S.mslot.map((id,i)=>id?{ic:MYTHPOW[id].ic,n:MYTHPOW[id].n,fn:'s'+(i+3),id}:{ic:'🔒',n:'Vence a un mito',fn:'s'+(i+3),empty:1})];
+  const wv=WEAPONS[S.eq.w]||{},eqIc=S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔';
+  el.innerHTML=`<div class="eqg"><span class="lb">Equipo</span><div class="sq" data-inv="1" title="${esc(wName(S.eq.w,S.fac)||'Arma')}"><span class="ic">${eqIc}</span></div><div class="sq" data-inv="1" title="${esc(armorName(S.eq.a,S.fac)||'Ropa')}"><span class="ic">🧥</span></div></div>`+sl.map((s,i)=>`<div class="sq${s.empty?' empty':''}" data-s="${s.fn}"><span class="ic">${s.ic}</span><span class="nm">${esc(s.n)}</span><span class="kk">${esc(keyName(BIND[s.fn]))}</span><div class="cd hide"></div></div>`).join('');
+  el.querySelectorAll('.sq').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!playing||paused)return;if(b.dataset.inv)return openShop(null);if(b.classList.contains('empty'))return toast('Casilla cerrada: vence a un mito de Chile 👑 para ganar su poder');useSlot(b.dataset.s);}));el.dataset.k=m.id+S.mslot.join()+S.eq.w+S.eq.a;}
 function useSlot(s){if(s==='s1')skill();else if(s==='s2')burstAtk();else useMyth((S.mslot||[])[+s.slice(1)-3]);}
-function updSbar(){const el=$('sbar'),m=activeM();if(!el||!m)return;if(el.dataset.k!==m.id+(S.mslot||[]).join())drawSbar();const q=el.querySelectorAll('.sq');if(q.length<4)return;
+function updSbar(){const el=$('sbar'),m=activeM();if(!el||!m)return;if(el.dataset.k!==m.id+(S.mslot||[]).join()+S.eq.w+S.eq.a)drawSbar();const q=el.querySelectorAll('.sq:not([data-inv])');if(q.length<4)return;
   const set=(b,v,txt,pct)=>{const c=b.querySelector('.cd');b.classList.toggle('ready',!v);if(v){c.classList.remove('hide');c.textContent=txt;c.style.background=pct!==undefined?`linear-gradient(0deg,#f6d98a55 ${pct}%,#000a ${pct}%)`:'';}else c.classList.add('hide');};
   set(q[0],m.cd>0,m.cd.toFixed(m.cd<1?1:0));set(q[1],m.energy<100,Math.floor(m.energy)+'%',m.energy);
   for(let i=0;i<2;i++){const id=(S.mslot||[])[i];if(id)set(q[2+i],(mcd[id]||0)>0,Math.ceil(mcd[id]||0));}}

@@ -16,7 +16,8 @@ let AC=null;function tone(f,d=.1,type='sine',v=.08,slide=0){try{AC=AC||new (wind
 const SFX={hit:()=>{tone(220,.08,'square',.05,-120);tone(660,.05,'triangle',.04)},swing:()=>tone(500,.09,'sine',.03,-300),pick:()=>{tone(880,.08);setTimeout(()=>tone(1320,.12),70)},lvl:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.07),i*90)),skill:()=>tone(330,.3,'sawtooth',.04,500),burst:()=>{tone(196,.5,'sawtooth',.05,400);tone(392,.6,'triangle',.05,300)},heal:()=>[660,880,990].forEach((f,i)=>setTimeout(()=>tone(f,.2,'sine',.05),i*70)),hurt:()=>tone(160,.15,'square',.05,-60),chest:()=>[392,523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.06),i*80))};
 
 /* ---------- Música y ambiente (todo sintetizado, sin archivos) ---------- */
-const OPT=Object.assign({music:true,sfx:true},(()=>{try{return JSON.parse(localStorage.getItem('pv3d-opt')||'{}');}catch(e){return{};}})());
+const OPT=Object.assign({music:true,sfx:true,vib:true},(()=>{try{return JSON.parse(localStorage.getItem('pv3d-opt')||'{}');}catch(e){return{};}})());
+let MINISPAN=150;  // metros que muestra el minimapa (la lupa lo cambia)
 function saveOpt(){try{localStorage.setItem('pv3d-opt',JSON.stringify(OPT));}catch(e){}if(musicG)musicG.gain.value=OPT.music?.5:0;if(ambG)ambG.gain.value=OPT.sfx?1:0;}
 let master=null,musicG,ambG,riverG,windG;
 const MUS={next:0,beat:0,style:''};const AMB={bird:2,bell:25};
@@ -125,6 +126,7 @@ addEventListener('keydown',e=>{const mv=['up','down','left','right'].some(a=>BIN
   if(!$('menuP').classList.contains('hide')){if(['Escape',BIND.menu].includes(e.code))closeMenu();return;}
   if(!$('keysP').classList.contains('hide')){if(e.code==='Escape')closeKeys();return;}
   if(!$('treeP').classList.contains('hide')){if(['Escape',BIND.tree].includes(e.code))closeTree();return;}
+  if(!$('ajP').classList.contains('hide')){if(e.code==='Escape')closeAj();return;}
   if(!$('shopP').classList.contains('hide')){if(e.code==='Escape')closeShop();return;}
   if(e.code===BIND.map){toggleMap();return;}
   if(!$('map').classList.contains('hide')){if(e.code==='Escape')toggleMap(false);return;}
@@ -242,7 +244,7 @@ function foeDown(f){f.state='down';f.t=0;f.c.play('Sit_Floor_Down',{once:true});
 function say3D(f,txt){const el=document.createElement('div');el.className='dmg';el.style.color='#fff';el.style.font='600 14px system-ui';el.textContent=txt;el.style.animationDuration='2.4s';$('labels').append(el);dmgEls.push({el,x:f.x,y:f.c.g.position.y+2.6,z:f.z,t:0,life:2.4});}
 const dmgEls=[];
 function popNum(x,y,z,v,cls){const el=document.createElement('div');el.className='dmg '+cls;el.textContent=v;$('labels').append(el);dmgEls.push({el,x:x+(rnd()-.5)*.6,y,z,t:0,life:.9});}
-function hurtPlayer(dmg,fromX,fromZ){if(pl.inv>0)return;const m=activeM();dmg=blockDmg(dmg,fromX,fromZ);if(dmg<=0){pl.inv=.2;return;}if(pl.buffDef>0)dmg=Math.round(dmg*.5);if(m.id==='yo')dmg=Math.max(1,Math.round(dmg*(1-Math.min(.7,armorDef()+TS('def')))));m.hp=Math.max(0,m.hp-dmg);popNum(pl.x,pl.y+2,pl.z,dmg,'p');SFX.hurt();
+function hurtPlayer(dmg,fromX,fromZ){if(pl.inv>0)return;const m=activeM();dmg=blockDmg(dmg,fromX,fromZ);if(dmg<=0){pl.inv=.2;return;}if(pl.buffDef>0)dmg=Math.round(dmg*.5);if(m.id==='yo')dmg=Math.max(1,Math.round(dmg*(1-Math.min(.7,armorDef()+TS('def')))));m.hp=Math.max(0,m.hp-dmg);popNum(pl.x,pl.y+2,pl.z,dmg,'p');SFX.hurt();if(OPT.vib&&navigator.vibrate)try{navigator.vibrate(60);}catch(e){}
   const c=activeC();if(c.lock<=.2)c.play('Hit_A',{once:true,speed:1.5});pl.inv=.35;
   if(m.hp<=0){toast(nm(m.id)+' quedó fuera de combate');const nx=S.party.findIndex(p=>p.hp>0);if(nx>=0)setActive(nx,true);else allDown();}refreshParty();}
 function allDown(){paused=true;fade(()=>{const f=nearestFarol();S.party.forEach(m=>m.hp=Math.round(maxHp(m)*.6));pl.x=f.pos[0]+2;pl.z=f.pos[1]+2;pl.y=H(pl.x,pl.z);setActive(0);paused=false;toast('Tu equipo descansó junto al farol de '+f.name);});}
