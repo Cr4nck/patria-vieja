@@ -28,3 +28,5 @@ function bossStates(f,dt,dpl){const D=DF(),c=f.c,rage=f.hp<f.max*.4;
     if(f.t<=0){if(rage&&!f.again){f.again=true;const d=Math.hypot(pl.x-f.x,pl.z-f.z)||1;const dx=(pl.x-f.x)/d,dz=(pl.z-f.z)/d;f.state='chargeW';f.cdir=[dx,dz];f.face=Math.atan2(dx,dz);f.t=.55;f.hitC=false;f.wind=laneTele(f.x,f.z,dx,dz,13,2.6);}
       else{f.again=false;f.state='chase';f.t=1.1*D.cd;c.play('Idle');}}return true;}
   return false;}
+/* gancho solo para pruebas automáticas (?prueba en la dirección) */
+if(new URLSearchParams(location.search).has("prueba"))window.__pv={travelTo,toggleMap,get S(){return S;},get pl(){return pl;},get foes(){return foes;}};

@@ -52,14 +52,14 @@ function applyQuality(m){QMODE=m;try{localStorage.setItem('pv3d-q',m);}catch(e){
   const q={baja:{pr:Math.min(DPR,.9),bloom:false,shadow:false,grass:.3},media:{pr:Math.min(DPR,1.3),bloom:true,shadow:true,grass:.65},alta:{pr:Math.min(DPR,2),bloom:true,shadow:true,grass:1}}[m]||{pr:Math.min(DPR,LOW?1.25:1.75),bloom:!LOW,shadow:true,grass:LOW?.6:1};
   if(Math.abs(q.pr-PR)>.001){PR=q.pr;renderer.setPixelRatio(PR);composer.setPixelRatio(PR);}bloom.enabled=q.bloom;if(sun.castShadow!==q.shadow){sun.castShadow=q.shadow;warmShaders();}Object.assign(QA,{slow:0,drops:0,ups:0,bad:0,cool:4});
   scene.traverse(o=>{if(o.userData.grass)o.count=Math.floor(o.userData.grass*q.grass);});}
-const ZOBJ={stgo:[],sur:[]};
+const ZOBJ={stgo:[],sur:[],valpo:[]};
 /* Precompila todos los shaders (las dos zonas) para que no se compilen en medio del juego. */
 let warming=null;
 function warmShaders(){if(warming)return warming;const hid=[];scene.traverse(o=>{if(!o.visible&&(o.isMesh||o.isGroup||o.isInstancedMesh)&&!o.userData.noWarm){hid.push(o);o.visible=true;}});
   let pr;try{pr=renderer.compileAsync(scene,camera);}catch(e){pr=Promise.resolve();}
   for(const o of hid)o.visible=false;/* compileAsync arma la lista de programas al llamarlo; luego solo espera */
   const end=()=>{try{for(const o of hid)o.visible=true;renderer.render(scene,camera);}catch(e){}for(const o of hid)o.visible=false;warming=null;};warming=pr.then(end,end);return warming;}
-function showZone(z){for(const o of ZOBJ.stgo)o.visible=z!=='sur';for(const o of ZOBJ.sur)o.visible=z==='sur';}
+function showZone(z){for(const o of ZOBJ.stgo)o.visible=z==='stgo';for(const o of ZOBJ.sur)o.visible=z==='sur';for(const o of ZOBJ.valpo)o.visible=z==='valpo';}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 
 /* ---------- Luz y cielo ---------- */
@@ -142,13 +142,17 @@ function bridgeH(x,z){if(x<BRIDGE.x0||x>BRIDGE.x1||z<RIVER.z0-8||z>RIVER.z1+8)re
 const SZ=2400;                         // centro de la zona sur (Wallmapu)
 const SUR={x0:-330,x1:330,z0:SZ-390,z1:SZ+310}, FORD={x0:58,x1:96};
 const inSur=z=>z>1500;
-function H(x,z){if(z>1500)return surH(x,z);return Math.max(baseH(x,z),hillH(x,z),bridgeH(x,z));}
+const VX=-3000;                        // centro de Valparaíso (al poniente, detrás de la cordillera de la costa)
+const inValpo=x=>x<-1500;
+const zoneOf=(x,z)=>x<-1500?'valpo':z>1500?'sur':'stgo';
+function H(x,z){if(x<-1500)return valpoH(x,z);if(z>1500)return surH(x,z);return Math.max(baseH(x,z),hillH(x,z),bridgeH(x,z));}
 
 /* colisiones: rectángulos [x0,z0,x1,z1] y círculos */
 const RECTS=[],CIRC=[];
 for(const i of BI)for(const j of BJ){const k=i+','+j;if(k==='0,0')continue;RECTS.push([i*P-HB,j*P-HB,i*P+HB,j*P+HB]);}
 RECTS.push([-600,RIVER.z0-1,BRIDGE.x0,RIVER.z1+1.2],[BRIDGE.x1,RIVER.z0-1,600,RIVER.z1+1.2]);
 function blocked(x,z,r){
+  if(x<-1500)return blockedValpo(x,z,r);
   if(z>1500)return blockedSur(x,z,r);
   if(x<-330||x>360||z<-380||z>330)return true;
   for(const q of RECTS)if(x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
@@ -157,6 +161,7 @@ function blocked(x,z,r){
   return false;
 }
 function placeName(x,z){
+  if(x<-1500)return placeValpo(x,z);
   if(z>1500)return placeSur(x,z);
   if(Math.abs(x)<HB&&Math.abs(z)<HB)return 'Plaza de Armas';
   if(z<RIVER.z0-2)return 'La Chimba';

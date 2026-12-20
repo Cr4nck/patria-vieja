@@ -53,7 +53,7 @@ function salaCloudflare(){if(!/^wss?:\/\//.test(PV_SERVIDOR))return null;
     for(const k of [...MP.others.keys()])if(!ch.peers.some(p=>p.peer===k))mpRemove(k);mpBadge();},()=>{});
 }catch(e){}})();
 function mpTick(dt){
-  for(const o of MP.others.values()){const p=o.p,same=inSur(p.z)===inSur(pl.z)&&playing;const d=Math.hypot(p.x-pl.x,p.z-pl.z);
+  for(const o of MP.others.values()){const p=o.p,same=zoneOf(p.x,p.z)===zoneOf(pl.x,pl.z)&&playing;const d=Math.hypot(p.x-pl.x,p.z-pl.z);
     const vis=same&&d<170;o.c.visible=vis;if(!vis){o.el.style.display='none';continue;}
     if(Math.hypot(p.x-o.x,p.z-o.z)>30){o.x=p.x;o.z=p.z;o.y=p.y;}
     const k=Math.min(1,dt*10);o.x+=(p.x-o.x)*k;o.z+=(p.z-o.z)*k;o.y+=(p.y-o.y)*k;let dr=p.r-o.r;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.r+=dr*k;

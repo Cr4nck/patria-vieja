@@ -2,7 +2,7 @@
 /* =========================================================
    ESTADO Y JUEGO
    ========================================================= */
-const fresh=fac=>({fac,name:'',gen:'m',cls:'guerrero',stage:0,deliv:[],fichas:[],side:0,sc:[],chests:[],faroles:[fac==='mapuche'?'s_lof':'plaza'],eq:{},inv:[],bounties:[],reales:0,party:[],active:0,pos:null});
+const fresh=fac=>({fac,name:'',gen:'m',cls:'guerrero',stage:0,deliv:[],fichas:[],side:0,sc:[],chests:[],faroles:[fac==='mapuche'?'s_lof':'plaza'],eq:{},inv:[],bounties:[],reales:0,party:[],active:0,pos:null,vp:{imp:0,cajas:[]}});
 let S=fresh(null);
 let playing=false,paused=false,T=0;
 const xpNeed=l=>l*90;
@@ -348,13 +348,19 @@ function talk(n){const d=n.d,F=FAC[S.fac];const c=n.c;c.g.rotation.y=Math.atan2(
     if(S.side===0)return openDlg(d,sd.offer,()=>{S.side=1;makeItems();refreshQuest();save();});
     if(S.side===1&&S.sc.length>=5)return openDlg(d,[sd.done],()=>{S.side=2;S.reales+=50;gainXP(80);refreshQuest();save();});
     if(S.side===1)return openDlg(d,[sd.wait+` (${S.sc.length}/5)`]);}
-  if(d.travel){return openDlg(d,[d.say],()=>travelTo(d.travel));}
+  if(d.vimp){const V=S.vp=S.vp||{imp:0,cajas:[]};V.cajas=V.cajas||[];
+    if(!V.imp)return openDlg(d,d.offer,()=>{V.imp=1;makeVCajas();refreshQuest();save();});
+    if(V.imp===1&&V.cajas.length>=5)return openDlg(d,d.done,()=>{V.imp=2;S.reales+=80;gainXP(120);refreshQuest();save();
+      info('Lo que pasó de verdad','La primera imprenta de Chile','<p>La imprenta llegó a Valparaíso en noviembre de 1811, en la fragata Galloway, desde Estados Unidos. Con ella vinieron tres tipógrafos, entre ellos Samuel Burr Johnston.</p><p>El 13 de febrero de 1812 salió en Santiago el primer número de la <b>Aurora de Chile</b>, el primer periódico del país. Lo escribía fray Camilo Henríquez.</p><p>Antes, en Chile casi todo lo impreso llegaba de afuera. Con la imprenta, las ideas y las noticias empezaron a circular mucho más rápido.</p>');});
+    if(V.imp===1)return openDlg(d,[d.wait+` (${V.cajas.length}/5)`]);
+    return openDlg(d,[d.after]);}
+  if(d.travel){return openDlg(d,[d.say],()=>travelTo(d.travel,zoneOf(n.x,n.z)));}
   if(d.shop){return openDlg(d,[d.say],()=>openShop(d));}
   if(d.train){return openDlg(d,[d.say],()=>openTrainer(d));}
   if(d.board){return openDlg(d,[d.say],()=>openBounties(d));}
   if(d.heal){return openDlg(d,[d.say],()=>{S.party.forEach(m=>m.hp=maxHp(m));SFX.heal();burst(pl.x,pl.y+1,pl.z,0x8af08a,16,3,.8);refreshParty();});}
   openDlg(d,[d.say||'Buenos días.']);}
-function travelTo(dest){paused=true;fade(()=>{const p=dest==='sur'?[36,SZ-290,0]:[-100,229,Math.PI];pl.x=p[0];pl.z=p[1];pl.face=p[2];pl.y=H(pl.x,pl.z);pl.vy=0;camS.yaw=pl.face+Math.PI;camTgt.set(pl.x,pl.y+1.4,pl.z);paused=false;flashBanner(dest==='sur'?'Río Biobío':'Santiago',dest==='sur'?'La frontera del Wallmapu':'Vuelves a La Cañada');});}
+function travelTo(dest,desde){paused=true;fade(()=>{const p=dest==='sur'?[36,SZ-290,0]:dest==='valpo'?[VX+244,12,-Math.PI/2]:desde==='valpo'?[-148,229,Math.PI]:[-100,229,Math.PI];pl.x=p[0];pl.z=p[1];pl.face=p[2];pl.y=H(pl.x,pl.z);pl.vy=0;camS.yaw=pl.face+Math.PI;camTgt.set(pl.x,pl.y+1.4,pl.z);paused=false;flashBanner(dest==='sur'?'Río Biobío':dest==='valpo'?'Valparaíso':'Santiago',dest==='sur'?'La frontera del Wallmapu':dest==='valpo'?'El puerto del reino':'Vuelves a La Cañada');if(dest==='valpo')makeVCajas();});}
 function addMember(id,npc){if(S.party.some(m=>m.id===id))return;const lvl=Math.max(2,...S.party.map(m=>m.lvl));S.party.push(newMember(id,lvl));ensurePartyChars();
   if(npc)removeNPC(id);else removeNPC(id);burst(pl.x,pl.y+1,pl.z,0xffe08a,20,3,.9);SFX.lvl();
   toast(`${nm(id)} se une a tu equipo. Cámbialo con la tecla ${S.party.length} o tocando su retrato`);refreshParty();}
