@@ -40,6 +40,7 @@ var ui: CanvasLayer
 var npcs: Array = []           # personajes y faroles con los que se puede interactuar
 var faroles := {}              # id -> {nodo, luz, llama}
 var anim_lib: AnimationLibrary
+var combate
 
 
 func _ready() -> void:
@@ -94,6 +95,9 @@ func _comenzar(continuar: bool) -> void:
 	inicio.y = altura(inicio.x, inicio.z) + 1.0
 	jugador.global_position = inicio
 	jugador.yaw = mira + PI
+	combate = preload("res://scripts/combate.gd").new()
+	add_child(combate)
+	combate.iniciar(self)
 	jugador.modelo.rotation.y = mira
 
 	ui.visible = true

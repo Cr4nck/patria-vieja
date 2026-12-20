@@ -24,6 +24,7 @@ var _joy_base: Control
 var _joy_dedo := -1
 var _joy_centro := Vector2.ZERO
 var _cam_dedo := -1
+var _botones: Array = []     # botones táctiles: tocarlos no gira la cámara
 
 
 func _ready() -> void:
@@ -93,17 +94,19 @@ func _ready() -> void:
 	_btn_hablar = Button.new()
 	_btn_hablar.text = "Hablar (E)" if not _es_tactil else "Hablar"
 	_btn_hablar.add_theme_font_size_override("font_size", 24)
-	_abajo.call_deferred(_btn_hablar, true, Vector2(-200, -230) if _es_tactil else Vector2(-180, -80))
+	_abajo.call_deferred(_btn_hablar, true, Vector2(-330, -345))
 	_btn_hablar.custom_minimum_size = Vector2(150, 64)
 	_btn_hablar.pressed.connect(func(): get_tree().current_scene.jugador.hablar())
 	_btn_hablar.visible = false
+	registrar_boton(_btn_hablar)
 	raiz.add_child(_btn_hablar)
 	if _es_tactil:
 		var saltar := Button.new()
 		saltar.text = "Saltar"
 		saltar.add_theme_font_size_override("font_size", 24)
-		_abajo.call_deferred(saltar, true, Vector2(-180, -140))
-		saltar.custom_minimum_size = Vector2(130, 100)
+		_abajo.call_deferred(saltar, true, Vector2(-330, -250))
+		saltar.custom_minimum_size = Vector2(150, 80)
+		registrar_boton(saltar)
 		saltar.button_down.connect(func(): _salto_pedido = true)
 		raiz.add_child(saltar)
 		_joy_base = Control.new()
@@ -262,6 +265,21 @@ func pidio_salto() -> bool:
 
 # ---------------------------------------------------------------- táctil: joystick y cámara
 
+func es_tactil() -> bool:
+	return _es_tactil
+
+
+func registrar_boton(b: Control) -> void:
+	_botones.append(b)
+
+
+func _sobre_boton(p: Vector2) -> bool:
+	for b in _botones:
+		if is_instance_valid(b) and b.is_visible_in_tree() and b.get_global_rect().has_point(p):
+			return true
+	return false
+
+
 func _input(e: InputEvent) -> void:
 	if not _es_tactil:
 		return
@@ -271,7 +289,7 @@ func _input(e: InputEvent) -> void:
 			if e.position.x < ancho * 0.4 and _joy_dedo == -1:
 				_joy_dedo = e.index
 				_joy_centro = e.position
-			elif e.position.x >= ancho * 0.4 and _cam_dedo == -1:
+			elif e.position.x >= ancho * 0.4 and _cam_dedo == -1 and not _sobre_boton(e.position):
 				_cam_dedo = e.index
 		else:
 			if e.index == _joy_dedo:

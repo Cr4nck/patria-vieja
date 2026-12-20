@@ -96,3 +96,56 @@ static func aspecto(bando: String, clase: String, genero: String) -> Dictionary:
 	if f:
 		return {"modelo": "Rogue_Hooded", "reglas": [[VERDE, verde_o_morado]]}
 	return {"modelo": "Mage", "reglas": [[MORADO, verde_o_morado], [[0.9, 1.0], Color("#7a5a3a")]]}
+
+
+# ---------------------------------------------------------------- combate (de KIT y LOOK en la versión web)
+
+## Compañeros del equipo de 3, según bando.
+const EQUIPO := {
+	"patriotas": ["yo", "rodriguez", "javiera"],
+	"realistas": ["yo", "ruiz", "josefa"],
+}
+
+const KITS := {
+	"rodriguez": {"nombre": "Manuel Rodríguez", "vida": 110, "ataque": 14, "alcance": "melee",
+		"habilidad": {"n": "Disfraz", "cd": 9.0, "fn": "humo"}, "especial": {"n": "Montonera", "fn": "giro"},
+		"modelo": "Rogue_Hooded", "reglas": [[VERDE, Color("#7c2727")]]},
+	"javiera": {"nombre": "Javiera Carrera", "vida": 95, "ataque": 10, "alcance": "ranged",
+		"habilidad": {"n": "Ánimo", "cd": 10.0, "fn": "curar"}, "especial": {"n": "Bandera", "fn": "campo"},
+		"modelo": "Mage", "reglas": [[MORADO, Color("#2f7d68")]]},
+	"ruiz": {"nombre": "Sargento Ruiz", "vida": 150, "ataque": 12, "alcance": "melee",
+		"habilidad": {"n": "Molinete", "cd": 8.0, "fn": "molinete"}, "especial": {"n": "Carga de dragones", "fn": "giro"},
+		"modelo": "Barbarian", "reglas": [[AZUL, Color("#b02a33")]]},
+	"josefa": {"nombre": "Doña Josefa", "vida": 95, "ataque": 10, "alcance": "ranged",
+		"habilidad": {"n": "Remedio", "cd": 10.0, "fn": "curar"}, "especial": {"n": "Cuidados", "fn": "campo"},
+		"modelo": "Mage", "reglas": [[MORADO, Color("#6a3a8c")]]},
+}
+
+## Rivales de cada bando y dónde acampan (se rinden, no hay sangre).
+const RIVALES := {
+	"patriotas": {"nombre": "Alborotador", "modelo": "Barbarian", "reglas": [[AZUL, Color("#7a6a55")]],
+		"campamentos": [Vector2(-118, 30), Vector2(-60, -195), Vector2(150, 40)]},
+	"realistas": {"nombre": "Salteador", "modelo": "Barbarian", "reglas": [[AZUL, Color("#4d4842")]],
+		"campamentos": [Vector2(-102, 225), Vector2(-60, -195), Vector2(150, 40)]},
+}
+
+const FRASES_RENDICION := ["¡Me rindo, me rindo!", "¡Está bien, ya nos vamos!", "¡Basta! ¡Me rindo!", "¡Uf! Tú ganas."]
+
+
+## Kit del héroe del jugador según bando, clase y género (heroKit en la web).
+static func kit_heroe(bando: String, clase: String, genero: String) -> Dictionary:
+	var k := {"nombre": rol(bando, clase, genero)}
+	if clase == "guerrero":
+		k.merge({"vida": 135, "ataque": 14, "alcance": "melee",
+			"habilidad": {"n": "Carga", "cd": 7.0, "fn": "carga"} if bando != "realistas" else {"n": "Escudo", "cd": 8.0, "fn": "escudo"},
+			"especial": {"n": "¡Viva la Junta!" if bando == "patriotas" else "¡Por el Rey!", "fn": "onda"}})
+	elif clase == "cazador":
+		k.merge({"vida": 110, "ataque": 13, "alcance": "bolt",
+			"habilidad": {"n": "Lluvia de virotes", "cd": 8.0, "fn": "lluvia"}, "especial": {"n": "Tiro certero", "fn": "certero"}})
+	else:
+		k.merge({"vida": 105, "ataque": 11, "alcance": "ranged",
+			"habilidad": {"n": "Hierbas curativas", "cd": 9.0, "fn": "curar"}, "especial": {"n": "Jardín de ánimo", "fn": "campo"}})
+	var a := aspecto(bando, clase, genero)
+	k.modelo = a.modelo
+	k.reglas = a.reglas
+	return k

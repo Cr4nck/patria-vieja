@@ -1,0 +1,651 @@
+extends Node
+## Combate sin sangre y equipo de 3 (como la versión web).
+## - Ataque según el alcance del personaje: cuerpo a cuerpo (combo de 3), disparo de hierbas o virote.
+## - Habilidad (Q) con enfriamiento y Especial (R) que se carga al golpear.
+## - Equipo de 3 que se cambia en plena pelea (1, 2, 3 o tocando su retrato).
+## - Los rivales se rinden; si todo tu equipo queda fuera de combate, descansa junto al último farol.
+
+const RivalScript := preload("res://scripts/rival.gd")
+
+var main
+var miembros: Array = []     # [{id, kit, vida, max, energia, cd}]
+var activo := 0
+var rivales: Array = []
+var proyectiles: Array = []  # [{nodo, dir, objetivo, t, mult, rapido}]
+var campos: Array = []       # [{nodo, pos, t, tick}]
+var campamentos: Array = []  # [{pos, rivales:[], espera}]
+var combo := 0
+var combo_t := 0.0
+var escudo := 0.0
+var animo := 0.0             # +25% de ataque
+
+var capa: CanvasLayer
+var dibujo: Control
+var _numeros: Array = []     # números de daño flotantes [{pos, texto, color, t}]
+var _retratos: Array = []
+var _btn_hab: Button
+var _btn_esp: Button
+var _barra_esp: ProgressBar
+
+
+func iniciar(m) -> void:
+	main = m
+	for id in Datos.EQUIPO[Partida.bando]:
+		var kit: Dictionary = Datos.kit_heroe(Partida.bando, Partida.clase, Partida.genero) if id == "yo" else Datos.KITS[id]
+		if id == "yo":
+			kit.nombre = Partida.nombre
+		miembros.append({"id": id, "kit": kit, "vida": float(kit.vida), "max": float(kit.vida), "energia": 0.0, "cd": 0.0})
+	_crear_hud()
+	cambiar(0, true)
+	var r: Dictionary = Datos.RIVALES[Partida.bando]
+	for i in r.campamentos.size():
+		var c: Vector2 = r.campamentos[i]
+		campamentos.append({"pos": Vector3(c.x, 0, c.y), "rivales": [], "espera": 0.0, "nivel": 1 + i})
+		_poblar(campamentos[-1])
+
+
+func m_activo() -> Dictionary:
+	return miembros[activo]
+
+
+func activo_vivo() -> bool:
+	return m_activo().vida > 0
+
+
+func dificultad_vel() -> float:
+	return 1.0
+
+
+# ---------------------------------------------------------------- equipo
+
+func cambiar(i: int, forzar := false) -> void:
+	if i < 0 or i >= miembros.size() or (i == activo and not forzar):
+		return
+	if miembros[i].vida <= 0:
+		main.ui.aviso(miembros[i].kit.nombre + " está fuera de combate", "Descansa junto a un farol para recuperarte.")
+		return
+	activo = i
+	var k: Dictionary = miembros[i].kit
+	var j = main.jugador
+	var mira: float = j.mirada()
+	j.poner_cuerpo(k.modelo, k.reglas)
+	j.modelo.rotation.y = mira
+	if not forzar:
+		anillo(j.global_position, Color(1, 0.9, 0.5), 2.0, 0.4)
+	_refrescar_hud()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if main == null or main.jugador == null or main.ui.dialogo_abierto():
+		return
+	if e.is_action_pressed("atacar"):
+		atacar()
+	elif e.is_action_pressed("habilidad"):
+		habilidad()
+	elif e.is_action_pressed("especial"):
+		especial()
+	for n in 3:
+		if e.is_action_pressed("miembro%d" % (n + 1)):
+			cambiar(n)
+
+
+# ---------------------------------------------------------------- ataques
+
+func rival_cercano(radio: float):
+	var j = main.jugador
+	var mejor = null
+	var md := radio
+	for r in rivales:
+		if not is_instance_valid(r) or r.estado == "down":
+			continue
+		var d: float = r.global_position.distance_to(j.global_position)
+		if d < md:
+			md = d
+			mejor = r
+	return mejor
+
+
+func _encarar(radio: float):
+	var r = rival_cercano(radio)
+	if r:
+		main.jugador.mirar_a(r.global_position)
+	return r
+
+
+func _ataque_de(m: Dictionary) -> float:
+	return m.kit.ataque * (1.25 if animo > 0 else 1.0)
+
+
+func atacar() -> void:
+	var j = main.jugador
+	var m := m_activo()
+	if m.vida <= 0 or j.bloqueo > 0.12 or j.carga > 0 or not j.is_on_floor():
+		return
+	if combo_t <= 0:
+		combo = 0
+	var ci := combo % 3
+	combo += 1
+	combo_t = 1.1
+	var alcance: String = m.kit.alcance
+	if alcance == "ranged":
+		var r = _encarar(18.0)
+		j.tocar_una_vez("Spellcast_Shoot", 1.6, 0.35)
+		await get_tree().create_timer(0.2).timeout
+		_disparar(r, false, [0.9, 1.0, 1.3][ci])
+	elif alcance == "bolt":
+		var r = _encarar(22.0)
+		j.tocar_una_vez("1H_Melee_Attack_Stab", 2.0, 0.3)
+		await get_tree().create_timer(0.13).timeout
+		_disparar(r, true, [1.0, 1.1, 1.4][ci])
+	else:
+		_encarar(5.7)
+		j.tocar_una_vez(["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Horizontal"][ci], 1.5, 0.42)
+		await get_tree().create_timer(0.2).timeout
+		_golpe_cono(2.7, 1.15, [1.0, 1.15, 1.5][ci])
+
+
+func _golpe_cono(radio: float, cono: float, mult: float, aturde := 0.0) -> void:
+	var j = main.jugador
+	var cara: float = j.mirada()
+	for r in rivales.duplicate():
+		if not is_instance_valid(r) or r.estado == "down":
+			continue
+		var d: Vector3 = r.global_position - j.global_position
+		var dist := Vector2(d.x, d.z).length()
+		if dist > radio:
+			continue
+		var a := wrapf(atan2(d.x, d.z) - cara, -PI, PI)
+		if absf(a) > cono and dist > 1.2:
+			continue
+		danar(r, mult, aturde)
+
+
+func golpe_area(centro: Vector3, radio: float, mult: float, aturde := 0.0) -> int:
+	var n := 0
+	for r in rivales.duplicate():
+		if not is_instance_valid(r) or r.estado == "down":
+			continue
+		if Vector2(r.global_position.x - centro.x, r.global_position.z - centro.z).length() <= radio:
+			danar(r, mult, aturde)
+			n += 1
+	return n
+
+
+func danar(r, mult: float, aturde := 0.0) -> void:
+	var m := m_activo()
+	var critico := randf() < 0.15
+	var d := roundf(_ataque_de(m) * mult * randf_range(0.9, 1.1) * (1.8 if critico else 1.0))
+	numero(r.global_position + Vector3(0, 2.1, 0), str(int(d)), Color(1, 0.85, 0.3) if critico else Color.WHITE)
+	m.energia = minf(100.0, m.energia + (7.0 if m.kit.alcance != "melee" else 6.0))
+	if r.recibir(d, main.jugador.global_position, aturde):
+		_rendido(r)
+	_refrescar_hud()
+
+
+func _rendido(r) -> void:
+	numero(r.global_position + Vector3(0, 2.6, 0), Datos.FRASES_RENDICION[randi() % Datos.FRASES_RENDICION.size()], Color(0.9, 0.95, 1.0), 2.4)
+
+
+func _disparar(objetivo, rapido: bool, mult: float) -> void:
+	var j = main.jugador
+	var mi := MeshInstance3D.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if rapido:
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.04
+		cm.bottom_radius = 0.04
+		cm.height = 0.9
+		mi.mesh = cm
+		mat.albedo_color = Color(0.55, 0.4, 0.25)
+	else:
+		var sm := SphereMesh.new()
+		sm.radius = 0.22
+		sm.height = 0.44
+		mi.mesh = sm
+		mat.albedo_color = Color(1.0, 0.85, 0.4)
+	mi.material_override = mat
+	main.add_child(mi)
+	var cara: float = j.mirada()
+	mi.global_position = j.global_position + Vector3(sin(cara) * 0.6, 1.3, cos(cara) * 0.6)
+	proyectiles.append({"nodo": mi, "dir": Vector3(sin(cara), 0, cos(cara)), "objetivo": objetivo, "t": 0.0, "mult": mult, "rapido": rapido})
+
+
+func habilidad() -> void:
+	var j = main.jugador
+	var m := m_activo()
+	if m.vida <= 0 or m.cd > 0 or j.bloqueo > 0.15 or not j.is_on_floor():
+		return
+	var h: Dictionary = m.kit.habilidad
+	m.cd = h.cd
+	var r = _encarar(9.0)
+	var p: Vector3 = j.global_position
+	match h.fn:
+		"carga":
+			j.tocar_una_vez("1H_Melee_Attack_Stab", 1.3, 0.4)
+			j.carga = 0.4
+			j.invulnerable = 0.45
+			j.dir_carga = Vector3(sin(j.mirada()), 0, cos(j.mirada()))
+			anillo(p, Color(0.55, 0.72, 1.0), 3.0, 0.4)
+			var tocados := {}
+			for k in 8:
+				await get_tree().create_timer(0.05).timeout
+				for x in rivales.duplicate():
+					if is_instance_valid(x) and x.estado != "down" and not tocados.has(x) and x.global_position.distance_to(j.global_position) < 2.2:
+						tocados[x] = true
+						danar(x, 2.2, 0.6)
+		"escudo":
+			j.tocar_una_vez("Block", 1.0, 0.6)
+			escudo = 8.0
+			anillo(p, Color(0.55, 0.72, 1.0), 4.0, 0.5)
+			main.ui.aviso("Escudo", "Recibes la mitad del daño por 8 segundos.")
+			await get_tree().create_timer(0.25).timeout
+			golpe_area(j.global_position, 3.8, 1.6, 0.8)
+		"humo":
+			j.tocar_una_vez("Throw", 1.3, 0.4)
+			j.invulnerable = 0.6
+			var objetivo: Vector3 = r.global_position if r else p + Vector3(sin(j.mirada()), 0, cos(j.mirada())) * 4
+			await get_tree().create_timer(0.38).timeout
+			anillo(objetivo, Color(0.82, 0.75, 1.0), 5.0, 0.6)
+			golpe_area(objetivo, 5.0, 1.0, 3.5)
+		"molinete":
+			j.tocar_una_vez("2H_Melee_Attack_Spin", 1.2, 0.7)
+			anillo(p, Color(1, 0.82, 0.63), 3.8, 0.5)
+			await get_tree().create_timer(0.25).timeout
+			golpe_area(j.global_position, 3.8, 1.5)
+			await get_tree().create_timer(0.3).timeout
+			golpe_area(j.global_position, 3.8, 1.2)
+		"lluvia":
+			j.tocar_una_vez("Throw", 1.3, 0.4)
+			var objetivo: Vector3 = r.global_position if r else p + Vector3(sin(j.mirada()), 0, cos(j.mirada())) * 8
+			anillo(objetivo, Color(1, 0.88, 0.54), 4.0, 0.5)
+			for k in 3:
+				await get_tree().create_timer(0.3 if k == 0 else 0.25).timeout
+				golpe_area(objetivo, 4.0, 1.1)
+		"curar":
+			j.tocar_una_vez("Spellcast_Raise", 1.0, 0.6)
+			for x in miembros:
+				if x.vida > 0:
+					x.vida = minf(x.max, x.vida + x.max * 0.3)
+			numero(p + Vector3(0, 2.2, 0), "+30%", Color(0.55, 0.95, 0.55))
+			anillo(p, Color(0.55, 0.95, 0.55), 5.0, 0.7)
+	_refrescar_hud()
+
+
+func especial() -> void:
+	var j = main.jugador
+	var m := m_activo()
+	if m.vida <= 0 or m.energia < 100 or j.bloqueo > 0.15:
+		return
+	m.energia = 0
+	var e: Dictionary = m.kit.especial
+	main.ui.aviso(e.n, "")
+	_encarar(10.0)
+	var p: Vector3 = j.global_position
+	match e.fn:
+		"onda":
+			j.tocar_una_vez("1H_Melee_Attack_Slice_Horizontal", 1.0, 0.9)
+			animo = 10.0
+			j.invulnerable = 0.9
+			await get_tree().create_timer(0.35).timeout
+			anillo(j.global_position, Color(1, 0.84, 0.42), 9.0, 0.8)
+			golpe_area(j.global_position, 9.0, 4.0, 1.5)
+		"giro":
+			j.tocar_una_vez("2H_Melee_Attack_Spin", 1.1, 1.6)
+			j.invulnerable = 1.4
+			for k in 4:
+				await get_tree().create_timer(0.2 if k == 0 else 0.33).timeout
+				anillo(j.global_position, Color(1, 0.69, 0.44), 4.6, 0.4)
+				golpe_area(j.global_position, 4.6, 1.6)
+		"certero":
+			var r = _encarar(30.0)
+			j.tocar_una_vez("1H_Melee_Attack_Stab", 0.8, 0.9)
+			j.invulnerable = 0.8
+			await get_tree().create_timer(0.5).timeout
+			if r and is_instance_valid(r) and r.estado != "down":
+				anillo(r.global_position, Color(1, 0.88, 0.54), 2.5, 0.5)
+				danar(r, 6.0, 2.0)
+		"campo":
+			j.tocar_una_vez("Spellcast_Long", 1.0, 1.0)
+			var bandera := _bandera()
+			main.add_child(bandera)
+			var pos: Vector3 = p + Vector3(sin(j.mirada()), 0, cos(j.mirada())) * 1.5
+			pos.y = main.altura(pos.x, pos.z)
+			bandera.global_position = pos
+			var aro := anillo(pos, Color(0.55, 0.95, 0.55), 8.0, 10.0)
+			campos.append({"nodo": bandera, "pos": pos, "t": 10.0, "tick": 0.0})
+	_refrescar_hud()
+
+
+func _bandera() -> Node3D:
+	var g := Node3D.new()
+	var palo := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.05
+	cm.bottom_radius = 0.05
+	cm.height = 3.2
+	palo.mesh = cm
+	palo.position.y = 1.6
+	palo.material_override = main._mat(Color(0.45, 0.3, 0.18))
+	g.add_child(palo)
+	var colores := [Color("#1f4fb5"), Color.WHITE, Color("#f2c62a")] if Partida.bando == "patriotas" else [Color.WHITE, Color("#c8262f"), Color.WHITE]
+	for i in 3:
+		var franja := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.5, 0.33, 0.03)
+		franja.mesh = bm
+		franja.material_override = main._mat(colores[i])
+		franja.position = Vector3(0.78, 2.93 - i * 0.33, 0)
+		g.add_child(franja)
+	return g
+
+
+# ---------------------------------------------------------------- daño al jugador
+
+func herir_jugador(dano: float, desde: Vector3) -> void:
+	var j = main.jugador
+	var m := m_activo()
+	if j.invulnerable > 0 or m.vida <= 0:
+		return
+	if escudo > 0:
+		dano = roundf(dano * 0.5)
+	m.vida = maxf(0.0, m.vida - dano)
+	numero(j.global_position + Vector3(0, 2.0, 0), str(int(dano)), Color(1, 0.4, 0.35))
+	if j.bloqueo <= 0.2:
+		j.tocar_una_vez("Hit_A", 1.5, 0.25)
+	j.invulnerable = 0.35
+	if m.vida <= 0:
+		main.ui.aviso(m.kit.nombre + " quedó fuera de combate", "")
+		var siguiente := -1
+		for i in miembros.size():
+			if miembros[i].vida > 0:
+				siguiente = i
+				break
+		if siguiente >= 0:
+			cambiar(siguiente)
+		else:
+			_todos_fuera()
+	_refrescar_hud()
+
+
+func _todos_fuera() -> void:
+	var j = main.jugador
+	var destino: Vector3 = Datos.BANDOS[Partida.bando].inicio
+	var nombre := "tu punto de partida"
+	var mejor := INF
+	for f in main.FAROLES:
+		if not Partida.faroles.has(f.id):
+			continue
+		var d := Vector2(f.x - j.global_position.x, f.z - j.global_position.z).length()
+		if d < mejor:
+			mejor = d
+			destino = Vector3(f.x + 2.5, 0, f.z + 2.5)
+			nombre = "el farol de " + f.nombre
+	for m in miembros:
+		m.vida = roundf(m.max * 0.6)
+	destino.y = main.altura(destino.x, destino.z) + 1.0
+	j.global_position = destino
+	j.velocity = Vector3.ZERO
+	cambiar(0, true)
+	main.ui.aviso("Tu equipo descansó", "Despertaron junto a " + nombre + ".")
+
+
+# ---------------------------------------------------------------- rivales
+
+func _poblar(c: Dictionary) -> void:
+	var r: Dictionary = Datos.RIVALES[Partida.bando]
+	var cantidad := 3
+	for k in cantidad:
+		var x = RivalScript.new()
+		main.add_child(x)
+		x.preparar(self, r.nombre, c.nivel, r.modelo, r.reglas, main.anim_lib)
+		var p: Vector3 = c.pos + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
+		p.y = main.altura(p.x, p.z) + 0.5
+		x.global_position = p
+		x.casa = c.pos
+		c.rivales.append(x)
+		rivales.append(x)
+
+
+# ---------------------------------------------------------------- efectos
+
+## Anillo en el suelo que se desvanece (aviso de golpe o efecto de habilidad).
+func anillo(pos: Vector3, color: Color, radio: float, dura: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = radio - 0.18
+	tm.outer_radius = radio
+	tm.rings = 32
+	tm.ring_segments = 6
+	mi.mesh = tm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = color
+	mi.material_override = mat
+	mi.scale = Vector3(1, 0.15, 1)
+	main.add_child(mi)
+	mi.global_position = Vector3(pos.x, main.altura(pos.x, pos.z) + 0.08, pos.z)
+	var t := mi.create_tween()
+	t.tween_property(mat, "albedo_color:a", 0.0, dura).set_ease(Tween.EASE_IN)
+	t.tween_callback(mi.queue_free)
+	return mi
+
+
+func numero(pos: Vector3, texto: String, color: Color, dura := 0.9) -> void:
+	_numeros.append({"pos": pos + Vector3(randf_range(-0.3, 0.3), 0, 0), "texto": texto, "color": color, "t": 0.0, "dura": dura})
+
+
+# ---------------------------------------------------------------- bucle
+
+func _process(dt: float) -> void:
+	if main == null or main.jugador == null:
+		return
+	combo_t -= dt
+	escudo = maxf(0.0, escudo - dt)
+	animo = maxf(0.0, animo - dt)
+	for m in miembros:
+		m.cd = maxf(0.0, m.cd - dt)
+	var j = main.jugador
+	if j.atacar_pedido:
+		j.atacar_pedido = false
+		if not main.ui.dialogo_abierto():
+			atacar()
+
+	# proyectiles
+	for p in proyectiles.duplicate():
+		p.t += dt
+		var n: MeshInstance3D = p.nodo
+		if p.objetivo and is_instance_valid(p.objetivo) and p.objetivo.estado != "down":
+			p.dir = (p.objetivo.global_position + Vector3(0, 1.1, 0) - n.global_position).normalized()
+		n.global_position += p.dir * (34.0 if p.rapido else 24.0) * dt
+		if p.rapido:
+			n.look_at(n.global_position + p.dir, Vector3.UP)
+			n.rotate_object_local(Vector3.RIGHT, PI / 2)
+		var golpeado = null
+		for r in rivales:
+			if is_instance_valid(r) and r.estado != "down" and Vector2(r.global_position.x - n.global_position.x, r.global_position.z - n.global_position.z).length() < 1.0 and absf(n.global_position.y - r.global_position.y - 1.0) < 1.4:
+				golpeado = r
+				break
+		if golpeado:
+			danar(golpeado, p.mult)
+		if golpeado or p.t > 1.2:
+			n.queue_free()
+			proyectiles.erase(p)
+
+	# campos de ánimo (bandera o jardín): curan y molestan a los rivales
+	for c in campos.duplicate():
+		c.t -= dt
+		c.tick -= dt
+		if c.tick <= 0:
+			c.tick = 1.0
+			if j.global_position.distance_to(c.pos) < 8.0:
+				var m := m_activo()
+				if m.vida > 0:
+					m.vida = minf(m.max, m.vida + m.max * 0.06)
+			golpe_area(c.pos, 8.0, 0.5)
+			_refrescar_hud()
+		if c.t <= 0:
+			c.nodo.queue_free()
+			campos.erase(c)
+
+	# reaparecen los rivales de un campamento cuando todos se rindieron
+	rivales = rivales.filter(func(r): return is_instance_valid(r))
+	for c in campamentos:
+		c.rivales = c.rivales.filter(func(r): return is_instance_valid(r) and r.estado != "down")
+		if c.rivales.is_empty():
+			c.espera += dt
+			if c.espera > 30.0 and j.global_position.distance_to(c.pos) > 35.0:
+				c.espera = 0.0
+				_poblar(c)
+
+	# números flotantes
+	for n in _numeros.duplicate():
+		n.t += dt
+		if n.t > n.dura:
+			_numeros.erase(n)
+	_refrescar_botones()
+	dibujo.queue_redraw()
+
+
+# ---------------------------------------------------------------- interfaz de combate
+
+func _crear_hud() -> void:
+	capa = CanvasLayer.new()
+	capa.layer = 2
+	add_child(capa)
+	dibujo = Control.new()
+	dibujo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dibujo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dibujo.draw.connect(_dibujar)
+	capa.add_child(dibujo)
+
+	var tactil: bool = main.ui.es_tactil()
+	# retratos del equipo (arriba a la izquierda, bajo el nombre)
+	var caja := VBoxContainer.new()
+	caja.position = Vector2(12, 74)
+	caja.add_theme_constant_override("separation", 6)
+	capa.add_child(caja)
+	for i in miembros.size():
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(210, 50)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 16)
+		b.focus_mode = Control.FOCUS_NONE
+		var idx := i
+		b.pressed.connect(func(): cambiar(idx))
+		caja.add_child(b)
+		_retratos.append(b)
+
+	# botones de acción (abajo a la derecha)
+	var acciones := [
+		["Atacar" if tactil else "Atacar (J)", Vector2(-170, -175), Vector2(150, 110), func(): atacar()],
+		["", Vector2(-330, -150), Vector2(150, 80), func(): habilidad()],
+		["", Vector2(-170, -285), Vector2(150, 96), func(): especial()],
+	]
+	for a in acciones:
+		var b := Button.new()
+		b.text = a[0]
+		b.add_theme_font_size_override("font_size", 18)
+		b.custom_minimum_size = a[2]
+		b.focus_mode = Control.FOCUS_NONE
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.button_down.connect(a[3])
+		capa.add_child(b)
+		b.anchor_left = 1.0
+		b.anchor_right = 1.0
+		b.anchor_top = 1.0
+		b.anchor_bottom = 1.0
+		b.offset_left = a[1].x
+		b.offset_top = a[1].y
+		b.offset_right = a[1].x + a[2].x
+		b.offset_bottom = a[1].y + a[2].y
+		main.ui.registrar_boton(b)
+		if a[0] == "":
+			if _btn_hab == null:
+				_btn_hab = b
+			else:
+				_btn_esp = b
+	_barra_esp = ProgressBar.new()
+	_barra_esp.show_percentage = false
+	_barra_esp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_barra_esp.max_value = 100
+	_barra_esp.custom_minimum_size = Vector2(130, 8)
+	_btn_esp.add_child(_barra_esp)
+	_barra_esp.position = Vector2(10, 84)
+	_barra_esp.size = Vector2(130, 8)
+	var relleno := StyleBoxFlat.new()
+	relleno.bg_color = Color(1, 0.8, 0.3)
+	_barra_esp.add_theme_stylebox_override("fill", relleno)
+
+
+func _refrescar_hud() -> void:
+	for i in _retratos.size():
+		var m: Dictionary = miembros[i]
+		var b: Button = _retratos[i]
+		b.text = "%d  %s   %d/%d" % [i + 1, m.kit.nombre, int(m.vida), int(m.max)]
+		var sb := StyleBoxFlat.new()
+		var frac: float = m.vida / m.max
+		sb.bg_color = Color(0.1, 0.08, 0.07, 0.8)
+		sb.border_color = Color(1, 0.85, 0.3) if i == activo else Color(0.4, 0.4, 0.4)
+		sb.set_border_width_all(3 if i == activo else 1)
+		sb.border_width_bottom = 6
+		sb.set_corner_radius_all(8)
+		sb.set_content_margin_all(8)
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+		b.add_theme_stylebox_override("pressed", sb)
+		b.modulate = Color(1, 1, 1) if m.vida > 0 else Color(0.55, 0.55, 0.55)
+		b.set_meta("frac", frac)
+	_refrescar_botones()
+
+
+func _refrescar_botones() -> void:
+	if _btn_hab == null:
+		return
+	var m := m_activo()
+	var tactil: bool = main.ui.es_tactil()
+	var h: Dictionary = m.kit.habilidad
+	_btn_hab.text = h.n + ("" if tactil else " (Q)") + ("\n%d s" % ceili(m.cd) if m.cd > 0 else "")
+	_btn_hab.disabled = m.cd > 0
+	_btn_esp.text = m.kit.especial.n + ("" if tactil else " (R)")
+	_btn_esp.disabled = m.energia < 100
+	_barra_esp.value = m.energia
+
+
+func _dibujar() -> void:
+	var cam: Camera3D = main.jugador.camara
+	var fuente := ThemeDB.fallback_font
+	# vida bajo cada retrato
+	for b in _retratos:
+		var r: Rect2 = b.get_global_rect()
+		var f: float = b.get_meta("frac", 1.0)
+		dibujo.draw_rect(Rect2(r.position.x + 4, r.end.y - 6, (r.size.x - 8), 4), Color(0.2, 0.05, 0.05))
+		dibujo.draw_rect(Rect2(r.position.x + 4, r.end.y - 6, (r.size.x - 8) * f, 4), Color(0.4, 0.85, 0.35))
+	# barras de vida de los rivales
+	for x in rivales:
+		if not is_instance_valid(x) or x.estado == "down":
+			continue
+		var p: Vector3 = x.global_position + Vector3(0, 2.3, 0)
+		if cam.is_position_behind(p) or p.distance_to(cam.global_position) > 45.0:
+			continue
+		var s := cam.unproject_position(p)
+		var ancho := 70.0
+		dibujo.draw_rect(Rect2(s.x - ancho / 2 - 1, s.y - 1, ancho + 2, 9), Color(0, 0, 0, 0.7))
+		dibujo.draw_rect(Rect2(s.x - ancho / 2, s.y, ancho * x.vida / x.vida_max, 7), Color(0.9, 0.25, 0.2))
+		var txt := "%s · Nv %d" % [x.nombre, x.nivel]
+		dibujo.draw_string_outline(fuente, Vector2(s.x - ancho / 2, s.y - 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
+		dibujo.draw_string(fuente, Vector2(s.x - ancho / 2, s.y - 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+		if x.aturdido > 0:
+			dibujo.draw_string(fuente, Vector2(s.x + ancho / 2 + 4, s.y + 8), "aturdido", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 0.8, 1))
+	# números flotantes
+	for n in _numeros:
+		var p: Vector3 = n.pos + Vector3(0, n.t * 1.2, 0)
+		if cam.is_position_behind(p):
+			continue
+		var s := cam.unproject_position(p)
+		var a := 1.0 - clampf((n.t - n.dura * 0.6) / (n.dura * 0.4), 0.0, 1.0)
+		var tam := 26 if n.texto.length() < 5 else 18
+		var w := fuente.get_string_size(n.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+		dibujo.draw_string_outline(fuente, s - Vector2(w / 2, 0), n.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 6, Color(0, 0, 0, a))
+		dibujo.draw_string(fuente, s - Vector2(w / 2, 0), n.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(n.color, a))
