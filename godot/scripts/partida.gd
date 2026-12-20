@@ -14,6 +14,8 @@ var cofres: Array = []         # cofres abiertos (índices de CHESTS)
 var eq := {}                   # arma (w) y armadura (a) puestas
 var inv: Array = []            # armas y armaduras que tiene
 var encargos: Array = []       # encargos «Se busca» cumplidos
+var arbol: Array = []          # habilidades aprendidas del árbol
+var puntos_extra := 0          # puntos de árbol ganados con los mitos
 var farol_actual := ""         # donde reaparece al continuar
 # historia (mismos campos que S en la web: stage, deliv, fichas, side, sc, reales, party)
 var etapa := 0
@@ -66,7 +68,7 @@ func guardar() -> void:
 		"version": 2, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
 		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
 		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "reales": reales, "equipo": equipo, "niveles": niveles,
-		"cofres": cofres, "eq": eq, "inv": inv, "encargos": encargos,
+		"cofres": cofres, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra,
 	}))
 	guardar_ajustes()
 
@@ -129,6 +131,8 @@ func cargar(r := -1) -> bool:
 	eq = d.get("eq", {})
 	inv = d.get("inv", [])
 	encargos = d.get("encargos", [])
+	arbol = d.get("arbol", [])
+	puntos_extra = int(d.get("puntos_extra", 0))
 	asegurar_equipo()
 	return nombre != "" and Datos.BANDOS.has(bando) and Datos.CLASES.has(clase)
 
@@ -178,6 +182,8 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	eq = {}
 	inv = []
 	encargos = []
+	arbol = []
+	puntos_extra = 0
 	asegurar_equipo()
 	# la sala se conserva entre partidas
 	guardar()

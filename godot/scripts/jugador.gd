@@ -31,6 +31,7 @@ var invulnerable := 0.0
 var carga := 0.0            # tiempo restante de una carga (dash)
 var dir_carga := Vector3.ZERO
 var atacar_pedido := false
+var bloquear_raton := false   # clic derecho mantenido = bloquear
 
 
 func _ready() -> void:
@@ -79,7 +80,9 @@ func poner_cuerpo(look: Dictionary) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
-		if e.button_index == MOUSE_BUTTON_LEFT or e.button_index == MOUSE_BUTTON_RIGHT:
+		if e.button_index == MOUSE_BUTTON_RIGHT:
+			bloquear_raton = e.pressed
+		elif e.button_index == MOUSE_BUTTON_LEFT:
 			arrastrando = e.pressed
 			if e.pressed:
 				_arrastre = 0.0

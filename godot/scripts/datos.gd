@@ -175,6 +175,80 @@ static func xp_nivel(l: int) -> int:
 	return l * 90
 
 
+## Árbol de habilidades (TREE en la web, como en Fire Emblem): 3 ramas por clase, 4 habilidades por rama.
+## Cada nivel del héroe da un punto; cada habilidad pide la anterior y un nivel mínimo (ARBOL_NIVEL).
+const ARBOL := {
+	"guerrero": [
+		{"n": "Espada", "nodos": [
+			{"id": "g1", "n": "Filo", "d": "+8% de ataque.", "fx": {"atk": 0.08}},
+			{"id": "g2", "n": "Golpe certero", "d": "+7% de golpe crítico.", "fx": {"crit": 0.07}},
+			{"id": "g3", "n": "Astra", "d": "25% de probabilidad de dar un golpe extra.", "fx": {"astra": 0.25}},
+			{"id": "g4", "n": "Luna", "d": "20% de probabilidad de un golpe que ignora la defensa (+70% de daño).", "fx": {"luna": 0.2}},
+		]},
+		{"n": "Escudo", "nodos": [
+			{"id": "g5", "n": "Aguante", "d": "+12% de vida máxima.", "fx": {"hp": 0.12}},
+			{"id": "g6", "n": "Escudo firme", "d": "El escudo bloquea 8% más.", "fx": {"block": 0.08}},
+			{"id": "g7", "n": "Contraataque", "d": "Después de bloquear, tu siguiente golpe hace el doble.", "fx": {"contra": 1.0}},
+			{"id": "g8", "n": "Pavés", "d": "15% de probabilidad de bloquear todo el daño.", "fx": {"pavis": 0.15}},
+		]},
+		{"n": "Mando", "nodos": [
+			{"id": "g9", "n": "Disciplina", "d": "Habilidad 1 se recarga 15% más rápido.", "fx": {"cd": 0.15}},
+			{"id": "g10", "n": "Coraje", "d": "La definitiva (habilidad 2) se carga 25% más rápido.", "fx": {"energy": 0.25}},
+			{"id": "g11", "n": "Coraza", "d": "+8% de defensa.", "fx": {"def": 0.08}},
+			{"id": "g12", "n": "Ira", "d": "Con menos del 40% de vida, +30% de crítico.", "fx": {"ira": 0.3}},
+		]},
+	],
+	"cazador": [
+		{"n": "Puntería", "nodos": [
+			{"id": "c1", "n": "Buen ojo", "d": "+8% de ataque.", "fx": {"atk": 0.08}},
+			{"id": "c2", "n": "Tiro al punto", "d": "+9% de golpe crítico.", "fx": {"crit": 0.09}},
+			{"id": "c3", "n": "Luna", "d": "20% de probabilidad de un tiro que ignora la defensa (+70% de daño).", "fx": {"luna": 0.2}},
+			{"id": "c4", "n": "Astra", "d": "30% de probabilidad de un disparo extra.", "fx": {"astra": 0.3}},
+		]},
+		{"n": "Agilidad", "nodos": [
+			{"id": "c5", "n": "Piernas ligeras", "d": "Recuperas el aliento 30% más rápido.", "fx": {"stam": 0.3}},
+			{"id": "c6", "n": "Reflejos", "d": "La parada perfecta tiene más margen.", "fx": {"parry": 0.15}},
+			{"id": "c7", "n": "Contraataque", "d": "Después de bloquear, tu siguiente golpe hace el doble.", "fx": {"contra": 1.0}},
+			{"id": "c8", "n": "Desvío", "d": "La parada bloquea 15% más.", "fx": {"block": 0.15}},
+		]},
+		{"n": "Supervivencia", "nodos": [
+			{"id": "c9", "n": "Resistencia", "d": "+12% de vida máxima.", "fx": {"hp": 0.12}},
+			{"id": "c10", "n": "Cuero curtido", "d": "+8% de defensa.", "fx": {"def": 0.08}},
+			{"id": "c11", "n": "Sol", "d": "25% de probabilidad de curarte la mitad del daño que haces.", "fx": {"sol": 0.25}},
+			{"id": "c12", "n": "Ira", "d": "Con menos del 40% de vida, +30% de crítico.", "fx": {"ira": 0.3}},
+		]},
+	],
+	"hierbatero": [
+		{"n": "Hierbas", "nodos": [
+			{"id": "h1", "n": "Manos sanadoras", "d": "Curas 20% más.", "fx": {"heal": 0.2}},
+			{"id": "h2", "n": "Renovación", "d": "Recuperas 1% de vida por segundo.", "fx": {"regen": 0.01}},
+			{"id": "h3", "n": "Remedio fuerte", "d": "Curas otro 25% más.", "fx": {"heal": 0.25}},
+			{"id": "h4", "n": "Sol", "d": "30% de probabilidad de curarte la mitad del daño que haces.", "fx": {"sol": 0.3}},
+		]},
+		{"n": "Barrera", "nodos": [
+			{"id": "h5", "n": "Burbuja firme", "d": "La barrera bloquea 10% más.", "fx": {"block": 0.1}},
+			{"id": "h6", "n": "Calma", "d": "La barrera gasta 40% menos energía.", "fx": {"drain": 0.4}},
+			{"id": "h7", "n": "Piel de corteza", "d": "+10% de defensa.", "fx": {"def": 0.1}},
+			{"id": "h8", "n": "Égida", "d": "Al bloquear, devuelves 30% del daño al rival.", "fx": {"aegis": 1.0}},
+		]},
+		{"n": "Espíritu", "nodos": [
+			{"id": "h9", "n": "Chispa", "d": "+10% de ataque.", "fx": {"atk": 0.1}},
+			{"id": "h10", "n": "Concentración", "d": "Habilidad 1 se recarga 15% más rápido.", "fx": {"cd": 0.15}},
+			{"id": "h11", "n": "Inspiración", "d": "La definitiva (habilidad 2) se carga 25% más rápido.", "fx": {"energy": 0.25}},
+			{"id": "h12", "n": "Luna", "d": "20% de probabilidad de un golpe que ignora la defensa (+70% de daño).", "fx": {"luna": 0.2}},
+		]},
+	],
+}
+const ARBOL_NIVEL := [2, 4, 6, 8]
+
+## Bloqueo de cada clase (BLOCKS en la web): de frente o burbuja, cuánto reduce, cuánto aliento gasta.
+const BLOQUEOS := {
+	"guerrero": {"n": "Escudo", "d": "Bloquea de frente casi todo el daño. Cada golpe gasta un poco de aliento.", "frente": true, "red": 0.85, "costo": 12.0, "gasto": 0.0, "color": Color("#8ab8ff")},
+	"cazador": {"n": "Parada", "d": "Desvía con el arma. Si bloqueas justo antes del golpe, haces una parada perfecta y el rival queda aturdido.", "frente": true, "red": 0.55, "costo": 8.0, "gasto": 0.0, "parada": 0.35, "color": Color("#ffd27a")},
+	"hierbatero": {"n": "Barrera de hierbas", "d": "Una burbuja que protege por todos lados, pero gasta aliento mientras la mantienes.", "frente": false, "red": 0.6, "costo": 4.0, "gasto": 11.0, "color": Color("#8af08a")},
+}
+
+
 const FRASES_RENDICION := ["¡Me rindo, me rindo!", "¡Está bien, ya nos vamos!", "¡Basta! ¡Me rindo!", "¡Uf! Tú ganas."]
 
 

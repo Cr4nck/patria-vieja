@@ -197,7 +197,7 @@ func hablar(id: String):
 	if d.get("board", 0):
 		return _dialogo(d, [d.say], func(): main.extras.abrir_encargos())
 	if d.get("train", 0):
-		return _dialogo(d, [d.say], func(): main.ui.aviso("Próximamente", "Esta parte todavía se está construyendo en esta versión."))
+		return _dialogo(d, [d.say], func(): main.arbol.abrir_maestro(d))
 	if d.get("heal", 0):
 		return _dialogo(d, [d.say], func(): main.combate.curar_equipo())
 	_dialogo(d, [d.get("say", "Buenos días.")])
@@ -424,8 +424,8 @@ func _verdad(dos: bool) -> void:
 
 func ayuda() -> String:
 	var tactil: bool = main.ui.es_tactil()
-	var ayuda: String = ("[b]Moverse:[/b] joystick a la izquierda. [b]Cámara:[/b] arrastra el dedo por la pantalla.\n\n[b]Atacar[/b], [b]habilidad[/b] y [b]especial[/b] (se carga golpeando) con los botones de la derecha. Toca un retrato para cambiar de personaje. [b]Hablar[/b] aparece cuando tienes a alguien cerca." if tactil else
-		"[b]WASD[/b] moverse · [b]Mouse[/b] cámara (arrastra) · [b]Shift[/b] correr · [b]Espacio[/b] saltar\n\n[b]J[/b] o clic atacar · [b]Q[/b] habilidad · [b]R[/b] especial (se carga golpeando) · [b]1 2 3 4[/b] cambiar de personaje · [b]E[/b] hablar · [b]M[/b] mapa · [b]Esc[/b] menú")
+	var ayuda: String = ("[b]Moverse:[/b] joystick a la izquierda. [b]Cámara:[/b] arrastra el dedo por la pantalla.\n\n[b]Atacar[/b], [b]habilidad[/b] y [b]especial[/b] (se carga golpeando) con los botones de la derecha. Mantén [b]Bloquear[/b] para protegerte. Toca un retrato para cambiar de personaje. [b]Hablar[/b] aparece cuando tienes a alguien cerca." if tactil else
+		"[b]WASD[/b] moverse · [b]Mouse[/b] cámara (arrastra) · [b]Shift[/b] correr · [b]Espacio[/b] saltar\n\n[b]J[/b] o clic atacar · [b]Q[/b] habilidad · [b]R[/b] especial (se carga golpeando) · [b]K[/b] o clic derecho bloquear · [b]T[/b] árbol de habilidades · [b]1 2 3 4[/b] cambiar de personaje · [b]E[/b] hablar · [b]M[/b] mapa · [b]Esc[/b] menú")
 	ayuda += "\n\nBusca el [b][color=#f6d98a]![/color][/b] amarillo y sigue el rayo de luz dorada: te lleva a tu misión. Las fichas celestes cuentan la historia de cada lugar. Los faroles guardan tu partida y, desde el [b]mapa[/b], te llevan rápido de uno a otro. En el [b]Menú[/b] están el álbum, la dificultad y la calidad de imagen."
 	return ayuda
 

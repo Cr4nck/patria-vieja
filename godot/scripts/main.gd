@@ -41,6 +41,7 @@ var historia
 var mapa
 var menu
 var extras
+var arbol
 var huellas: Array = []         # planta de los edificios, para dibujar el mapa
 var sol: DirectionalLight3D
 var sur: Sur
@@ -109,6 +110,9 @@ func _comenzar(continuar: bool) -> void:
 	extras = preload("res://scripts/extras.gd").new()
 	add_child(extras)
 	extras.iniciar(self)
+	arbol = preload("res://scripts/arbol.gd").new()
+	add_child(arbol)
+	arbol.iniciar(self)
 	historia = preload("res://scripts/historia.gd").new()
 	add_child(historia)
 	historia.iniciar(self, not continuar)

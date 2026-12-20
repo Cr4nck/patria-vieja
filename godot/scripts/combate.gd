@@ -27,6 +27,18 @@ var _caja_retratos: VBoxContainer
 var _btn_hab: Button
 var _btn_esp: Button
 var _barra_esp: ProgressBar
+# bloqueo y aliento (BLOCKS en la web)
+var bloqueando := false
+var aliento := 100.0
+var contra := 0.0             # después de bloquear, el siguiente golpe hace el doble
+var _bloq_t := 0.0
+var _burbuja: MeshInstance3D
+var _btn_bloq: Button
+var _barra_aliento: ProgressBar
+var _regen_t := 0.0
+# árbol de habilidades: efectos sumados de lo aprendido
+var _ts := {}
+var _ts_clave := ""
 
 
 signal rival_rendido(r)
@@ -34,6 +46,11 @@ signal rival_rendido(r)
 
 func iniciar(m) -> void:
 	main = m
+	if not InputMap.has_action("bloquear"):
+		InputMap.add_action("bloquear")
+		var k := InputEventKey.new()
+		k.physical_keycode = KEY_K
+		InputMap.action_add_event("bloquear", k)
 	# empiezas solo; los compañeros se unen durante la historia (como en la web)
 	for id in ["yo"] + Partida.equipo:
 		_nuevo_miembro(id)
@@ -92,7 +109,43 @@ func _nuevo_miembro(id: String) -> void:
 
 
 func _vida_max(m: Dictionary) -> float:
-	return float(m.kit.vida + m.lvl * 22)
+	return roundf(float(m.kit.vida + m.lvl * 22) * (1.0 + (ts("hp") if m.id == "yo" else 0.0)))
+
+
+## Efecto sumado de las habilidades aprendidas del árbol (TS en la web).
+func ts(k: String) -> float:
+	var clave := str(Partida.arbol) + Partida.clase
+	if clave != _ts_clave:
+		_ts_clave = clave
+		_ts = {}
+		for br in Datos.ARBOL.get(Partida.clase, []):
+			for n in br.nodos:
+				if Partida.arbol.has(n.id):
+					for s in n.fx:
+						_ts[s] = _ts.get(s, 0.0) + float(n.fx[s])
+	var v: float = _ts.get(k, 0.0)
+	if k == "crit" and _ts.has("ira") and not miembros.is_empty():
+		var h := m_activo()
+		if h.id == "yo" and h.vida < h.max * 0.4:
+			v += _ts.ira
+	return v
+
+
+## Puntos libres del árbol: uno por nivel del héroe (treePts en la web).
+func puntos_arbol() -> int:
+	for m in miembros:
+		if m.id == "yo":
+			return m.lvl - 1 + Partida.puntos_extra - Partida.arbol.size()
+	return 0
+
+
+## Vuelve a calcular la vida máxima (al aprender «Aguante», por ejemplo).
+func refrescar_vida() -> void:
+	for m in miembros:
+		var antes: float = m.max
+		m.max = _vida_max(m)
+		m.vida = minf(m.max, m.vida + maxf(0.0, m.max - antes))
+	_refrescar_hud()
 
 
 func nivel_equipo() -> int:
@@ -111,7 +164,7 @@ func ganar_xp(n: int) -> void:
 			m.lvl += 1
 			m.max = _vida_max(m)
 			m.vida = m.max
-			main.ui.aviso("%s sube a nivel %d" % [m.kit.nombre, m.lvl], "Más vida y más fuerza.")
+			main.ui.aviso("%s sube a nivel %d" % [m.kit.nombre, m.lvl], "Más vida y más fuerza." + (" Tienes un punto nuevo para el árbol de habilidades (Menú o tecla T)." if m.id == "yo" else ""))
 			if m == m_activo():
 				anillo(main.jugador.global_position, Color(1, 0.88, 0.45), 2.8, 0.7)
 		Partida.niveles[m.id] = [m.lvl, m.xp]
@@ -258,6 +311,8 @@ func _encarar(radio: float):
 
 func _ataque_de(m: Dictionary) -> float:
 	var base: float = m.kit.ataque + m.lvl * 3 + (Datos.arma().atk if m.id == "yo" else 0)
+	if m.id == "yo":
+		base *= 1.0 + ts("atk")
 	return base * (1.25 if animo > 0 else 1.0)
 
 
@@ -326,14 +381,29 @@ func golpe_area(centro: Vector3, radio: float, mult: float, aturde := 0.0) -> in
 	return n
 
 
-func danar(r, mult: float, aturde := 0.0) -> void:
+func danar(r, mult: float, aturde := 0.0, extra := false) -> void:
 	var m := m_activo()
-	var critico := randf() < 0.15
-	var d := roundf(_ataque_de(m) * mult * randf_range(0.9, 1.1) * (1.8 if critico else 1.0))
-	numero(r.global_position + Vector3(0, 2.1, 0), str(int(d)), Color(1, 0.85, 0.3) if critico else Color.WHITE)
-	m.energia = minf(100.0, m.energia + (7.0 if m.kit.alcance != "melee" else 6.0))
+	var yo: bool = m.id == "yo"
+	var critico := randf() < 0.15 + (ts("crit") if yo else 0.0)
+	var luna := yo and randf() < ts("luna")
+	if contra > 0 and not extra:
+		mult *= 2.0
+		contra = 0.0
+	var d := roundf(_ataque_de(m) * mult * randf_range(0.9, 1.1) * (1.8 if critico else 1.0) * (1.7 if luna else 1.0))
+	var arriba: Vector3 = r.global_position + Vector3(0, 2.1, 0)
+	numero(arriba, str(int(d)), Color(1, 0.85, 0.3) if critico or luna else Color.WHITE)
+	if luna:
+		numero(arriba + Vector3(0, 0.5, 0), "¡Luna!", Color(0.75, 0.8, 1.0))
+	m.energia = minf(100.0, m.energia + (7.0 if m.kit.alcance != "melee" else 6.0) * (1.0 + (ts("energy") if yo else 0.0)))
+	if yo and randf() < ts("sol"):
+		var cura := roundf(d * 0.5)
+		m.vida = minf(m.max, m.vida + cura)
+		numero(main.jugador.global_position + Vector3(0, 2.2, 0), "+%d" % int(cura), Color(0.55, 0.95, 0.55))
 	if r.recibir(d, main.jugador.global_position, aturde):
 		_rendido(r)
+	elif yo and not extra and randf() < ts("astra"):
+		numero(arriba + Vector3(0, 0.5, 0), "¡Astra!", Color(1, 0.9, 0.5))
+		danar(r, mult, 0.0, true)
 	_refrescar_hud()
 
 
@@ -341,6 +411,9 @@ func _rendido(r) -> void:
 	ganar_xp(r.nivel * 16)
 	Partida.reales += 3 + r.nivel * 2
 	rival_rendido.emit(r)
+	if r.practica:
+		ganar_xp(r.nivel * 30)
+		main.ui.aviso("¡Buen entrenamiento!", "Ganaste experiencia extra.")
 	if r.encargo != "" and not Partida.encargos.has(r.encargo):
 		var b := encargo_d(r.encargo)
 		Partida.encargos.append(b.id)
@@ -382,7 +455,7 @@ func habilidad() -> void:
 	if m.vida <= 0 or m.cd > 0 or j.bloqueo > 0.15 or not j.is_on_floor():
 		return
 	var h: Dictionary = m.kit.habilidad
-	m.cd = h.cd
+	m.cd = h.cd * (1.0 - (ts("cd") if m.id == "yo" else 0.0))
 	var r = _encarar(9.0)
 	var p: Vector3 = j.global_position
 	match h.fn:
@@ -429,7 +502,7 @@ func habilidad() -> void:
 				golpe_area(objetivo, 4.0, 1.1)
 		"curar":
 			j.tocar_una_vez("Spellcast_Raise", 1.0, 0.6)
-			var hm: float = Datos.arma().get("cura", 1.0) if m.id == "yo" else 1.0
+			var hm: float = Datos.arma().get("cura", 1.0) * (1.0 + ts("heal")) if m.id == "yo" else 1.0
 			for x in miembros:
 				if x.vida > 0:
 					x.vida = minf(x.max, x.vida + x.max * 0.3 * hm)
@@ -513,10 +586,14 @@ func herir_jugador(dano: float, desde: Vector3) -> void:
 	var m := m_activo()
 	if j.invulnerable > 0 or m.vida <= 0:
 		return
+	dano = _bloquear_dano(dano, desde)
+	if dano <= 0:
+		j.invulnerable = 0.2
+		return
 	if escudo > 0:
 		dano = roundf(dano * 0.5)
 	if m.id == "yo":
-		dano = maxf(1.0, roundf(dano * (1.0 - minf(0.7, Datos.armadura().def))))
+		dano = maxf(1.0, roundf(dano * (1.0 - minf(0.7, Datos.armadura().def + ts("def")))))
 	m.vida = maxf(0.0, m.vida - dano)
 	numero(j.global_position + Vector3(0, 2.0, 0), str(int(dano)), Color(1, 0.4, 0.35))
 	if j.bloqueo <= 0.2:
@@ -598,6 +675,123 @@ func anillo(pos: Vector3, color: Color, radio: float, dura: float) -> MeshInstan
 	return mi
 
 
+# ---------------------------------------------------------------- bloqueo (botón Bloquear, tecla K o clic derecho)
+
+func _info_bloqueo() -> Dictionary:
+	var b: Dictionary = Datos.BLOQUEOS.get(Partida.clase, Datos.BLOQUEOS.guerrero).duplicate()
+	b.red = minf(0.95, b.red + ts("block"))
+	if b.has("parada"):
+		b.parada += ts("parry")
+	b.gasto *= 1.0 - ts("drain")
+	return b
+
+
+func _bucle_bloqueo(dt: float) -> void:
+	var j = main.jugador
+	var m := m_activo()
+	var pide: bool = Input.is_action_pressed("bloquear") or j.bloquear_raton or (_btn_bloq != null and _btn_bloq.button_pressed)
+	var quiere: bool = pide and j.is_on_floor() and j.carga <= 0 and aliento > 2 and m.vida > 0 and not main.ui.dialogo_abierto()
+	if quiere and not bloqueando:
+		bloqueando = true
+		_bloq_t = 0.0
+		j.tocar_una_vez("Block", 1.2, 0.25)
+	elif not quiere:
+		bloqueando = false
+	var b := _info_bloqueo()
+	if bloqueando:
+		_bloq_t += dt
+		aliento = maxf(0.0, aliento - b.gasto * dt)
+		if j.bloqueo <= 0.05:
+			j.tocar_una_vez("Block", 0.35, 0.4)
+	else:
+		aliento = minf(100.0, aliento + 22.0 * (1.0 + ts("stam")) * dt)
+	contra = maxf(0.0, contra - dt)
+	if _barra_aliento:
+		_barra_aliento.value = aliento
+	# burbuja o escudo de luz
+	if _burbuja == null:
+		_burbuja = MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 1.25
+		sm.height = 1.25
+		sm.is_hemisphere = true
+		_burbuja.mesh = sm
+		var mt := StandardMaterial3D.new()
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mt.no_depth_test = false
+		_burbuja.material_override = mt
+		main.add_child(_burbuja)
+	_burbuja.visible = bloqueando
+	if bloqueando:
+		var cara: float = j.mirada()
+		var mt: StandardMaterial3D = _burbuja.material_override
+		mt.albedo_color = Color(b.color, 0.16 + sin(Time.get_ticks_msec() * 0.008) * 0.04)
+		var adelante := Vector3(sin(cara), 0, cos(cara)) * (0.55 if b.frente else 0.0)
+		_burbuja.global_position = j.global_position + adelante + Vector3(0, 0.1, 0)
+		_burbuja.rotation.y = cara
+		_burbuja.scale = Vector3(1.1, 1.5, 0.45) if b.frente else Vector3(1.15, 1.6, 1.15)
+	# habilidad pasiva: renovación
+	var rg := ts("regen")
+	if rg > 0 and m.id == "yo" and m.vida > 0:
+		_regen_t += dt
+		if _regen_t > 1.0:
+			_regen_t = 0.0
+			m.vida = minf(m.max, m.vida + maxf(1.0, roundf(m.max * rg)))
+			_refrescar_hud()
+
+
+func _rival_mas_cerca(p: Vector3):
+	var mejor = null
+	var md := INF
+	for r in rivales:
+		if not is_instance_valid(r) or r.estado == "down":
+			continue
+		var d: float = Vector2(r.global_position.x - p.x, r.global_position.z - p.z).length()
+		if d < md:
+			md = d
+			mejor = r
+	return mejor
+
+
+## Daño que queda después de bloquear (0 = bloqueado del todo). blockDmg en la web.
+func _bloquear_dano(dano: float, desde: Vector3) -> float:
+	if not bloqueando:
+		return dano
+	var j = main.jugador
+	var b := _info_bloqueo()
+	if b.frente:
+		var a := wrapf(atan2(desde.x - j.global_position.x, desde.z - j.global_position.z) - j.mirada(), -PI, PI)
+		if absf(a) > 1.3:
+			return dano
+	aliento = maxf(0.0, aliento - b.costo)
+	var arriba: Vector3 = j.global_position + Vector3(0, 2.3, 0)
+	var at = _rival_mas_cerca(desde)
+	var dist: float = INF if at == null else at.global_position.distance_to(j.global_position)
+	if b.has("parada") and _bloq_t < b.parada:
+		if at and dist < 5.0:
+			at.aturdido = maxf(at.aturdido, 0.5 if at.jefe else 1.6)
+		numero(arriba, "¡Parada perfecta!", Color(1, 0.9, 0.5))
+		if ts("contra") > 0:
+			contra = 3.0
+		return 0.0
+	if randf() < ts("pavis"):
+		numero(arriba, "¡Pavés!", Color(0.75, 0.85, 1.0))
+		return 0.0
+	var queda := maxf(0.0, roundf(dano * (1.0 - b.red)))
+	numero(arriba, "Bloqueo", Color(0.75, 0.85, 1.0))
+	if ts("contra") > 0:
+		contra = 3.0
+	if ts("aegis") > 0 and at and dist < 6.0:
+		var dev := roundf(dano * 0.3)
+		numero(at.global_position + Vector3(0, 2.1, 0), str(int(dev)), Color.WHITE)
+		if at.recibir(dev, j.global_position):
+			_rendido(at)
+	return queda
+
+
 func numero(pos: Vector3, texto: String, color: Color, dura := 0.9) -> void:
 	_numeros.append({"pos": pos + Vector3(randf_range(-0.3, 0.3), 0, 0), "texto": texto, "color": color, "t": 0.0, "dura": dura})
 
@@ -613,6 +807,7 @@ func _process(dt: float) -> void:
 	for m in miembros:
 		m.cd = maxf(0.0, m.cd - dt)
 	var j = main.jugador
+	_bucle_bloqueo(dt)
 	if j.atacar_pedido:
 		j.atacar_pedido = false
 		if not main.ui.dialogo_abierto():
@@ -738,6 +933,31 @@ func _crear_hud() -> void:
 				_btn_hab = b
 			else:
 				_btn_esp = b
+	# botón de bloqueo: se mantiene apretado
+	_btn_bloq = Button.new()
+	_btn_bloq.text = "Bloquear" if tactil else "Bloquear (K)"
+	_btn_bloq.add_theme_font_size_override("font_size", 17)
+	_btn_bloq.focus_mode = Control.FOCUS_NONE
+	_btn_bloq.anchor_left = 1.0
+	_btn_bloq.anchor_right = 1.0
+	_btn_bloq.anchor_top = 1.0
+	_btn_bloq.anchor_bottom = 1.0
+	_btn_bloq.offset_left = -330
+	_btn_bloq.offset_top = -240
+	_btn_bloq.offset_right = -180
+	_btn_bloq.offset_bottom = -165
+	capa.add_child(_btn_bloq)
+	main.ui.registrar_boton(_btn_bloq)
+	_barra_aliento = ProgressBar.new()
+	_barra_aliento.show_percentage = false
+	_barra_aliento.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_barra_aliento.max_value = 100
+	_btn_bloq.add_child(_barra_aliento)
+	_barra_aliento.position = Vector2(10, 63)
+	_barra_aliento.size = Vector2(130, 6)
+	var rel2 := StyleBoxFlat.new()
+	rel2.bg_color = Color(0.55, 0.8, 1.0)
+	_barra_aliento.add_theme_stylebox_override("fill", rel2)
 	_barra_esp = ProgressBar.new()
 	_barra_esp.show_percentage = false
 	_barra_esp.mouse_filter = Control.MOUSE_FILTER_IGNORE

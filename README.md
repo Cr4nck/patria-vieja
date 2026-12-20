@@ -28,8 +28,9 @@ Cada cambio que se sube a `main` se publica solo (ver *Acciones* en GitHub).
 - **Minimapa** y **mapa grande** (tecla M o botón Mapa): misión, «!», fichas y faroles; tocar un farol encendido te lleva hasta él.
 - **Niveles y experiencia** como en la web: rendir rivales, fichas y misiones dan experiencia; al subir de nivel hay más vida y fuerza.
 - **Cofres** con reales, **tienda de armas y armaduras** (armero de la Plaza y rütrafe del lof; cada arma cambia ataque, velocidad, alcance, aturdir o curación, y la armadura protege y se ve en el personaje) y **encargos «Se busca»** con 7 bandidos marcados con estrella en el mapa.
+- **Bloqueo** distinto por clase (escudo, parada perfecta o barrera de hierbas) con aliento, **árbol de habilidades** de 3 ramas por clase (un punto por nivel, tecla T o Menú) y **maestros de entrenamiento** con combate de práctica.
 - Faroles que se encienden y guardan la partida. **Jugar solo o en línea** (sala pública o con código).
-- Controles de PC (WASD, Shift, Espacio, E hablar, J o clic atacar, Q habilidad, R especial) y de celular (joystick y botones).
+- Controles de PC (WASD, Shift, Espacio, E hablar, J o clic atacar, K o clic derecho bloquear, Q habilidad, R especial, T árbol) y de celular (joystick y botones).
 
 Los textos y datos vienen de la web: `node herramientas/exportar_datos.js` vuelve a generar `godot/datos/web.json` desde `web/parts/d_data.js`.
 
@@ -37,6 +38,6 @@ Los textos y datos vienen de la web: `node herramientas/exportar_datos.js` vuelv
 
 1. ~~Personajes, bandos, combate e historia de Santiago~~ (listo).
 2. ~~Menú, 3 ranuras, minimapa y mapa, niveles y dificultad~~ (listo).
-3. ~~Wallmapu y bando mapuche, cofres, armas y armaduras, encargos «Se busca»~~ (listo). Faltan árbol de habilidades, mitos y música.
+3. ~~Wallmapu y bando mapuche, cofres, armas y armaduras, encargos «Se busca»~~ (listo). ~~Árbol de habilidades, bloqueo y maestros~~ (listo). Faltan mitos y leyendas de Chile y música.
 
 Personajes 3D: [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (CC0).
