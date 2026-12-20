@@ -47,6 +47,7 @@ var arbol
 var sonido
 var sol: DirectionalLight3D
 var sur: Sur
+var valpo: Valpo
 var red
 var hud
 var santiago: Santiago
@@ -91,6 +92,10 @@ func _comenzar(continuar: bool) -> void:
 	sur = Sur.new()
 	add_child(sur)
 	sur.construir(self)
+	# Valparaíso, al poniente
+	valpo = Valpo.new()
+	add_child(valpo)
+	valpo.construir(self)
 	var b: Dictionary = Datos.BANDOS[Partida.bando]
 	for id in Partida.faroles:
 		_encender(id, false)
@@ -197,10 +202,11 @@ func _process(_dt: float) -> void:
 	_ocultar_lejanos(_dt)
 	var p := jugador.global_position
 	# solo se dibuja la zona donde está el jugador (como showZone en la web)
-	var en_sur := Sur.en_sur(p.z)
-	if sur and sur.visible != en_sur:
-		sur.visible = en_sur
-		santiago.visible = not en_sur
+	var zona := Valpo.zona(p.x, p.z)
+	if sur and valpo and (sur.visible != (zona == "sur") or valpo.visible != (zona == "valpo")):
+		sur.visible = zona == "sur"
+		valpo.visible = zona == "valpo"
+		santiago.visible = zona == "stgo"
 	# personaje o farol más cercano
 	var cerca = null
 	var mejor := 4.5
@@ -235,23 +241,41 @@ func interactuar(n: Node3D) -> void:
 		historia.hablar(n.get_meta("npc"))
 
 
-## Viaje en carreta entre Santiago y el Wallmapu (travelTo en la web).
+## Viaje en carreta entre Santiago, el Wallmapu y Valparaíso (travelTo en la web).
 func viajar(destino: String) -> void:
-	var al_sur := destino == "sur"
-	var p := Vector3(36, 0, Sur.SZ - 290) if al_sur else Vector3(-100, 0, 229)
+	var desde := Valpo.zona(jugador.global_position.x, jugador.global_position.z)
+	var p := Vector3(-100, 0, 229)
+	var mira := PI
+	var titulo := "Santiago"
+	var texto := "Llegaste en carreta a La Cañada de Santiago."
+	if destino == "sur":
+		p = Vector3(36, 0, Sur.SZ - 290)
+		mira = 0.0
+		titulo = "Río Biobío"
+		texto = "Llegaste en carreta a la orilla norte del Biobío. Al sur, cruzando el vado, está el Wallmapu."
+	elif destino == "valpo":
+		p = Vector3(Valpo.VX + 244, 0, 12)
+		mira = -PI / 2
+		titulo = "Valparaíso"
+		texto = "El puerto del reino. Por aquí llegan los barcos con telas, herramientas, libros… y noticias del mundo."
+	elif desde == "valpo":
+		p = Vector3(-148, 0, 229)
 	p.y = altura(p.x, p.z) + 1.0
 	jugador.global_position = p
 	jugador.velocity = Vector3.ZERO
-	var mira := 0.0 if al_sur else PI
 	jugador.modelo.rotation.y = mira
 	jugador.yaw = mira + PI
-	ui.aviso("Río Biobío" if al_sur else "Santiago", "Llegaste en carreta a la orilla norte del Biobío. Al sur, cruzando el vado, está el Wallmapu." if al_sur else "Llegaste en carreta a La Cañada de Santiago.")
+	ui.aviso(titulo, texto)
+	if destino == "valpo":
+		historia.crear_cajas()
 
 
 # ---------------------------------------------------------------- terreno
 
 ## Altura del suelo en (x, z): plano, con el cerro y el cauce del río.
 func altura(x: float, z: float) -> float:
+	if Valpo.en_valpo(x):
+		return Valpo.altura(x, z)
 	if Sur.en_sur(z):
 		return Sur.altura(x, z)
 	return Santiago.altura(x, z)

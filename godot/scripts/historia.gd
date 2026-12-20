@@ -17,10 +17,13 @@ var F: Dictionary          # datos del bando (FAC)
 var npcs := {}             # id -> {nodo, d, marca}
 var fichas: Array = []     # [{i, nodo, x, z}]
 var items: Array = []      # objetos de la misión secundaria [{i, nodo, x, z}]
+var cajas: Array = []      # cajas de letras de la imprenta, en Valparaíso [{i, nodo, x, z}]
 var rayo: MeshInstance3D   # rayo de luz dorada que marca la misión
 var _jefe = null
 var _jefe_hablo := false
 var _t := 0.0
+
+const IMPRENTA := "La imprenta llegó a Valparaíso en noviembre de 1811, en la fragata Galloway, desde Estados Unidos. Con ella vinieron tres tipógrafos, entre ellos Samuel Burr Johnston.\n\nEl 13 de febrero de 1812 salió en Santiago el primer número de la [b]Aurora de Chile[/b], el primer periódico del país. Lo escribía fray Camilo Henríquez.\n\nAntes, en Chile casi todo lo impreso llegaba de afuera. Con la imprenta, las ideas y las noticias empezaron a circular mucho más rápido."
 
 
 func iniciar(m, nueva: bool) -> void:
@@ -31,6 +34,7 @@ func iniciar(m, nueva: bool) -> void:
 	_crear_fichas()
 	if Partida.lado == 1:
 		_crear_items()
+	crear_cajas()
 	_crear_rayo()
 	main.combate.rival_rendido.connect(_rendido)
 	if Partida.etapa == 3:
@@ -190,6 +194,24 @@ func hablar(id: String):
 				Partida.guardar())
 		if Partida.lado == 1:
 			return _dialogo(d, [sd.wait + " (%d/5)" % Partida.recogidos.size()])
+	if d.get("vimp", 0):
+		if Partida.vp_imp == 0:
+			return _dialogo(d, d.offer, func():
+				Partida.vp_imp = 1
+				crear_cajas()
+				refrescar()
+				Partida.guardar())
+		if Partida.vp_imp == 1 and Partida.vp_cajas.size() >= 5:
+			return _dialogo(d, d.done, func():
+				Partida.vp_imp = 2
+				Partida.reales += 80
+				main.combate.ganar_xp(120)
+				refrescar()
+				Partida.guardar()
+				main.ui.mostrar_historia("Lo que pasó de verdad", IMPRENTA, Callable(), "La primera imprenta de Chile"))
+		if Partida.vp_imp == 1:
+			return _dialogo(d, [d.wait + " (%d/5)" % Partida.vp_cajas.size()])
+		return _dialogo(d, [d.after])
 	if d.has("travel"):
 		return _dialogo(d, [d.say], func(): main.viajar(d.travel))
 	if d.get("shop", 0):
@@ -278,6 +300,33 @@ func _crear_fichas() -> void:
 		fichas.append({"i": i, "nodo": mi, "x": x, "z": z})
 
 
+## Cajas con letras de imprenta (misión de Samuel, el tipógrafo).
+func crear_cajas() -> void:
+	for c in cajas:
+		c.nodo.queue_free()
+	cajas.clear()
+	if Partida.vp_imp != 1:
+		return
+	for i in Valpo.CAJAS.size():
+		if Partida.vp_cajas.has(i):
+			continue
+		var x := float(Valpo.CAJAS[i][0])
+		var z := float(Valpo.CAJAS[i][1])
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.8, 0.6, 0.6)
+		mi.mesh = bm
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color("#c8964a")
+		mt.emission_enabled = true
+		mt.emission = Color("#6ac8ff")
+		mt.emission_energy_multiplier = 0.6
+		mi.material_override = mt
+		main.add_child(mi)
+		mi.global_position = Vector3(x, main.altura(x, z) + 0.9, z)
+		cajas.append({"i": i, "nodo": mi, "x": x, "z": z})
+
+
 func _crear_items() -> void:
 	var sd: Dictionary = W.SIDE[Partida.bando]
 	for i in sd.pos.size():
@@ -347,6 +396,8 @@ func refrescar() -> void:
 	var extra := ""
 	if Partida.lado == 1:
 		extra = "%s: %d/5 %s" % [sd.title, Partida.recogidos.size(), sd.item]
+	if Partida.vp_imp == 1:
+		extra += ("\n" if extra != "" else "") + "La imprenta del Galloway: %d/5 cajas" % Partida.vp_cajas.size()
 	main.ui.mostrar_mision(F.quest, o, extra)
 	main.ui.mostrar_fichas(Partida.fichas.size(), W.FICHAS.size())
 	for id in npcs:
@@ -360,6 +411,9 @@ func refrescar() -> void:
 		elif id in F.helpers and e == 1 and not Partida.entregas.has(id):
 			mk = "!"
 		elif id == sd.giver and (Partida.lado == 0 or (Partida.lado == 1 and Partida.recogidos.size() >= 5)):
+			mk = "!"
+			celeste = true
+		elif d.get("vimp", 0) and (Partida.vp_imp == 0 or (Partida.vp_imp == 1 and Partida.vp_cajas.size() >= 5)):
 			mk = "!"
 			celeste = true
 		var marca: Label3D = npcs[id].marca
@@ -390,6 +444,18 @@ func _process(dt: float) -> void:
 			n.queue_free()
 			Partida.recogidos.append(it.i)
 			main.ui.aviso("%s: %d/5" % [W.SIDE[Partida.bando].item, Partida.recogidos.size()], "")
+			refrescar()
+			Partida.guardar()
+	for c in cajas.duplicate():
+		var n: MeshInstance3D = c.nodo
+		n.rotation.y += dt * 1.5
+		n.position.y = main.altura(c.x, c.z) + 0.9 + sin(_t * 2.5 + c.i) * 0.15
+		if Vector2(c.x - p.x, c.z - p.z).length() < 1.8:
+			cajas.erase(c)
+			n.queue_free()
+			Partida.vp_cajas.append(c.i)
+			main.sonido.efecto("ficha")
+			main.ui.aviso("Cajas de letras de imprenta: %d/5" % Partida.vp_cajas.size(), "")
 			refrescar()
 			Partida.guardar()
 	for id in npcs:

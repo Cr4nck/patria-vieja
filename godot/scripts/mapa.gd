@@ -26,6 +26,9 @@ func iniciar(m) -> void:
 	var s = main.sur
 	regiones.append({"x0": s.CENTRO.x - s.LADO * 0.5, "z0": s.CENTRO.y - s.LADO * 0.5, "lado": s.LADO, "res": s.LADO / s.PIX,
 		"tex": ImageTexture.create_from_image(s.imagen_mapa), "titulo": "Wallmapu, al sur del Biobío"})
+	var v = main.valpo
+	regiones.append({"x0": v.CENTRO.x - v.LADO * 0.5, "z0": v.CENTRO.y - v.LADO * 0.5, "lado": v.LADO, "res": v.LADO / v.PIX,
+		"tex": ImageTexture.create_from_image(v.imagen_mapa), "titulo": "Valparaíso, el puerto del reino"})
 	mini = Control.new()
 	mini.custom_minimum_size = Vector2(170, 170)
 	mini.size = Vector2(170, 170)
@@ -66,7 +69,13 @@ func iniciar(m) -> void:
 
 ## Región del mapa donde está el jugador.
 func region() -> Dictionary:
-	return regiones[1] if Sur.en_sur(main.jugador.global_position.z) else regiones[0]
+	var p: Vector3 = main.jugador.global_position
+	match Valpo.zona(p.x, p.z):
+		"valpo":
+			return regiones[2]
+		"sur":
+			return regiones[1]
+	return regiones[0]
 
 
 func vertical() -> bool:

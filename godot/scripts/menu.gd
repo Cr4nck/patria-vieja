@@ -210,7 +210,7 @@ func _mostrar_album() -> void:
 		if Partida.fichas.has(i):
 			t += "[b][color=#f6d98a]%s[/color][/b]\n%s\n\n" % [f.t, f.d]
 		else:
-			t += "[b][color=#7f8796]???[/color][/b]\n[color=#7f8796]Busca esta ficha: brilla celeste en %s.[/color]\n\n" % ("el sur, al otro lado del Biobío" if float(f.pos[1]) > 1200.0 else "Santiago")
+			t += "[b][color=#7f8796]???[/color][/b]\n[color=#7f8796]Busca esta ficha: brilla celeste en %s.[/color]\n\n" % {"valpo": "Valparaíso", "sur": "el sur, al otro lado del Biobío", "stgo": "Santiago"}[Valpo.zona(float(f.pos[0]), float(f.pos[1]))]
 	_album_texto.text = "Encontraste %d de %d fichas.\n\n%s" % [Partida.fichas.size(), W.FICHAS.size(), t]
 	_panel.visible = false
 	_album.visible = true

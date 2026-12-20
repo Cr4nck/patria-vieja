@@ -483,5 +483,5 @@ func abrir_encargos() -> void:
 	var t := "Bandidos que nadie ha podido detener. En el mapa están marcados con una estrella dorada. Cuando pierden, se rinden y te dan la recompensa.\n\n"
 	for b in Datos.ENCARGOS:
 		var ok: bool = Partida.encargos.has(b.id)
-		t += "[b][color=%s]%s%s[/color][/b] · Nivel %d · %d reales\n%s %s\n\n" % ["#8fd88f" if ok else "#f6d98a", "Cumplido: " if ok else "", b.n, b.nivel, b.r, b.d, "(Wallmapu)" if Sur.en_sur(float(b.pos[1])) else "(Santiago)"]
+		t += "[b][color=%s]%s%s[/color][/b] · Nivel %d · %d reales\n%s %s\n\n" % ["#8fd88f" if ok else "#f6d98a", "Cumplido: " if ok else "", b.n, b.nivel, b.r, b.d, {"valpo": "(Valparaíso)", "sur": "(Wallmapu)", "stgo": "(Santiago)"}[Valpo.zona(float(b.pos[0]), float(b.pos[1]))]]
 	main.ui.mostrar_historia("Se busca", t, Callable(), "%d de %d encargos cumplidos · Puedes hacerlos en cualquier orden" % [Partida.encargos.size(), Datos.ENCARGOS.size()])

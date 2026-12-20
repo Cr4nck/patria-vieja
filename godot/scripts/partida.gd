@@ -25,6 +25,8 @@ var entregas: Array = []
 var fichas: Array = []
 var lado := 0
 var recogidos: Array = []
+var vp_imp := 0                  # misión de la imprenta en Valparaíso: 0 sin empezar, 1 buscando cajas, 2 lista
+var vp_cajas: Array = []         # cajas de letras recogidas
 var reales := 0
 var equipo: Array = []           # compañeros que se unieron (además de ti)
 var niveles := {}                # id -> [nivel, experiencia]
@@ -82,7 +84,7 @@ func guardar() -> void:
 	f.store_string(JSON.stringify({
 		"version": 2, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
 		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
-		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "reales": reales, "equipo": equipo, "niveles": niveles,
+		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "vp_imp": vp_imp, "vp_cajas": vp_cajas, "reales": reales, "equipo": equipo, "niveles": niveles,
 		"cofres": cofres, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
 	}))
 	guardar_ajustes()
@@ -142,6 +144,8 @@ func cargar(r := -1) -> bool:
 	fichas = d.get("fichas", []).map(func(x): return int(x))
 	lado = int(d.get("lado", 0))
 	recogidos = d.get("recogidos", []).map(func(x): return int(x))
+	vp_imp = int(d.get("vp_imp", 0))
+	vp_cajas = d.get("vp_cajas", []).map(func(x): return int(x))
 	reales = int(d.get("reales", 0))
 	equipo = d.get("equipo", [])
 	niveles = d.get("niveles", {})
@@ -195,6 +199,8 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	fichas = []
 	lado = 0
 	recogidos = []
+	vp_imp = 0
+	vp_cajas = []
 	reales = 0
 	equipo = []
 	niveles = {}

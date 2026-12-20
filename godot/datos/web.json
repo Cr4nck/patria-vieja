@@ -229,6 +229,20 @@
    ],
    "h": 1.7
   },
+  "Contrabandista": {
+   "model": "Rogue_Hooded",
+   "rules": [
+    {
+     "h": [
+      0.2,
+      0.56
+     ],
+     "to": "#2a4a5a"
+    }
+   ],
+   "weapon": "stick",
+   "h": 1.76
+  },
   "Dragón": {
    "model": "Knight",
    "rules": [
@@ -1180,6 +1194,210 @@
    "say": "Mari mari. Vengo del sur del Biobío. Este cerro mi gente lo llamaba Huelén. Escucho lo que pasa en Santiago, y mi pueblo decidirá en un trawün qué hacer con esta guerra de los huinca. Si quieres conocer mi tierra, el carretero de La Cañada viaja al sur."
   },
   {
+   "id": "carretero3",
+   "name": "Carretero",
+   "role": "Viaja a Valparaíso",
+   "pos": [
+    -150,
+    237
+   ],
+   "face": 3.141592653589793,
+   "travel": "valpo",
+   "look": {
+    "model": "Barbarian",
+    "rules": [
+     {
+      "h": [
+       0.5,
+       0.72
+      ],
+      "to": "#5a7a3a"
+     }
+    ],
+    "h": 1.8,
+    "noCape": true
+   },
+   "say": "Por el camino de Casablanca llego al puerto de Valparaíso, donde están los barcos. En 1810 el viaje tomaba dos o tres días en carreta. Aquí lo hacemos en un ratito. ¿Subes?"
+  },
+  {
+   "id": "carretero4",
+   "name": "Carretero",
+   "role": "Viaja a Santiago",
+   "pos": [
+    -2754,
+    16
+   ],
+   "face": -1.5707963267948966,
+   "travel": "stgo",
+   "look": {
+    "model": "Barbarian",
+    "rules": [
+     {
+      "h": [
+       0.5,
+       0.72
+      ],
+      "to": "#5a7a3a"
+     }
+    ],
+    "h": 1.8,
+    "noCape": true
+   },
+   "say": "Por este camino suben a Santiago las mercaderías que llegan en barco, y bajan el trigo y el sebo que se venden al Perú. ¿Volvemos a Santiago?"
+  },
+  {
+   "id": "tipografo",
+   "name": "Samuel, el tipógrafo",
+   "role": "Llegó en la fragata Galloway",
+   "pos": [
+    -2987,
+    -46
+   ],
+   "face": 0,
+   "vimp": 1,
+   "look": {
+    "model": "Mage",
+    "rules": [
+     {
+      "h": [
+       0.62,
+       0.92
+      ],
+      "to": "#2a3a5a"
+     }
+    ],
+    "h": 1.8
+   },
+   "offer": [
+    "¡Hello! Perdón: ¡hola! Me llamo Samuel y vengo de Estados Unidos con una imprenta, una máquina para imprimir libros y periódicos.",
+    "Al bajar del bote se cayeron las cajas con las letras de metal por toda la playa. ¿Me ayudas a juntar 5? Brillan de color celeste."
+   ],
+   "wait": "¿Encontraste las cajas de letras? Sin ellas la imprenta no sirve.",
+   "done": [
+    "¡Están todas! Con estas letras se va a imprimir el primer periódico de Chile. Toma, 80 reales por tu ayuda."
+   ],
+   "after": "Pronto llevaremos la imprenta a Santiago. ¡Las noticias van a viajar más rápido que nunca!"
+  },
+  {
+   "id": "capitan",
+   "name": "El capitán del puerto",
+   "role": "Vigila la bahía",
+   "board": 1,
+   "pos": [
+    -2959,
+    -40
+   ],
+   "face": 0,
+   "look": {
+    "model": "Knight",
+    "rules": [
+     {
+      "h": [
+       0.5,
+       0.72
+      ],
+      "to": "#24406a"
+     }
+    ],
+    "h": 1.85,
+    "noCape": true
+   },
+   "say": "Hasta 1811 solo se podía comerciar con barcos españoles, así que muchos traían mercaderías a escondidas: eran contrabandistas. Algunos todavía se esconden en la caleta. ¡Se buscan!"
+  },
+  {
+   "id": "pescadora",
+   "name": "La pescadora",
+   "role": "Caleta de pescadores",
+   "pos": [
+    -3229,
+    -48.771579490299175
+   ],
+   "face": 0,
+   "heal": 1,
+   "look": {
+    "model": "Rogue",
+    "rules": [
+     {
+      "h": [
+       0.2,
+       0.56
+      ],
+      "to": "#2a7a8a"
+     }
+    ],
+    "h": 1.62
+   },
+   "say": "Mucho antes de los españoles, los changos pescaban en esta costa en balsas hechas de cueros de lobo marino inflados. Tome un caldito de pescado. (Tu equipo recupera toda la vida.)"
+  },
+  {
+   "id": "artillero",
+   "name": "El artillero",
+   "role": "Castillo San José",
+   "pos": [
+    -3168,
+    46
+   ],
+   "face": 3.141592653589793,
+   "look": {
+    "model": "Knight",
+    "show": [
+     "Knight_Helmet"
+    ],
+    "h": 1.85
+   },
+   "say": "Este castillo se construyó en 1692 para defender el puerto de piratas y corsarios. Desde aquí los cañones vigilan toda la bahía."
+  },
+  {
+   "id": "nino_puerto",
+   "name": "Tomasito",
+   "role": "Niño del puerto",
+   "pos": [
+    -3034,
+    9
+   ],
+   "face": 0,
+   "look": {
+    "model": "Rogue",
+    "rules": [
+     {
+      "h": [
+       0.2,
+       0.56
+      ],
+      "to": "#e0a030"
+     }
+    ],
+    "h": 1.3
+   },
+   "say": "¡Mira los barcos! Mi papá dice que traen telas, herramientas y libros, y que se llevan trigo de Chile hasta el puerto del Callao, en Lima."
+  },
+  {
+   "id": "armero2",
+   "name": "La armera del puerto",
+   "role": "Armas y armaduras",
+   "shop": 1,
+   "pos": [
+    -3048,
+    -1
+   ],
+   "face": 1.5707963267948966,
+   "look": {
+    "model": "Barbarian",
+    "rules": [
+     {
+      "h": [
+       0.5,
+       0.72
+      ],
+      "to": "#2a4a6a"
+     }
+    ],
+    "h": 1.75,
+    "noCape": true
+   },
+   "say": "¡Bienvenido al puerto! Aquí llegan armas de todas partes. ¿Qué necesitas?"
+  },
+  {
    "id": "carretero",
    "name": "Carretero",
    "role": "Viaja al sur del Biobío",
@@ -1806,6 +2024,104 @@
     "Un tipo de ruka"
    ],
    "d": "Los rütrafe, orfebres mapuche, hacían joyas de plata como el trarilonko, un cintillo para la cabeza, y el trapelakucha, un adorno para el pecho."
+  },
+  {
+   "pos": [
+    -3156,
+    68
+   ],
+   "t": "El Castillo San José",
+   "q": [
+    "¿Para qué se construyó el Castillo San José en 1692?",
+    "Para defender el puerto de piratas y corsarios",
+    "Para guardar el trigo",
+    "Para que viviera el rey"
+   ],
+   "d": "Se construyó en 1692 sobre un cerro, frente a la bahía, para defender Valparaíso de piratas y corsarios. Sus cañones vigilaban los barcos que entraban al puerto."
+  },
+  {
+   "pos": [
+    -3070,
+    -24
+   ],
+   "t": "La iglesia La Matriz",
+   "q": [
+    "¿Desde cuándo hay una iglesia donde está La Matriz?",
+    "Desde el siglo XVI, poco después de la llegada de los españoles",
+    "Desde 1810",
+    "Desde que llegó la imprenta"
+   ],
+   "d": "En este lugar se levantó la primera iglesia de Valparaíso en el siglo XVI. Se quemó y se reconstruyó varias veces; el templo que se ve hoy es de 1842."
+  },
+  {
+   "pos": [
+    -3030,
+    -48
+   ],
+   "t": "Francis Drake en Valparaíso",
+   "q": [
+    "¿Qué hizo el corsario inglés Francis Drake en 1578?",
+    "Saqueó el puerto de Valparaíso",
+    "Fundó Valparaíso",
+    "Construyó el muelle"
+   ],
+   "d": "En 1578 el corsario inglés Francis Drake entró a la bahía y saqueó Valparaíso. Por ataques como ese, los españoles construyeron fuertes y castillos en la costa."
+  },
+  {
+   "pos": [
+    -2935,
+    -16
+   ],
+   "t": "La libertad de comercio",
+   "q": [
+    "¿Qué permitió el decreto de libertad de comercio de 1811?",
+    "Comerciar con barcos de otros países, no solo de España",
+    "Que los niños no fueran a la escuela",
+    "Cerrar el puerto para siempre"
+   ],
+   "d": "El 21 de febrero de 1811 la Junta de Gobierno abrió los puertos de Valparaíso, Coquimbo, Talcahuano y Valdivia al comercio con otros países. Antes solo se podía comerciar con España."
+  },
+  {
+   "pos": [
+    -2996,
+    -120
+   ],
+   "t": "La primera imprenta",
+   "q": [
+    "¿Cómo se llamó el primer periódico de Chile, que salió en 1812?",
+    "Aurora de Chile",
+    "El Mercurio de Valparaíso",
+    "La Gaceta del Rey"
+   ],
+   "d": "En noviembre de 1811 llegó a Valparaíso la fragata Galloway con la primera imprenta de verdad para Chile. En 1812 se imprimió en Santiago la Aurora de Chile, el primer periódico del país, escrito por fray Camilo Henríquez."
+  },
+  {
+   "pos": [
+    -3245,
+    -50.402069862495935
+   ],
+   "t": "Los changos",
+   "q": [
+    "¿De qué estaban hechas las balsas de los changos?",
+    "De cueros de lobo marino inflados",
+    "De troncos de araucaria",
+    "De hojas de palma"
+   ],
+   "d": "Los changos eran pueblos pescadores de la costa del norte y centro de Chile. Navegaban en balsas hechas de cueros de lobo marino inflados con aire, y pescaban con arpones y anzuelos."
+  },
+  {
+   "pos": [
+    -2770,
+    50
+   ],
+   "t": "El Almendral",
+   "q": [
+    "¿Por qué este barrio se llama El Almendral?",
+    "Porque tenía huertos de almendros",
+    "Porque ahí vivía el señor Almendra",
+    "Porque vendían turrones"
+   ],
+   "d": "Era la parte plana del oriente de Valparaíso, llena de huertos y almendros. Con los años se llenó de casas y calles, pero el barrio todavía se llama El Almendral."
   }
  ],
  "SIDE": {
@@ -1965,6 +2281,22 @@
   [
    -120,
    2600
+  ],
+  [
+   -3260,
+   -20
+  ],
+  [
+   -2960,
+   190
+  ],
+  [
+   -2740,
+   60
+  ],
+  [
+   -3120,
+   140
   ]
  ],
  "FAROLES": [
@@ -2051,6 +2383,33 @@
    "pos": [
     146,
     2597
+   ]
+  },
+  {
+   "id": "v_plaza",
+   "valpo": 1,
+   "name": "Plaza del puerto",
+   "pos": [
+    -3028,
+    -3
+   ]
+  },
+  {
+   "id": "v_castillo",
+   "valpo": 1,
+   "name": "Castillo San José",
+   "pos": [
+    -3150,
+    78
+   ]
+  },
+  {
+   "id": "v_almendral",
+   "valpo": 1,
+   "name": "El Almendral",
+   "pos": [
+    -2820,
+    8
    ]
   }
  ],
@@ -2171,6 +2530,27 @@
    "lvl": 9,
    "n": 4,
    "kind": "Cuatrero"
+  },
+  {
+   "x": -3275,
+   "z": -12,
+   "lvl": 5,
+   "n": 3,
+   "kind": "Contrabandista"
+  },
+  {
+   "x": -2880,
+   "z": 150,
+   "lvl": 6,
+   "n": 3,
+   "kind": "Contrabandista"
+  },
+  {
+   "x": -3060,
+   "z": 210,
+   "lvl": 8,
+   "n": 4,
+   "kind": "Contrabandista"
   }
  ],
  "WALKERS": [

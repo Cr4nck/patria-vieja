@@ -316,6 +316,7 @@ const ENCARGOS := [
 	{"id": "b4", "n": "El Gigante de Huelén", "nivel": 9, "pos": [300, 20], "tipo": "Alborotador", "d": "Dicen que mide casi tres metros. Vive al oriente del cerro Santa Lucía.", "r": 340},
 	{"id": "b5", "n": "El Ñato Rojas", "nivel": 6, "pos": [-230, 2620], "tipo": "Cuatrero", "d": "Jefe de cuatreros escondido en el bosque del suroeste.", "r": 200},
 	{"id": "b6", "n": "La Sombra del Biobío", "nivel": 8, "pos": [230, 2080], "tipo": "Cuatrero", "d": "Cruza el río de noche para robar caballos. Ronda la orilla norte.", "r": 300},
+	{"id": "b8", "n": "El capitán Malasombra", "nivel": 8, "pos": [-3250, 30], "tipo": "Contrabandista", "d": "Jefe de los contrabandistas: esconde mercaderías en la caleta de Valparaíso.", "r": 300},
 	{"id": "b7", "n": "El Capitán Sinmapa", "nivel": 10, "pos": [-200, 2095], "tipo": "Dragón", "d": "Un oficial perdido en la orilla norte que no acepta rendirse… todavía.", "r": 450},
 ]
 
