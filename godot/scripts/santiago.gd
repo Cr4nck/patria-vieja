@@ -19,7 +19,7 @@ const CERRO := {"x": 228.0, "z": 92.0, "r": 64.0, "h": 44.0}
 const ESPECIAL := {"0,0": "plaza", "-1,0": "catedral", "0,-1": "cabildo", "-2,1": "consulado", "-3,3": "moneda", "1,-2": "santodomingo", "1,1": "merced", "1,2": "sanagustin"}
 const GW := 1200.0
 const PASO := 6.0
-const PAL := ["#f6f1e6", "#f3e3c3", "#eccf9e", "#f1d9c9", "#dfe7ea", "#f6f1e6", "#e9d4b0", "#f2e8d8"]
+const PAL := ["#fff3d6", "#ffd978", "#ffb59e", "#9fdcff", "#b6ebab", "#ffc2dc", "#ffc98a", "#d3c6ff"]   # colores alegres (juego para niños)
 
 var main
 var imagen_mapa: Image          # para el minimapa y el mapa grande (de -340,-360 a 360,340, 2 m por píxel)

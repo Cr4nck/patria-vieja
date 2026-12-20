@@ -7,6 +7,9 @@ extends CanvasLayer
 
 const ORO := Color("#f6d98a")
 const FONDO := Color(0.043, 0.063, 0.125, 0.69)
+## Cada botón de arriba con su color (más alegre, para niños).
+const COLOR_PILL := {"menu": Color("#3b6fe0"), "reales": Color("#e88a1e"), "fichas": Color("#9a5be0"), "mapa": Color("#2fa860"),
+	"ayuda": Color("#e0508a"), "ajustes": Color("#5d6f9a"), "linea": Color("#1f9fc0"), "frases": Color("#1f9fc0")}
 const FRASES := ["¡Hola!", "¡Sígueme!", "¡Ayuda!", "¡Gracias!", "¡Bien hecho!", "¡Vamos!", "¡Mari mari!", "¡Espérame!"]
 
 var main
@@ -284,11 +287,12 @@ func _pastilla(x_der: float, y: float, partes: Array, id: String) -> float:
 		w += _ancho(p[0], tam, _fb if p[1] == ORO else _f)
 	w += 6.0 * (partes.size() - 1)
 	var r := Rect2(x_der - w, y, w, 28)
-	_caja_redonda(r, FONDO, 14, Color(1, 1, 1, 0.16))
+	var fondo: Color = COLOR_PILL.get(id, FONDO)
+	_caja_redonda(r, Color(fondo, 0.92), 14, Color(1, 1, 1, 0.55), 2)
 	var cx := r.position.x + 12
 	for p in partes:
 		var f := _fb if p[1] == ORO else _f
-		_texto(Vector2(cx, y + 19), p[0], tam, p[1], f)
+		_texto(Vector2(cx, y + 19), p[0], tam, Color("#fff4b8") if p[1] == ORO else p[1], f)
 		cx += _ancho(p[0], tam, f) + 6
 	_zona(id, r)
 	return r.position.x
@@ -457,7 +461,8 @@ func _dibujar_casillas() -> void:
 		var a := 0.45 if vacio else 1.0
 		if listo:
 			lienzo.draw_rect(r.grow(3), Color(ORO, 0.18))
-		_caja_redonda(r, Color(0.043, 0.063, 0.125, 0.78 * a + 0.1), 10, ORO if listo else Color(1, 1, 1, 0.33 * a), 2)
+		var tinte: Color = [Color("#3b6fe0"), Color("#9a5be0"), Color("#e0508a"), Color("#2fa860")][i]
+		_caja_redonda(r, Color("#4a5270", 0.75) if vacio else Color(tinte.darkened(0.15), 0.9), 12, ORO if listo else Color(1, 1, 1, 0.45 * a), 3 if listo else 2)
 		var c := r.get_center() + Vector2(0, -3 if not chico else 0)
 		if vacio:
 			Iconos.dibujar(lienzo, "candado", c, r.size.x * 0.2, Color(1, 1, 1, 0.7))
@@ -475,28 +480,21 @@ func _dibujar_casillas() -> void:
 	_dibujar_equipo_casillas(rs)
 
 
-## Arma y armadura puestas, a la izquierda de las habilidades (tocar = inventario).
+## Un solo botón de inventario (mochila), a la izquierda de las habilidades.
 func _dibujar_equipo_casillas(rs: Array) -> void:
 	var r0: Rect2 = rs[0]
-	var s := r0.size.x * 0.78
-	var gap := 6.0
-	var x := r0.position.x - 14 - s * 2 - gap
-	var y := r0.end.y - s
+	var s := r0.size.x
+	var x := r0.position.x - 14 - s
+	var y := r0.position.y
 	if x < 8:
 		# no cabe al lado (celular vertical): va encima de las habilidades
 		x = r0.position.x
-		y = r0.position.y - s - 22
-	else:
-		lienzo.draw_line(Vector2(r0.position.x - 7, y + 4), Vector2(r0.position.x - 7, r0.end.y - 4), Color(1, 1, 1, 0.25), 2)
-	var arma: Dictionary = Datos.arma()
-	var cosas := [[Iconos.de_arma("", Partida.clase), str(arma.get("n", "Arma"))], ["armadura", str(Datos.armadura().get("n", "Ropa"))]]
-	for i in 2:
-		var r := Rect2(x + i * (s + gap), y, s, s)
-		_caja_redonda(r, Color(0.043, 0.063, 0.125, 0.78), 9, Color(ORO, 0.55), 2)
-		Iconos.dibujar(lienzo, cosas[i][0], r.get_center() + Vector2(0, -3), s * 0.24, Color("#f3e6c4"))
-		_zona("inventario", r)
-	_texto(Vector2(x, y - 4), "Equipo", 10, Color(1, 1, 1, 0.7), _fb, HORIZONTAL_ALIGNMENT_CENTER, s * 2 + gap)
-
+		y = r0.position.y - s - 10
+	var r := Rect2(x, y, s, s)
+	_caja_redonda(r, Color("#7a4a1c").lerp(Color("#0b1020"), 0.15), 12, ORO, 2)
+	Iconos.dibujar(lienzo, "bolsa", r.get_center() + Vector2(0, -4), s * 0.24, ORO)
+	_texto(Vector2(r.position.x, r.end.y - 6), "Inventario", 9, Color.WHITE, _fb, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_zona("inventario", r)
 
 func _estrella(c: Vector2, r: float, puntas: int, col: Color, adentro := 0.45) -> void:
 	var pts := PackedVector2Array()
@@ -540,11 +538,11 @@ func _dibujar_acciones() -> void:
 		var c: Vector2 = a[1]
 		var r: float = a[2] / 2
 		var apretado: bool = _apretados.values().has(a[0])
-		var fondo := Color(0.23, 0.2, 0.125, 0.82) if a[0] == "hablar" else Color(0.043, 0.063, 0.125, 0.66)
+		var fondo: Color = {"atacar": Color("#e04848", 0.85), "bloquear": Color("#3b6fe0", 0.85), "saltar": Color("#2fa860", 0.85), "correr": Color("#e88a1e", 0.85), "hablar": Color("#9a5be0", 0.9)}.get(a[0], Color(0.043, 0.063, 0.125, 0.66))
 		if apretado:
 			fondo = fondo.lightened(0.25)
 		lienzo.draw_circle(c, r, fondo)
-		var borde := Color(1, 1, 1, 0.33)
+		var borde := Color(1, 1, 1, 0.6)
 		if a[0] == "bloquear":
 			borde = Color("#8ab8ff")
 		elif a[0] == "hablar":

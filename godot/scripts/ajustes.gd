@@ -19,7 +19,7 @@ func iniciar(m) -> void:
 	add_child(centro)
 	_panel = PanelContainer.new()
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.09, 0.1, 0.16, 0.97)
+	st.bg_color = Color("#2a4aa8")
 	st.border_color = Color(0.85, 0.68, 0.3)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(18)

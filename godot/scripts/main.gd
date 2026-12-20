@@ -55,6 +55,7 @@ func _ready() -> void:
 	randomize()
 	seed(1810)
 	_crear_ambiente()
+	get_tree().root.theme = Tema.crear()
 	santiago = Santiago.new()
 	add_child(santiago)
 	santiago.construir(self)
@@ -144,9 +145,52 @@ func _comenzar(continuar: bool) -> void:
 		ui.aviso("¡Hola de nuevo, %s!" % Partida.nombre, "Sigues donde guardaste la partida.")
 
 
+## Personajes lejanos: no se dibujan ni se animan (eran la mitad del trabajo del celular).
+var distancia_personajes := 60.0
+var _modelos: Array = []        # [raíz del modelo, AnimationPlayer o null]
+var _t_modelos := 0.0
+var _t_cerca := 0.0
+
+
+func _ocultar_lejanos(dt: float) -> void:
+	_t_modelos -= dt
+	if _t_modelos <= 0:
+		_t_modelos = 3.0
+		_modelos.clear()
+		# cada personaje entero (cuerpo, nombre, barra de vida): rivales y vecinos
+		var cuerpos: Array = []
+		for c in find_children("*", "CharacterBody3D", true, false):
+			if c != jugador:
+				cuerpos.append(c)
+		for c in get_children():
+			if c is Node3D and String(c.name).begins_with("npc_"):
+				cuerpos.append(c)
+		for c in cuerpos:
+			var lista := (c as Node).find_children("*", "AnimationPlayer", true, false)
+			_modelos.append([c, lista[0] if not lista.is_empty() else null])
+	_t_cerca -= dt
+	if _t_cerca > 0:
+		return
+	_t_cerca = 0.25
+	var cam := get_viewport().get_camera_3d()
+	var o: Vector3 = cam.global_position if cam else jugador.global_position
+	var lim := distancia_personajes * distancia_personajes
+	for m in _modelos:
+		var raiz: Node3D = m[0]
+		if not is_instance_valid(raiz):
+			continue
+		var cerca := raiz.global_position.distance_squared_to(o) < lim
+		if raiz.visible != cerca:
+			raiz.visible = cerca
+		var ap = m[1]
+		if ap and is_instance_valid(ap):
+			ap.process_mode = Node.PROCESS_MODE_INHERIT if cerca else Node.PROCESS_MODE_DISABLED
+
+
 func _process(_dt: float) -> void:
 	if jugador == null:
 		return
+	_ocultar_lejanos(_dt)
 	var p := jugador.global_position
 	# solo se dibuja la zona donde está el jugador (como showZone en la web)
 	var en_sur := Sur.en_sur(p.z)
@@ -213,16 +257,21 @@ func _crear_ambiente() -> void:
 	var env := Environment.new()
 	var cielo := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.22, 0.48, 0.86)
-	sm.sky_horizon_color = Color(0.80, 0.88, 0.93)
-	sm.ground_horizon_color = Color(0.80, 0.88, 0.93)
+	sm.sky_top_color = Color(0.16, 0.5, 0.98)
+	sm.sky_horizon_color = Color(0.72, 0.9, 1.0)
+	sm.ground_horizon_color = Color(0.72, 0.9, 1.0)
 	cielo.sky_material = sm
 	env.background_mode = Environment.BG_SKY
 	env.sky = cielo
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.95
+	env.tonemap_exposure = 1.0
+	# colores más vivos, como un dibujo animado
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.35
+	env.adjustment_contrast = 1.06
+	env.adjustment_brightness = 1.04
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.74, 0.83, 0.9)
 	env.fog_density = 0.0005
@@ -236,7 +285,8 @@ func _crear_ambiente() -> void:
 	sol.light_energy = 0.25   # con sombras en modo Compatibilidad la luz se ve ~3 veces más fuerte
 	sol.light_color = Color(1.0, 0.96, 0.88)
 	sol.shadow_enabled = true
-	sol.directional_shadow_max_distance = 90.0
+	sol.directional_shadow_max_distance = 80.0
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sol)
 
 

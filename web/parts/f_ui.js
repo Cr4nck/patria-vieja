@@ -270,20 +270,26 @@ function drawShop(){const d=shopNPC,m0=S.party[0],lvl=m0?m0.lvl:1;
     let btn;if(on)btn='<button class="opt" disabled>Equipado</button>';else if(own)btn=`<button class="ok" data-eq="${kind}:${id}">Equipar</button>`;
     else if(!d)btn='<button class="opt" disabled>No lo tienes</button>';else if(lvl<need)btn=`<button class="opt" disabled>🔒 Nivel ${need}</button>`;
     else btn=`<button class="ok" data-buy="${kind}:${id}"${S.reales<o.price?' disabled':''}>Comprar · ${o.price}</button>`;
-    return `<div class="it${on?' eq':''}"><span class="ii">${kind==='w'?(S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔'):'🧥'}</span><div class="tx"><b>${esc(name)}${on?' <small style="color:#f6d98a">(puesto)</small>':''}</b><span>${esc(o.d)}</span><div class="st">${stat}</div></div>${btn}</div>`;};
+    return `<div class="it${on?' eq':''}"${own&&!on?` data-drag="${kind}:${id}"`:''}><span class="ii">${kind==='w'?(S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔'):'🧥'}</span><div class="tx"><b>${esc(name)}${on?' <small style="color:#f6d98a">(puesto)</small>':''}</b><span>${esc(o.d)}</span><div class="st">${stat}</div></div>${btn}</div>`;};
   const ws=Object.entries(WEAPONS).filter(([k,x])=>x.cls===S.cls&&(d||S.inv.includes(k)));
   const as=Object.entries(ARMORS).filter(([k])=>d||S.inv.includes(k));
   const sg=v=>(v>=0?'+':'')+v,n0=x=>x;
   const list=shopTab==='w'?ws.map(([k,x])=>row('w',k,x,`Ataque ${sg(x.atk)}${df(x.atk-(w.atk||0),n0)} · Velocidad ${pc(x.spd)}${df(x.spd-(w.spd||1),pc)}`+(x.reach?` · Alcance ${x.reach} m${df(x.reach-(w.reach||x.reach),v=>v.toFixed(1)+' m')}`:'')+(x.stun?` · Aturde ${pc(x.stun)}`:'')+(x.heal&&x.heal!==1?` · Curación ${pc(x.heal)}`:''),wName(k,S.fac))).join('')
     :as.map(([k,a])=>row('a',k,a,`Defensa ${pc(a.def)}${df(a.def-def,pc)}`,armorName(k,S.fac))).join('');
   S.mslot=S.mslot||[null,null];
-  const eqc=(ic,n,lk)=>`<div class="eqc${lk?' lk':''}"><div class="bx">${ic}</div>${esc(n)}</div>`;
+  const eqc=(ic,n,lk,k)=>`<div class="eqc${lk?' lk':''}"${k?` data-k="${k}"`:''}><div class="bx">${ic}</div>${esc(n)}</div>`;
   $('shB').innerHTML=`<div class="stats">${st}</div><div class="tabs"><button data-tab="w" class="${shopTab==='w'?'on':''}">⚔ Armas</button><button data-tab="a" class="${shopTab==='a'?'on':''}">🧥 Armaduras</button></div>`
     +(list||'<p class="sub">Todavía no tienes otras. Búscalas en el armero de la Plaza o con el rütrafe del lof.</p>')
-    +`<div class="shh" style="text-align:center">Equipado</div><div class="eqr" style="border:0;margin-top:2px">${eqc(S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔',wName(S.eq.w,S.fac),0)}${eqc('🧥',armorName(S.eq.a,S.fac),0)}<div class="eqsep"></div>${S.mslot.map(id=>id?eqc(MYTHPOW[id].ic,MYTHPOW[id].n,0):eqc('🔒','Vence un mito',1)).join('')}</div>`;
+    +`<div class="shh" style="text-align:center">Equipado · arrastra aquí un arma o armadura</div><div class="eqr" style="border:0;margin-top:2px">${eqc(S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔',wName(S.eq.w,S.fac),0,'w')}${eqc('🧥',armorName(S.eq.a,S.fac),0,'a')}<div class="eqsep"></div>${S.mslot.map(id=>id?eqc(MYTHPOW[id].ic,MYTHPOW[id].n,0):eqc('🔒','Vence un mito',1)).join('')}</div>`;
   $('shB').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{shopTab=b.dataset.tab;drawShop();});
   $('shB').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const [kind,id]=b.dataset.buy.split(':');const o=kind==='w'?WEAPONS[id]:ARMORS[id];if(S.reales<o.price)return;S.reales-=o.price;S.inv.push(id);SFX.chest();equip(kind,id);});
-  $('shB').querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [kind,id]=b.dataset.eq.split(':');equip(kind,id);});}
+  $('shB').querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [kind,id]=b.dataset.eq.split(':');equip(kind,id);});
+  $('shB').querySelectorAll('[data-drag]').forEach(it=>it.onpointerdown=e=>{if(e.target.closest('button'))return;const [kind,id]=it.dataset.drag.split(':');
+    const g=document.createElement('div');g.className='ghost';g.textContent=it.querySelector('.ii').textContent;document.body.append(g);
+    const slot=$('shB').querySelector(`.eqc[data-k="${kind}"]`);slot&&slot.classList.add('drop');const mv=ev=>{g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';};mv(e);
+    const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);g.remove();slot&&slot.classList.remove('drop');
+      const t=document.elementFromPoint(ev.clientX,ev.clientY);const s=t&&t.closest('.eqc[data-k]');if(s&&s.dataset.k===kind)equip(kind,id);};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);e.preventDefault();});}
 /* Ajustes (engranaje): música, sonidos, vibración, calidad y dificultad */
 function openAj(){paused=true;if(document.pointerLockElement)document.exitPointerLock();drawAj();$('ajP').classList.remove('hide');}
 function closeAj(){$('ajP').classList.add('hide');if($('menuP').classList.contains('hide'))paused=false;else refreshMenuOpts();}

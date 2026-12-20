@@ -152,7 +152,7 @@ func iniciar(m) -> void:
 func _caja_panel(padre: Control) -> PanelContainer:
 	var p := PanelContainer.new()
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.09, 0.1, 0.16, 0.96)
+	st.bg_color = Color("#2a4aa8")
 	st.border_color = Color(0.85, 0.68, 0.3)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(14)
@@ -223,12 +223,20 @@ func aplicar_calidad() -> void:
 		# en celular la pantalla tiene muchísimos píxeles: se dibuja el 3D a menor resolución
 		var tam := DisplayServer.window_get_size()
 		var alto := float(mini(tam.x, tam.y))
-		var meta: float = {"baja": 360.0, "alta": 720.0}.get(Partida.calidad, 520.0)
-		main.sol.shadow_enabled = Partida.calidad != "baja"
-		main.sol.light_energy = 0.8 if Partida.calidad == "baja" else 0.25
+		# en celular solo «Alta» lleva sombras: son lo que más pesa
+		var meta: float = {"baja": 340.0, "alta": 620.0}.get(Partida.calidad, 460.0)
+		main.sol.shadow_enabled = Partida.calidad == "alta"
+		main.sol.light_energy = 0.25 if Partida.calidad == "alta" else 0.8
+		# una sola pasada de sombras y solo cerca del jugador (las 4 pasadas triplicaban el trabajo)
+		main.sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		main.sol.directional_shadow_max_distance = 45.0
+		main.distancia_personajes = {"baja": 45.0, "alta": 85.0}.get(Partida.calidad, 60.0)
 		vp.scaling_3d_scale = clampf(meta / maxf(alto, 1.0), 0.3, 1.0)
 		RenderingServer.directional_shadow_atlas_set_size(2048, true)
 		return
+	main.sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	main.sol.directional_shadow_max_distance = 80.0
+	main.distancia_personajes = {"baja": 70.0, "alta": 140.0}.get(Partida.calidad, 100.0)
 	match Partida.calidad:
 		"baja":
 			main.sol.shadow_enabled = false

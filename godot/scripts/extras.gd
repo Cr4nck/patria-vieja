@@ -144,7 +144,7 @@ func _crear_panel() -> void:
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centro)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", _estilo(Color(0.09, 0.1, 0.16, 0.97), Color(0.85, 0.68, 0.3), 16, 2, 16))
+	_panel.add_theme_stylebox_override("panel", _estilo(Color("#2a4aa8"), Color("#ffd25a"), 22, 4, 16))
 	centro.add_child(_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
@@ -204,7 +204,7 @@ func _crear_panel() -> void:
 	sc.add_child(_lista)
 	# equipado
 	var et := Label.new()
-	et.text = "Equipado"
+	et.text = "Equipado  ·  arrastra aquí un arma o armadura"
 	et.add_theme_font_size_override("font_size", 17)
 	et.add_theme_color_override("font_color", ORO)
 	et.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -338,8 +338,8 @@ func _dibujar_tienda() -> void:
 	sc.custom_minimum_size = Vector2(0, clampf(vp.y - (330 if not bajo else 385), 95, 460))
 	# casillas de lo equipado (las de mito tienen candado hasta vencer a un mito)
 	var tam := 44.0 if bajo else 68.0
-	_equipado.add_child(_casilla(_icono_clase(), Datos.nombre_arma(Partida.eq.get("w", ""), Partida.bando), tam, false))
-	_equipado.add_child(_casilla("armadura", Datos.nombre_armadura(Partida.eq.get("a", "ropa"), Partida.bando), tam, false))
+	_equipado.add_child(_casilla(_icono_clase(), Datos.nombre_arma(Partida.eq.get("w", ""), Partida.bando), tam, false, "w"))
+	_equipado.add_child(_casilla("armadura", Datos.nombre_armadura(Partida.eq.get("a", "ropa"), Partida.bando), tam, false, "a"))
 	var sep := VSeparator.new()
 	_equipado.add_child(sep)
 	for i in 2:
@@ -347,10 +347,15 @@ func _dibujar_tienda() -> void:
 		_equipado.add_child(_casilla("aturde" if id != "" else "candado", Datos.PODERES[id].n if id != "" else "Vence un mito", tam, id == ""))
 
 
-func _casilla(icono: String, nombre: String, tam: float, cerrada: bool) -> Control:
+func _casilla(icono: String, nombre: String, tam: float, cerrada: bool, acepta := "") -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	var p := PanelContainer.new()
+	if acepta != "":
+		p.set_meta("acepta", acepta)
+		p.set_drag_forwarding(Callable(), func(_pos, d):
+			return d is Dictionary and d.get("tipo", "") == acepta, func(_pos, d):
+			_equipar(d.tipo, d.id))
 	p.custom_minimum_size = Vector2(tam, tam)
 	p.add_theme_stylebox_override("panel", _estilo(Color(0.04, 0.05, 0.1, 0.85), Color(1, 1, 1, 0.2) if cerrada else ORO, 12, 2, 4))
 	p.add_child(Iconos.control(icono, tam - 12, Color(1, 1, 1, 0.45) if cerrada else Color.WHITE))
@@ -411,6 +416,16 @@ func _tarjeta(tipo: String, id: String, o: Dictionary, nombre: String, lvl: int,
 		st = "Defensa %d%%%s" % [roundi(o.def * 100), _dif(o.def - e.def, "%d%%" % absi(roundi((o.def - e.def) * 100)))]
 	tx.text = "[b]%s[/b]%s\n[color=#c8d0e0]%s[/color]\n[color=#f6d98a]%s[/color]" % [nombre, "  [color=#f6d98a](puesto)[/color]" if puesto else "", o.d, st]
 	v.add_child(tx)
+	tx.mouse_filter = Control.MOUSE_FILTER_PASS
+	if tiene and not puesto:
+		# se puede arrastrar a su casilla de «Equipado»
+		var icono := _icono_clase() if tipo == "w" else "armadura"
+		p.set_drag_forwarding(func(_pos):
+			var prev := Iconos.control(icono, 56, ORO)
+			prev.modulate.a = 0.9
+			p.set_drag_preview(prev)
+			_resaltar(tipo, true)
+			return {"tipo": tipo, "id": id}, Callable(), Callable())
 	var b := Button.new()
 	b.add_theme_font_size_override("font_size", 15)
 	b.custom_minimum_size = Vector2(130, 38)
@@ -440,6 +455,19 @@ func _tarjeta(tipo: String, id: String, o: Dictionary, nombre: String, lvl: int,
 			_equipar(tipo, id))
 	v.add_child(b)
 	return p
+
+
+## Mientras se arrastra, la casilla que recibe brilla.
+func _resaltar(tipo: String, si: bool) -> void:
+	for v in _equipado.get_children():
+		if v.get_child_count() > 0 and v.get_child(0).has_meta("acepta"):
+			var c: Control = v.get_child(0)
+			c.modulate = Color(1.4, 1.3, 0.8) if si and c.get_meta("acepta") == tipo else Color.WHITE
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and _equipado:
+		_resaltar("", false)
 
 
 func _equipar(tipo: String, id: String) -> void:
