@@ -77,6 +77,7 @@ func abrir_cofre(n: Node3D) -> void:
 	if Partida.cofres.has(i):
 		return
 	Partida.cofres.append(i)
+	main.sonido.efecto("cofre")
 	main.npcs.erase(n)
 	var r := 25 + randi() % 35
 	Partida.reales += r

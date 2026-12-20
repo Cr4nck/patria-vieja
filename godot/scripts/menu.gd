@@ -10,6 +10,9 @@ var _album: PanelContainer
 var _album_texto: RichTextLabel
 var _btn_dif: Button
 var _btn_cal: Button
+var _btn_mus: Button
+var _grilla: GridContainer
+var _btn_son: Button
 
 const CALIDADES := {"baja": "Baja", "media": "Media", "alta": "Alta"}
 
@@ -51,6 +54,10 @@ func iniciar(m) -> void:
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_sub)
+	_grilla = GridContainer.new()
+	_grilla.add_theme_constant_override("h_separation", 8)
+	_grilla.add_theme_constant_override("v_separation", 8)
+	v.add_child(_grilla)
 	_caja = v
 	_boton("Seguir jugando", func(): mostrar(false), true)
 	_boton("Guardar partida", func():
@@ -83,6 +90,14 @@ func iniciar(m) -> void:
 		Partida.calidad = orden[(orden.find(Partida.calidad) + 1) % 3]
 		Partida.guardar_ajustes()
 		aplicar_calidad()
+		_refrescar())
+	_btn_mus = _boton("", func():
+		Partida.musica = not Partida.musica
+		Partida.guardar_ajustes()
+		_refrescar())
+	_btn_son = _boton("", func():
+		Partida.sonidos = not Partida.sonidos
+		Partida.guardar_ajustes()
 		_refrescar())
 	_boton("Guardar y salir al inicio", func():
 		Partida.guardar()
@@ -147,7 +162,7 @@ func _boton(t: String, f: Callable, principal := false) -> Button:
 	if principal:
 		b.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
 	b.pressed.connect(f)
-	_caja.add_child(b)
+	_grilla.add_child(b)
 	return b
 
 
@@ -155,6 +170,8 @@ func mostrar(si: bool) -> void:
 	if si and (main.mapa.grande.visible or main.ui.dialogo_abierto() or main.extras.abierta() or main.arbol.abierto()):
 		return
 	_refrescar()
+	var vp := get_viewport().get_visible_rect().size
+	_grilla.columns = 1 if vp.y > 760 else 2
 	_panel.visible = si
 	_album.visible = false
 	get_tree().paused = si
@@ -165,6 +182,8 @@ func _refrescar() -> void:
 	_sub.text = "%s · %s · Nv. %d\nReales: %d · Fichas: %d / %d · Ranura %d" % [Partida.nombre, Partida.rol(), yo.lvl, Partida.reales, Partida.fichas.size(), Datos.web().FICHAS.size(), Partida.ranura]
 	_btn_dif.text = "Dificultad: %s" % Datos.dif().n
 	_btn_cal.text = "Calidad de imagen: %s" % CALIDADES.get(Partida.calidad, "Media")
+	_btn_mus.text = "Música: %s" % ("sí" if Partida.musica else "no")
+	_btn_son.text = "Sonidos: %s" % ("sí" if Partida.sonidos else "no")
 
 
 func _mostrar_album() -> void:

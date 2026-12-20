@@ -42,6 +42,7 @@ var mapa
 var menu
 var extras
 var arbol
+var sonido
 var huellas: Array = []         # planta de los edificios, para dibujar el mapa
 var sol: DirectionalLight3D
 var sur: Sur
@@ -110,6 +111,9 @@ func _comenzar(continuar: bool) -> void:
 	extras = preload("res://scripts/extras.gd").new()
 	add_child(extras)
 	extras.iniciar(self)
+	sonido = preload("res://scripts/sonido.gd").new()
+	add_child(sonido)
+	sonido.iniciar(self)
 	arbol = preload("res://scripts/arbol.gd").new()
 	add_child(arbol)
 	arbol.iniciar(self)
@@ -160,6 +164,8 @@ func interactuar(n: Node3D) -> void:
 		var id: String = n.get_meta("farol")
 		var nuevo := not Partida.faroles.has(id)
 		_encender(id, true)
+		if nuevo:
+			sonido.efecto("cofre")
 		Partida.farol_actual = id
 		Partida.guardar()
 		ui.aviso(("¡Farol encendido!" if nuevo else "Partida guardada"), "%s. Si sales del juego, con Continuar vuelves aquí." % n.get_meta("nombre"))

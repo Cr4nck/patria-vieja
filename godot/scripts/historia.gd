@@ -406,6 +406,7 @@ func _recoger_ficha(f: Dictionary) -> void:
 	fichas.erase(f)
 	f.nodo.queue_free()
 	Partida.fichas.append(f.i)
+	main.sonido.efecto("ficha")
 	main.combate.ganar_xp(30)
 	refrescar()
 	Partida.guardar()

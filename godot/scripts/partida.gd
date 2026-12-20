@@ -33,6 +33,8 @@ var ranura := 1                  # ranura de guardado en uso (1 a 3)
 var dificultad := "normal"
 var calidad := "media"
 var en_linea := false            # jugar con otros en una sala
+var musica := true
+var sonidos := true
 var sala := ""                   # sala del multijugador ("" = sala pública «santiago»)
 
 
@@ -79,7 +81,7 @@ func guardar() -> void:
 func guardar_ajustes() -> void:
 	var f := FileAccess.open(AJUSTES, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"sala": sala, "en_linea": en_linea, "dificultad": dificultad, "calidad": calidad, "ranura": ranura}))
+		f.store_string(JSON.stringify({"sala": sala, "en_linea": en_linea, "dificultad": dificultad, "calidad": calidad, "ranura": ranura, "musica": musica, "sonidos": sonidos}))
 
 
 func _cargar_ajustes() -> void:
@@ -93,6 +95,8 @@ func _cargar_ajustes() -> void:
 		return
 	sala = limpiar_sala(str(d.get("sala", "")))
 	en_linea = bool(d.get("en_linea", false))
+	musica = bool(d.get("musica", true))
+	sonidos = bool(d.get("sonidos", true))
 	dificultad = str(d.get("dificultad", "normal"))
 	calidad = str(d.get("calidad", "media"))
 	ranura = clampi(int(d.get("ranura", 1)), 1, 3)

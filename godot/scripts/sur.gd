@@ -25,7 +25,7 @@ const CAMINOS := [
 const CENTRO := Vector2(0, SZ - 40)
 const LADO := 720.0
 const PASO := 4.0
-const PIX := 512           # resolución de la textura del suelo
+const PIX := 384           # resolución de la textura del suelo
 
 var main
 var solido: StaticBody3D
@@ -276,6 +276,25 @@ func _pintar_suelo(alturas: PackedFloat32Array, n: int) -> Image:
 	var mpp := LADO / PIX
 	var x0 := CENTRO.x - LADO * 0.5
 	var z0 := CENTRO.y - LADO * 0.5
+	# caminos: se marcan los píxeles cercanos recorriendo cada tramo (mucho más rápido que medir por píxel)
+	var camino := PackedByteArray()
+	camino.resize(PIX * PIX)
+	var rad := int(ceil(2.3 / mpp))
+	for p in CAMINOS:
+		for i in range(1, p.size()):
+			var a := Vector2(p[i - 1][0], p[i - 1][1])
+			var b := Vector2(p[i][0], p[i][1])
+			var pasos := int(a.distance_to(b) / (mpp * 0.7)) + 1
+			for s in pasos + 1:
+				var q := a.lerp(b, float(s) / pasos)
+				var cx := int((q.x - x0) / mpp)
+				var cy := int((q.y - z0) / mpp)
+				for dy in range(-rad, rad + 1):
+					for dx in range(-rad, rad + 1):
+						var px2 := cx + dx
+						var py2 := cy + dy
+						if px2 >= 0 and py2 >= 0 and px2 < PIX and py2 < PIX and Vector2(dx, dy).length() * mpp < 2.3:
+							camino[py2 * PIX + px2] = 1
 	for py in PIX:
 		for px in PIX:
 			var x := x0 + (px + 0.5) * mpp
@@ -310,7 +329,7 @@ func _pintar_suelo(alturas: PackedFloat32Array, n: int) -> Image:
 				c = c.lerp(Color8(140, 112, 78), 0.7)
 			if absf(x - FUERTE.x) < 20 and absf(z - FUERTE.y) < 20:
 				c = c.lerp(Color8(150, 130, 100), 0.8)
-			if not agua and h < 14 and _dist_camino(x, z) < 2.3:
+			if not agua and h < 14 and camino[py * PIX + px] == 1:
 				c = c.lerp(Color8(160, 132, 96), 0.85)
 			img.set_pixel(px, py, c.darkened(0.12))
 			imagen_mapa.set_pixel(px, py, Color(0.32, 0.55, 0.68) if agua else c)

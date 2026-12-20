@@ -191,6 +191,7 @@ func ganar_xp(n: int) -> void:
 			main.ui.aviso("%s sube a nivel %d" % [m.kit.nombre, m.lvl], "Más vida y más fuerza." + (" Tienes un punto nuevo para el árbol de habilidades (Menú o tecla T)." if m.id == "yo" else ""))
 			if m == m_activo():
 				anillo(main.jugador.global_position, Color(1, 0.88, 0.45), 2.8, 0.7)
+				main.sonido.efecto("nivel")
 		Partida.niveles[m.id] = [m.lvl, m.xp]
 	_refrescar_hud()
 
@@ -392,6 +393,7 @@ func atacar() -> void:
 	combo += 1
 	combo_t = 1.1
 	var alcance: String = m.kit.alcance
+	main.sonido.efecto("tajo")
 	# el arma cambia la velocidad, el alcance y si aturde (WEAPONS en la web)
 	var w := Datos.arma() if m.id == "yo" else {}
 	var vel: float = w.get("vel", 1.0)
@@ -451,6 +453,8 @@ func danar(r, mult: float, aturde := 0.0, extra := false) -> void:
 		contra = 0.0
 	var d := roundf(_ataque_de(m) * mult * randf_range(0.9, 1.1) * (1.8 if critico else 1.0) * (1.7 if luna else 1.0))
 	var arriba: Vector3 = r.global_position + Vector3(0, 2.1, 0)
+	if not extra:
+		main.sonido.efecto("golpe")
 	numero(arriba, str(int(d)), Color(1, 0.85, 0.3) if critico or luna else Color.WHITE)
 	if luna:
 		numero(arriba + Vector3(0, 0.5, 0), "¡Luna!", Color(0.75, 0.8, 1.0))
@@ -517,6 +521,7 @@ func habilidad() -> void:
 	if m.vida <= 0 or m.cd > 0 or j.bloqueo > 0.15 or not j.is_on_floor():
 		return
 	var h: Dictionary = m.kit.habilidad
+	main.sonido.efecto("curar" if h.fn == "curar" else "habilidad")
 	m.cd = h.cd * (1.0 - (ts("cd") if m.id == "yo" else 0.0))
 	var r = _encarar(9.0)
 	var p: Vector3 = j.global_position
@@ -579,6 +584,7 @@ func especial() -> void:
 	if m.vida <= 0 or m.energia < 100 or j.bloqueo > 0.15:
 		return
 	m.energia = 0
+	main.sonido.efecto("especial")
 	var e: Dictionary = m.kit.especial
 	main.ui.aviso(e.n, "")
 	_encarar(10.0)
@@ -660,6 +666,7 @@ func herir_jugador(dano: float, desde: Vector3) -> void:
 	if m.id == "yo":
 		dano = maxf(1.0, roundf(dano * (1.0 - minf(0.7, Datos.armadura().def + ts("def")))))
 	m.vida = maxf(0.0, m.vida - dano)
+	main.sonido.efecto("dolor")
 	numero(j.global_position + Vector3(0, 2.0, 0), str(int(dano)), Color(1, 0.4, 0.35))
 	if j.bloqueo <= 0.2:
 		j.tocar_una_vez("Hit_A", 1.5, 0.25)
@@ -810,6 +817,7 @@ func usar_mito(casilla: int) -> void:
 		main.ui.aviso(P.n, "Espera %d s" % ceili(mito_cd[id]))
 		return
 	mito_cd[id] = P.cd * (1.0 - ts("cd"))
+	main.sonido.efecto("especial")
 	var p: Vector3 = j.global_position
 	var cara: float = j.mirada()
 	match id:
