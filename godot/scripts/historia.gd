@@ -145,6 +145,7 @@ func hablar(id: String):
 			4:
 				return _dialogo(d, F.lines["4"] + F.next, func():
 					Partida.reales += 100
+					main.combate.ganar_xp(150)
 					_etapa(5)
 					_verdad(false))
 			5, 6:
@@ -185,6 +186,7 @@ func hablar(id: String):
 			return _dialogo(d, [sd.done], func():
 				Partida.lado = 2
 				Partida.reales += 50
+				main.combate.ganar_xp(80)
 				refrescar()
 				Partida.guardar())
 		if Partida.lado == 1:
@@ -209,7 +211,8 @@ func _etapa(e: int) -> void:
 func _rivales_mision() -> void:
 	var i := 0
 	for s in F.spawn:
-		main.combate.aparecer(float(s[0]), float(s[1]), 3, "Hondero" if i == 1 else F.foe, {"mision": true})
+		var tipo: String = "Hondero" if i == 1 else F.foe
+		main.combate.aparecer(float(s[0]), float(s[1]), 3, tipo, {"mision": true, "cabecilla": s.size() > 2})
 		i += 1
 
 
@@ -218,7 +221,7 @@ func _aparecer_jefe() -> void:
 	var x := float(b.pos[0])
 	var z := float(b.pos[1])
 	_jefe = main.combate.aparecer(x, z, 7, F.foe, {"mision": true, "jefe": true, "nombre": b.name,
-		"look": W.LOOK["boss_" + Partida.bando], "vida": 700})
+		"look": W.LOOK["boss_" + Partida.bando]})
 	for a in [-1, 1]:
 		main.combate.aparecer(x + a * 5, z + 2, 5, F.get("bossFoe", F.foe), {"mision": true})
 	_jefe_hablo = false
@@ -228,6 +231,7 @@ func _rendido(r) -> void:
 	if r.jefe and Partida.etapa == 6:
 		get_tree().create_timer(1.8).timeout.connect(func():
 			Partida.reales += 150
+			main.combate.ganar_xp(300)
 			_etapa(7)
 			main.ui.aviso("¡Victoria!", "%s se rindió. Vuelve con %s." % [r.nombre, F.giverName]))
 		return
@@ -399,6 +403,7 @@ func _recoger_ficha(f: Dictionary) -> void:
 	fichas.erase(f)
 	f.nodo.queue_free()
 	Partida.fichas.append(f.i)
+	main.combate.ganar_xp(30)
 	refrescar()
 	Partida.guardar()
 	var d: Dictionary = W.FICHAS[f.i]
@@ -414,10 +419,14 @@ func _verdad(dos: bool) -> void:
 	main.ui.mostrar_historia("Lo que pasó de verdad", cuerpo, Callable(), sub)
 
 
-func _intro() -> void:
+func ayuda() -> String:
 	var tactil: bool = main.ui.es_tactil()
-	var ayuda := ("[b]Moverse:[/b] joystick a la izquierda. [b]Cámara:[/b] arrastra el dedo por la pantalla.\n\n[b]Atacar[/b], [b]habilidad[/b] y [b]especial[/b] (se carga golpeando) con los botones de la derecha. Toca un retrato para cambiar de personaje. [b]Hablar[/b] aparece cuando tienes a alguien cerca." if tactil else
-		"[b]WASD[/b] moverse · [b]Mouse[/b] cámara (arrastra) · [b]Shift[/b] correr · [b]Espacio[/b] saltar\n\n[b]J[/b] o clic atacar · [b]Q[/b] habilidad · [b]R[/b] especial (se carga golpeando) · [b]1 2 3[/b] cambiar de personaje · [b]E[/b] hablar")
-	ayuda += "\n\nBusca el [b][color=#f6d98a]![/color][/b] amarillo y sigue el rayo de luz dorada: te lleva a tu misión. Las fichas celestes cuentan la historia de cada lugar, y los faroles guardan tu partida."
+	var ayuda: String = ("[b]Moverse:[/b] joystick a la izquierda. [b]Cámara:[/b] arrastra el dedo por la pantalla.\n\n[b]Atacar[/b], [b]habilidad[/b] y [b]especial[/b] (se carga golpeando) con los botones de la derecha. Toca un retrato para cambiar de personaje. [b]Hablar[/b] aparece cuando tienes a alguien cerca." if tactil else
+		"[b]WASD[/b] moverse · [b]Mouse[/b] cámara (arrastra) · [b]Shift[/b] correr · [b]Espacio[/b] saltar\n\n[b]J[/b] o clic atacar · [b]Q[/b] habilidad · [b]R[/b] especial (se carga golpeando) · [b]1 2 3 4[/b] cambiar de personaje · [b]E[/b] hablar · [b]M[/b] mapa · [b]Esc[/b] menú")
+	ayuda += "\n\nBusca el [b][color=#f6d98a]![/color][/b] amarillo y sigue el rayo de luz dorada: te lleva a tu misión. Las fichas celestes cuentan la historia de cada lugar. Los faroles guardan tu partida y, desde el [b]mapa[/b], te llevan rápido de uno a otro. En el [b]Menú[/b] están el álbum, la dificultad y la calidad de imagen."
+	return ayuda
+
+
+func _intro() -> void:
 	main.ui.mostrar_historia(F.introTitle, _n(INTRO[Partida.bando]), func():
-		main.ui.mostrar_historia("Cómo se juega", ayuda, Callable(), "", "¡A jugar!"), F.name)
+		main.ui.mostrar_historia("Cómo se juega", ayuda(), Callable(), "", "¡A jugar!"), F.name)

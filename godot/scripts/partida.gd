@@ -1,8 +1,8 @@
 extends Node
 ## La partida del jugador (autoload "Partida"): quién es, qué descubrió y dónde guardó.
-## Se guarda en user://partida.json (en la web queda en el navegador).
+## Se guarda en user://partida_N.json (3 ranuras) y los ajustes en user://ajustes.json.
 
-const ARCHIVO := "user://partida.json"
+const AJUSTES := "user://ajustes.json"
 
 var nombre := ""
 var genero := "m"
@@ -19,10 +19,17 @@ var lado := 0
 var recogidos: Array = []
 var reales := 0
 var equipo: Array = []           # compañeros que se unieron (además de ti)
-var sala := ""                 # sala del multijugador ("" = sala pública «santiago»)
+var niveles := {}                # id -> [nivel, experiencia]
+# ajustes (no dependen de la partida)
+var ranura := 1                  # ranura de guardado en uso (1 a 3)
+var dificultad := "normal"
+var calidad := "media"
+var en_linea := false            # jugar con otros en una sala
+var sala := ""                   # sala del multijugador ("" = sala pública «santiago»)
 
 
 func _ready() -> void:
+	_cargar_ajustes()
 	get_tree().root.size_changed.connect(_ajustar_pantalla)
 	_ajustar_pantalla()
 
@@ -38,36 +45,64 @@ func rol() -> String:
 	return Datos.rol_completo(bando, clase, genero)
 
 
-func hay_guardada() -> bool:
-	return FileAccess.file_exists(ARCHIVO)
+## Archivo de una ranura de guardado (hay 3, como en la web).
+func archivo(r := -1) -> String:
+	return "user://partida_%d.json" % (ranura if r < 0 else r)
+
+
+func hay_guardada(r := -1) -> bool:
+	return FileAccess.file_exists(archivo(r))
 
 
 func guardar() -> void:
-	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
+	var f := FileAccess.open(archivo(), FileAccess.WRITE)
 	if f == null:
 		return
 	f.store_string(JSON.stringify({
-		"version": 1, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
-		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual, "sala": sala,
-		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "reales": reales, "equipo": equipo,
+		"version": 2, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
+		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
+		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "reales": reales, "equipo": equipo, "niveles": niveles,
 	}))
+	guardar_ajustes()
 
 
-## Guarda solo la sala si todavía no hay partida (para recordarla).
+## Ajustes que no dependen de la partida: sala, jugar en línea, dificultad, calidad y última ranura.
 func guardar_ajustes() -> void:
-	if hay_guardada():
-		var d = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO))
-		if typeof(d) == TYPE_DICTIONARY:
-			d["sala"] = sala
-			var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
-			if f:
-				f.store_string(JSON.stringify(d))
+	var f := FileAccess.open(AJUSTES, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"sala": sala, "en_linea": en_linea, "dificultad": dificultad, "calidad": calidad, "ranura": ranura}))
 
 
-func cargar() -> bool:
+func _cargar_ajustes() -> void:
+	# partida antigua (una sola ranura) -> ranura 1
+	if FileAccess.file_exists("user://partida.json") and not FileAccess.file_exists("user://partida_1.json"):
+		DirAccess.rename_absolute(ProjectSettings.globalize_path("user://partida.json"), ProjectSettings.globalize_path("user://partida_1.json"))
+	if not FileAccess.file_exists(AJUSTES):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(AJUSTES))
+	if typeof(d) != TYPE_DICTIONARY:
+		return
+	sala = limpiar_sala(str(d.get("sala", "")))
+	en_linea = bool(d.get("en_linea", false))
+	dificultad = str(d.get("dificultad", "normal"))
+	calidad = str(d.get("calidad", "media"))
+	ranura = clampi(int(d.get("ranura", 1)), 1, 3)
+
+
+## Datos de una ranura para mostrarla en la portada ({} si está vacía).
+func resumen(r: int) -> Dictionary:
+	if not hay_guardada(r):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(archivo(r)))
+	return d if typeof(d) == TYPE_DICTIONARY else {}
+
+
+func cargar(r := -1) -> bool:
+	if r > 0:
+		ranura = r
 	if not hay_guardada():
 		return false
-	var d = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(archivo()))
 	if typeof(d) != TYPE_DICTIONARY:
 		return false
 	nombre = d.get("nombre", "")
@@ -77,7 +112,6 @@ func cargar() -> bool:
 	descubiertos = d.get("descubiertos", [])
 	faroles = d.get("faroles", [])
 	farol_actual = d.get("farol_actual", "")
-	sala = limpiar_sala(str(d.get("sala", "")))
 	etapa = int(d.get("etapa", 0))
 	entregas = d.get("entregas", [])
 	fichas = d.get("fichas", []).map(func(x): return int(x))
@@ -85,6 +119,7 @@ func cargar() -> bool:
 	recogidos = d.get("recogidos", []).map(func(x): return int(x))
 	reales = int(d.get("reales", 0))
 	equipo = d.get("equipo", [])
+	niveles = d.get("niveles", {})
 	return nombre != "" and Datos.BANDOS.has(bando) and Datos.CLASES.has(clase)
 
 
@@ -115,5 +150,6 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	recogidos = []
 	reales = 0
 	equipo = []
+	niveles = {}
 	# la sala se conserva entre partidas
 	guardar()

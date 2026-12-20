@@ -20,13 +20,14 @@ var _anim_actual := ""
 var _bloqueo := 0.0
 var mision := false          # rival de la misión principal
 var jefe := false            # jefe de la misión (más grande y fuerte)
+var mult_dano := 1.0
 
 
 func preparar(c, n: String, lv: int, look: Dictionary, lib: AnimationLibrary) -> void:
 	combate = c
 	nombre = n
 	nivel = lv
-	vida_max = 40.0 + lv * 15.0
+	vida_max = roundf((45.0 + lv * 26.0) * Datos.dif().vida)
 	vida = vida_max
 	var forma := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -125,7 +126,7 @@ func _physics_process(dt: float) -> void:
 					_quitar_anillo()
 					una_vez("1H_Melee_Attack_Chop", 1.4, 0.5)
 					if dpl < 2.6:
-						combate.herir_jugador(round((4 + nivel * 2) * (0.9 + randf() * 0.2)), global_position)
+						combate.herir_jugador(round((7 + nivel * 4) * Datos.dif().dano * mult_dano * (0.9 + randf() * 0.2)), global_position)
 					estado = "chase"
 					t = 1.2 + randf() * 0.8
 

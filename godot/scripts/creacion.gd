@@ -128,25 +128,83 @@ func _portada() -> void:
 	_texto("PATRIA VIEJA", 54, Color(1, 0.85, 0.3), true)
 	_texto("Una aventura en el Chile de 1810", 22, Color(0.9, 0.9, 0.9), true)
 	_caja.add_child(HSeparator.new())
-	if Partida.cargar():
-		var b := _boton("Continuar: %s, %s" % [Partida.nombre, Partida.rol()], 22)
-		b.pressed.connect(func(): _terminar(true))
-		_caja.add_child(b)
-	var nueva := _boton("Nueva partida")
-	nueva.pressed.connect(_elegir_bando)
-	_caja.add_child(nueva)
+	# tres ranuras de guardado (como en la web)
+	for r in [1, 2, 3]:
+		var d := Partida.resumen(r)
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 8)
+		_caja.add_child(fila)
+		if d.is_empty():
+			var b := _boton("Ranura %d · vacía\nNueva partida" % r, 20, Color(0.55, 0.6, 0.7))
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.pressed.connect(func():
+				Partida.ranura = r
+				_elegir_bando())
+			fila.add_child(b)
+		else:
+			var b_: String = d.get("bando", "patriotas")
+			var nv := 2
+			if d.get("niveles", {}).has("yo"):
+				nv = int(d.niveles.yo[0])
+			var et := int(d.get("etapa", 0))
+			var obj: String = Datos.web().FAC[b_].obj.get(str(et), "¡Misión cumplida!") if Datos.web().FAC.has(b_) else ""
+			var b := _boton("Continuar · %s, %s · Nv. %d\n%s" % [d.get("nombre", "?"), Datos.rol_completo(b_, d.get("clase", "guerrero"), d.get("genero", "m")), nv, obj], 19)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.pressed.connect(func():
+				if Partida.cargar(r):
+					_terminar(true))
+			fila.add_child(b)
+			var n := _boton("Nueva", 17, Color(0.55, 0.6, 0.7))
+			n.custom_minimum_size.x = 96
+			n.pressed.connect(func():
+				Partida.ranura = r
+				_elegir_bando())
+			fila.add_child(n)
+	_texto("«Nueva» en una ranura ocupada reemplaza esa partida.", 15, Color(0.75, 0.75, 0.75), true)
 	_caja.add_child(HSeparator.new())
-	_texto("Jugar con amigos: escriban el mismo código de sala. Vacío = sala pública.", 17, Color(0.85, 0.85, 0.85))
+	# jugar solo o en línea (como en la web)
+	var modo := HBoxContainer.new()
+	modo.alignment = BoxContainer.ALIGNMENT_CENTER
+	modo.add_theme_constant_override("separation", 10)
+	_caja.add_child(modo)
+	var solo := _boton("Jugar solo", 20, Color(0.85, 0.68, 0.3))
+	var linea := _boton("Jugar en línea", 20, Color(0.85, 0.68, 0.3))
+	solo.toggle_mode = true
+	linea.toggle_mode = true
+	modo.add_child(solo)
+	modo.add_child(linea)
 	var sala := LineEdit.new()
 	sala.placeholder_text = "Código de sala (opcional)"
 	sala.text = Partida.sala
 	sala.max_length = 24
-	sala.add_theme_font_size_override("font_size", 22)
-	sala.custom_minimum_size.y = 52
+	sala.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sala.add_theme_font_size_override("font_size", 20)
+	sala.custom_minimum_size.y = 48
+	_caja.add_child(sala)
+	var ayuda := _texto("", 16, Color(0.85, 0.85, 0.85), true)
+	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var pintar := func():
+		solo.set_pressed_no_signal(not Partida.en_linea)
+		linea.set_pressed_no_signal(Partida.en_linea)
+		sala.visible = Partida.en_linea
+		if not Partida.en_linea:
+			ayuda.text = "Juegas tú solo, sin conexión con otros jugadores."
+		elif Partida.sala != "":
+			ayuda.text = "Sala privada «%s»: entran solo quienes usen el mismo código." % Partida.sala
+		else:
+			ayuda.text = "Sala pública: te encuentras con cualquier jugador. Escribe un código para jugar únicamente con tus amigos."
+		Partida.guardar_ajustes()
+	solo.pressed.connect(func():
+		Partida.en_linea = false
+		pintar.call())
+	linea.pressed.connect(func():
+		Partida.en_linea = true
+		pintar.call())
 	sala.text_changed.connect(func(t):
 		Partida.sala = Partida.limpiar_sala(t)
-		Partida.guardar_ajustes())
-	_caja.add_child(sala)
+		pintar.call())
+	pintar.call()
 
 
 # ---------------------------------------------------------------- 2. dónde partir

@@ -24,7 +24,10 @@ Cada cambio que se sube a `main` se publica solo (ver *Acciones* en GitHub).
 - **La historia completa de patriotas y realistas**, con los mismos textos de la web: introducción, misión principal en 8 etapas (entregas, defensa del Consulado o de La Cañada, el campeón Carrera o Figueroa, el jefe de la Plaza), personajes que se unen al equipo, misión secundaria, 13 fichas de historia y las pantallas de «Lo que pasó de verdad». Marcas «!» y rayo de luz dorada hacia la misión.
 - Personajes armados como en la web: cada uno con su arma (sable, ballesta, bastón, palo, alabarda), escudo, cintillo y sin los accesorios sobrantes del modelo.
 - **Combate sin sangre**: rivales en los campamentos de las afueras que se rinden; habilidad, especial y equipo de hasta 4 (teclas 1-4 o retratos).
-- Faroles que se encienden y guardan la partida. Multijugador con salas.
+- **Menú de pausa** (botón Menú o Esc): guardar, mapa, álbum de historia, cómo se juega, dificultad (Fácil, Normal, Difícil) y calidad de imagen. **3 ranuras de guardado** en la portada.
+- **Minimapa** y **mapa grande** (tecla M o botón Mapa): misión, «!», fichas y faroles; tocar un farol encendido te lleva hasta él.
+- **Niveles y experiencia** como en la web: rendir rivales, fichas y misiones dan experiencia; al subir de nivel hay más vida y fuerza.
+- Faroles que se encienden y guardan la partida. **Jugar solo o en línea** (sala pública o con código).
 - Controles de PC (WASD, Shift, Espacio, E hablar, J o clic atacar, Q habilidad, R especial) y de celular (joystick y botones).
 
 Los textos y datos vienen de la web: `node herramientas/exportar_datos.js` vuelve a generar `godot/datos/web.json` desde `web/parts/d_data.js`.
@@ -32,7 +35,7 @@ Los textos y datos vienen de la web: `node herramientas/exportar_datos.js` vuelv
 ## Próximos pasos del paso a Godot
 
 1. ~~Personajes, bandos, combate e historia de Santiago~~ (listo).
-2. Menú (pausa, 3 ranuras de guardado, opciones), barra de habilidades, minimapa y mapa, niveles y experiencia.
+2. ~~Menú, 3 ranuras, minimapa y mapa, niveles y dificultad~~ (listo).
 3. Wallmapu y bando mapuche, cofres, armas y armaduras, encargos «Se busca», árbol de habilidades, mitos y música.
 
 Personajes 3D: [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (CC0).

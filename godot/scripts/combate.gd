@@ -23,6 +23,7 @@ var capa: CanvasLayer
 var dibujo: Control
 var _numeros: Array = []     # números de daño flotantes [{pos, texto, color, t}]
 var _retratos: Array = []
+var _caja_retratos: VBoxContainer
 var _btn_hab: Button
 var _btn_esp: Button
 var _barra_esp: ProgressBar
@@ -51,7 +52,46 @@ func _nuevo_miembro(id: String) -> void:
 	var kit: Dictionary = Datos.kit(id, Partida.bando, Partida.clase, Partida.genero)
 	if id == "yo":
 		kit.nombre = Partida.nombre
-	miembros.append({"id": id, "kit": kit, "vida": float(kit.vida), "max": float(kit.vida), "energia": 0.0, "cd": 0.0})
+	# los que se unen llegan al nivel del más alto del equipo (addMember en la web)
+	var lv := 2
+	for m in miembros:
+		lv = maxi(lv, m.lvl)
+	var xp := 0
+	if Partida.niveles.has(id):
+		lv = int(Partida.niveles[id][0])
+		xp = int(Partida.niveles[id][1])
+	var m := {"id": id, "kit": kit, "lvl": lv, "xp": xp, "energia": 0.0, "cd": 0.0}
+	m.max = _vida_max(m)
+	m.vida = m.max
+	miembros.append(m)
+	Partida.niveles[id] = [lv, xp]
+
+
+func _vida_max(m: Dictionary) -> float:
+	return float(m.kit.vida + m.lvl * 22)
+
+
+func nivel_equipo() -> int:
+	var l := 1
+	for m in miembros:
+		l = maxi(l, m.lvl)
+	return l
+
+
+## Todo el equipo gana experiencia (gainXP en la web).
+func ganar_xp(n: int) -> void:
+	for m in miembros:
+		m.xp += n
+		while m.xp >= Datos.xp_nivel(m.lvl):
+			m.xp -= Datos.xp_nivel(m.lvl)
+			m.lvl += 1
+			m.max = _vida_max(m)
+			m.vida = m.max
+			main.ui.aviso("%s sube a nivel %d" % [m.kit.nombre, m.lvl], "Más vida y más fuerza.")
+			if m == m_activo():
+				anillo(main.jugador.global_position, Color(1, 0.88, 0.45), 2.8, 0.7)
+		Partida.niveles[m.id] = [m.lvl, m.xp]
+	_refrescar_hud()
 
 
 func tiene(id: String) -> bool:
@@ -92,13 +132,21 @@ func curar_equipo() -> void:
 func aparecer(x: float, z: float, nivel: int, tipo: String, opciones := {}):
 	var r = RivalScript.new()
 	main.add_child(r)
-	var look: Dictionary = opciones.get("look", Datos.look(tipo))
-	r.preparar(self, opciones.get("nombre", tipo), nivel, look, main.anim_lib)
+	var cab: bool = opciones.get("cabecilla", false)
+	var look: Dictionary = opciones.get("look", Datos.look("jefe" if cab else tipo))
+	r.preparar(self, opciones.get("nombre", ("Jefe " + tipo) if cab else tipo), nivel + (1 if cab else 0), look, main.anim_lib)
+	if cab:
+		r.vida_max = roundf(r.vida_max * 1.6)
+		r.vida = r.vida_max
 	r.mision = opciones.get("mision", false)
 	r.jefe = opciones.get("jefe", false)
-	if opciones.has("vida"):
-		r.vida_max = float(opciones.vida)
+	if r.jefe:
+		# el jefe sube con el equipo (bossScale en la web)
+		var base := nivel
+		r.nivel = maxi(base, nivel_equipo() + 2)
+		r.vida_max = roundf(950.0 * Datos.dif().vida * Datos.dif().jefe_vida * (1.0 + 0.1 * (r.nivel - base)))
 		r.vida = r.vida_max
+		r.mult_dano = Datos.dif().jefe_dano * 1.3
 	var p := Vector3(x, 0, z)
 	p.y = main.altura(x, z) + 0.5
 	r.global_position = p
@@ -176,7 +224,7 @@ func _encarar(radio: float):
 
 
 func _ataque_de(m: Dictionary) -> float:
-	return m.kit.ataque * (1.25 if animo > 0 else 1.0)
+	return (m.kit.ataque + m.lvl * 3) * (1.25 if animo > 0 else 1.0)
 
 
 func atacar() -> void:
@@ -246,6 +294,8 @@ func danar(r, mult: float, aturde := 0.0) -> void:
 
 
 func _rendido(r) -> void:
+	ganar_xp(r.nivel * 16)
+	Partida.reales += 3 + r.nivel * 2
 	rival_rendido.emit(r)
 	numero(r.global_position + Vector3(0, 2.6, 0), Datos.FRASES_RENDICION[randi() % Datos.FRASES_RENDICION.size()], Color(0.9, 0.95, 1.0), 2.4)
 
@@ -567,6 +617,8 @@ func _process(dt: float) -> void:
 		if n.t > n.dura:
 			_numeros.erase(n)
 	_refrescar_botones()
+	var vp := get_viewport().get_visible_rect().size
+	_caja_retratos.offset_top = 80 if vp.y > vp.x else 236
 	dibujo.queue_redraw()
 
 
@@ -587,13 +639,14 @@ func _crear_hud() -> void:
 	var caja := VBoxContainer.new()
 	caja.anchor_left = 1.0
 	caja.anchor_right = 1.0
-	caja.offset_left = -238
-	caja.offset_top = 64
-	caja.add_theme_constant_override("separation", 6)
+	caja.offset_left = -262
+	caja.offset_top = 236
+	caja.add_theme_constant_override("separation", 4)
+	_caja_retratos = caja
 	capa.add_child(caja)
 	for i in miembros.size():
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(210, 50)
+		b.custom_minimum_size = Vector2(250, 42)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 16)
 		b.focus_mode = Control.FOCUS_NONE
@@ -648,7 +701,7 @@ func _refrescar_hud() -> void:
 	for i in _retratos.size():
 		var m: Dictionary = miembros[i]
 		var b: Button = _retratos[i]
-		b.text = "%d  %s   %d/%d" % [i + 1, m.kit.nombre, int(m.vida), int(m.max)]
+		b.text = "%d  %s  Nv.%d   %d/%d" % [i + 1, m.kit.nombre, m.lvl, int(m.vida), int(m.max)]
 		var sb := StyleBoxFlat.new()
 		var frac: float = m.vida / m.max
 		sb.bg_color = Color(0.1, 0.08, 0.07, 0.8)

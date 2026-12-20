@@ -152,6 +152,23 @@ const RIVALES := {
 		"campamentos": [Vector2(-102, 225), Vector2(-60, -195), Vector2(150, 40)]},
 }
 
+## Dificultad (DIFF y BOSSK en la web): vida y daño de los rivales y de los jefes.
+const DIFICULTAD := {
+	"facil": {"n": "Fácil", "vida": 0.8, "dano": 0.75, "jefe_vida": 1.1, "jefe_dano": 1.1},
+	"normal": {"n": "Normal", "vida": 1.4, "dano": 1.4, "jefe_vida": 1.6, "jefe_dano": 1.3},
+	"dificil": {"n": "Difícil", "vida": 2.0, "dano": 2.0, "jefe_vida": 2.3, "jefe_dano": 1.6},
+}
+
+
+static func dif() -> Dictionary:
+	return DIFICULTAD.get(Partida.dificultad, DIFICULTAD.normal)
+
+
+## Experiencia para pasar del nivel l al siguiente (xpNeed en la web).
+static func xp_nivel(l: int) -> int:
+	return l * 90
+
+
 const FRASES_RENDICION := ["¡Me rindo, me rindo!", "¡Está bien, ya nos vamos!", "¡Basta! ¡Me rindo!", "¡Uf! Tú ganas."]
 
 

@@ -33,11 +33,11 @@ func iniciar(m) -> void:
 	_estado_lbl.anchor_left = 1.0
 	_estado_lbl.anchor_right = 1.0
 	_estado_lbl.offset_left = -260
-	_estado_lbl.offset_right = -12
+	_estado_lbl.offset_right = -118
 	_estado_lbl.offset_top = 10
 	_estado_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	main.ui.get_child(0).add_child(_estado_lbl)
-	if url == "":
+	if url == "" or not Partida.en_linea:
 		_estado_lbl.text = "Modo un jugador"
 		return
 	_conectar()
@@ -53,7 +53,13 @@ func _conectar() -> void:
 
 
 func _process(dt: float) -> void:
-	if url == "" or main == null or main.jugador == null:
+	# en celular vertical la etiqueta va bajo los botones de Mapa y Menú
+	if _estado_lbl:
+		var vp := get_viewport().get_visible_rect().size
+		var v := vp.y > vp.x
+		_estado_lbl.offset_top = 52 if v else 10
+		_estado_lbl.offset_right = -12 if v else -118
+	if url == "" or not Partida.en_linea or main == null or main.jugador == null:
 		return
 	ws.poll()
 	var st := ws.get_ready_state()

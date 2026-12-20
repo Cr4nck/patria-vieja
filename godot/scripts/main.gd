@@ -42,6 +42,10 @@ var faroles := {}              # id -> {nodo, luz, llama}
 var anim_lib: AnimationLibrary
 var combate
 var historia
+var mapa
+var menu
+var huellas: Array = []         # planta de los edificios, para dibujar el mapa
+var sol: DirectionalLight3D
 
 
 func _ready() -> void:
@@ -101,6 +105,12 @@ func _comenzar(continuar: bool) -> void:
 	historia = preload("res://scripts/historia.gd").new()
 	add_child(historia)
 	historia.iniciar(self, not continuar)
+	mapa = preload("res://scripts/mapa.gd").new()
+	add_child(mapa)
+	mapa.iniciar(self)
+	menu = preload("res://scripts/menu.gd").new()
+	add_child(menu)
+	menu.iniciar(self)
 	var red = preload("res://scripts/multijugador.gd").new()
 	add_child(red)
 	red.iniciar(self)
@@ -244,7 +254,7 @@ func _crear_ambiente() -> void:
 	we.environment = env
 	add_child(we)
 
-	var sol := DirectionalLight3D.new()
+	sol = DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-48, -35, 0)
 	sol.light_energy = 0.25   # con sombras en modo Compatibilidad la luz se ve ~3 veces más fuerte
 	sol.light_color = Color(1.0, 0.96, 0.88)
@@ -272,6 +282,8 @@ func caja(pos: Vector3, tam: Vector3, color: Color, solida := true, rot_y := 0.0
 	mi.position = pos
 	mi.rotation.y = rot_y
 	add_child(mi)
+	if solida and tam.y > 2.5:
+		huellas.append([pos.x, pos.z, tam.x, tam.z, rot_y])
 	if solida:
 		var sb := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
