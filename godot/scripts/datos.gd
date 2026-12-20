@@ -249,6 +249,29 @@ const BLOQUEOS := {
 }
 
 
+## Jefes de mundo: MITOS Y LEYENDAS DE CHILE (WBOSS en la web). Al vencer a uno por primera vez
+## se cuenta su mito y se gana su poder para las casillas 3 y 4.
+const MITOS := [
+	{"id": "w1", "mito": "calchona", "n": "La Calchona", "nivel": 9, "pos": [-280, -120], "tipo": "Alborotador", "tinte": Color("#1c1c24"), "brillo": Color("#9a8aff"), "escala": 1.55, "r": 500,
+		"d": "Una oveja negra enorme que balando recorre las chacras del poniente de noche.",
+		"historia": ["Cuentan en el campo de Chile central que había una mujer que guardaba unos [b]ungüentos mágicos[/b] en frascos. Cuando se los untaba, se convertía en animal —casi siempre en una [b]oveja negra[/b]— y salía a recorrer los campos de noche.", "Una noche, alguien de su familia encontró los frascos y los vació o los cambió de lugar. Cuando la mujer quiso volver a ser persona, ya no pudo: se quedó convertida en oveja para siempre.", "Desde entonces, dicen, se escucha su balido en los caminos oscuros. Muchos campesinos le dejaban un plato de comida en la puerta para que pasara de largo sin hacer daño.", "[i]Es una leyenda popular del valle central; hay muchas versiones distintas según quién la cuente.[/i]"]},
+	{"id": "w2", "mito": "cuero", "n": "El Cuero", "nivel": 10, "pos": [180, -212], "tipo": "Cuatrero", "tinte": Color("#6a4a2a"), "brillo": Color("#6ad0ff"), "escala": 1.5, "r": 560,
+		"d": "Una criatura del río Mapocho, plana como un cuero de vaca estirado, con garras en los bordes.",
+		"historia": ["En lagos, ríos y lagunas del centro y del sur de Chile se cuenta la historia de [b]El Cuero[/b]: un ser que parece un cuero de vaca estirado flotando en el agua.", "Dicen que tiene ojos y garras a lo largo de sus bordes. Cuando alguien se acerca a bañarse o a sacar agua, se enrolla de golpe para atraparlo y arrastrarlo al fondo.", "Por eso los abuelos advertían a los niños que no se metieran solos al agua de los ríos y lagunas. En el sur, los mapuche hablan de un ser parecido llamado [b]trülke wekufe[/b].", "[i]Su poder en el juego: atrapar a los rivales cercanos y dejarlos quietos un momento.[/i]"]},
+	{"id": "w3", "mito": "caicai", "n": "Kai Kai Filu, la serpiente del agua", "nivel": 11, "pos": [150, 2600], "tipo": "Hondero", "tinte": Color("#1f6a7a"), "brillo": Color("#4ae0ff"), "escala": 1.7, "r": 620,
+		"d": "La gran serpiente del mar despertó en la laguna y lanza chorros de agua.",
+		"historia": ["Este es uno de los relatos más importantes del pueblo mapuche: la lucha entre dos grandes serpientes, [b]Kai Kai Filu[/b] y [b]Treng Treng Filu[/b].", "Kai Kai, la serpiente del mar, se enojó con las personas y empezó a hacer subir las aguas para inundar toda la tierra. Treng Treng, la serpiente de la tierra, quiso salvarlas e hizo crecer los cerros para que la gente subiera a lo alto.", "Pelearon durante mucho tiempo: mientras más subía el agua, más subían los cerros. Al final ganó Treng Treng, las aguas bajaron y la gente que se salvó en los cerros volvió a poblar el territorio.", "Por eso se dice que Chile tiene tantos cerros, islas y canales. En distintos lugares se escribe Kai Kai o Caicai Vilu, y Treng Treng o Tenten Vilu."]},
+	{"id": "w4", "mito": "cherufe", "n": "El Cherufe", "nivel": 12, "pos": [-205, 2280], "tipo": "Dragón", "tinte": Color("#4a1608"), "brillo": Color("#ff7a1a"), "escala": 1.75, "r": 700,
+		"d": "Un gigante de piedra y fuego bajó del volcán al cerro mirador.",
+		"historia": ["Los mapuche cuentan que en lo más profundo de los [b]volcanes[/b] vive el [b]Cherufe[/b], un ser gigante hecho de roca y magma.", "Cuando el Cherufe se enoja, la tierra tiembla, el volcán ruge y lanza piedras encendidas que vuelan por el cielo como estrellas de fuego.", "Para el pueblo mapuche, los volcanes son lugares poderosos y sagrados. Esta historia ayudaba a explicar las erupciones y los terremotos, tan comunes en Chile.", "[i]La pelea contra el Cherufe es inventada para el juego; el mito es real y se cuenta hasta hoy.[/i]"]},
+]
+const PODERES := {
+	"calchona": {"n": "Carrera de la Calchona", "cd": 18.0, "d": "Durante 6 s corres muchísimo más rápido y los golpes casi no te tocan."},
+	"cuero": {"n": "Abrazo del Cuero", "cd": 18.0, "d": "Atrapa a los rivales cercanos, los acerca y los deja quietos 2,5 s."},
+	"caicai": {"n": "Ola de Kai Kai", "cd": 15.0, "d": "Una ola enorme hacia adelante que empuja y golpea a todos."},
+	"cherufe": {"n": "Fuego del Cherufe", "cd": 22.0, "d": "Haces llover piedras de fuego a tu alrededor."},
+}
+
 const FRASES_RENDICION := ["¡Me rindo, me rindo!", "¡Está bien, ya nos vamos!", "¡Basta! ¡Me rindo!", "¡Uf! Tú ganas."]
 
 

@@ -193,6 +193,43 @@ func _dibujar() -> void:
 					_dibujar())
 			col.add_child(b)
 		_cols.add_child(col)
+	# poderes de mito: elegir cuáles van en las casillas Z y X
+	if not Partida.mitos.is_empty():
+		var col := VBoxContainer.new()
+		col.custom_minimum_size.x = ancho
+		var hd := Label.new()
+		hd.text = "Poderes de mito"
+		hd.add_theme_font_size_override("font_size", 19)
+		hd.add_theme_color_override("font_color", Color(0.8, 0.75, 1.0))
+		col.add_child(hd)
+		var teclas := ["3", "4"] if main.ui.es_tactil() else ["Z", "X"]
+		for id in Partida.mitos:
+			var P: Dictionary = Datos.PODERES[id]
+			var l := Label.new()
+			l.text = "%s: %s Recarga %d s." % [P.n, P.d, int(P.cd)]
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = ancho
+			l.add_theme_font_size_override("font_size", 14)
+			col.add_child(l)
+			var h := HBoxContainer.new()
+			for k in 2:
+				var b := Button.new()
+				var ya: bool = Partida.ranuras_mito[k] == id
+				b.text = ("En " if ya else "Poner en ") + teclas[k]
+				b.disabled = ya
+				b.add_theme_font_size_override("font_size", 14)
+				var kk := k
+				var pid: String = id
+				b.pressed.connect(func():
+					var otra: int = Partida.ranuras_mito.find(pid)
+					if otra >= 0:
+						Partida.ranuras_mito[otra] = Partida.ranuras_mito[kk]
+					Partida.ranuras_mito[kk] = pid
+					Partida.guardar()
+					_dibujar())
+				h.add_child(b)
+			col.add_child(h)
+		_cols.add_child(col)
 	var bl: Dictionary = Datos.BLOQUEOS[Partida.clase]
 	_pie.text = "Cada nivel te da un punto. Las habilidades de abajo piden la de arriba. Bloqueo de tu clase: %s (%s): %s" % [bl.n, "botón Bloquear" if main.ui.es_tactil() else "tecla K o clic derecho", bl.d]
 

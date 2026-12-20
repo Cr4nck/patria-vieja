@@ -21,6 +21,15 @@ var _bloqueo := 0.0
 var mision := false          # rival de la misión principal
 var jefe := false            # jefe de la misión (más grande y fuerte)
 var mult_dano := 1.0
+var mito := {}            # datos del mito, si es un jefe de mundo
+var _slam_t := 7.0
+var _sp_t := 2.5
+var _cdir := Vector3.ZERO
+var _golpeo := false
+var _otra := false
+var _carril: MeshInstance3D
+var _fase1 := false
+var _fase2 := false
 var practica := false     # rival del maestro de entrenamiento
 var encargo := ""          # id del encargo «Se busca», si es uno de esos bandidos
 
@@ -90,8 +99,9 @@ func _physics_process(dt: float) -> void:
 	if aturdido > 0:
 		aturdido -= dt
 		_quitar_anillo()
-		if estado == "wind":
+		if estado != "chase" and estado != "idle":
 			estado = "chase"
+			_quitar_carril()
 		if _bloqueo <= 0:
 			_tocar("Idle")
 	else:
@@ -111,13 +121,30 @@ func _physics_process(dt: float) -> void:
 							mover = d.normalized() * 1.4
 			"chase":
 				var lejos_casa := Vector2(global_position.x - casa.x, global_position.z - casa.z).length() > 40.0
+				var grande := es_grande()
+				if grande:
+					_sp_t -= dt
+				if grande or encargo != "":
+					_slam_t -= dt
 				if dpl > 26.0 or lejos_casa or not combate.activo_vivo():
 					estado = "idle"
 					meta = casa
-				elif dpl > 1.9:
+				elif grande and _sp_t <= 0 and dpl < 22.0:
+					_especial(jugador, dpl)
+				elif (grande or encargo != "") and _slam_t <= 0 and dpl < 10.0:
+					# golpe al suelo: anillo rojo grande, hay que alejarse
+					estado = "slam"
+					t = 1.3 * maxf(0.75, 1.0 / combate.dificultad_vel())
+					_slam_t = (4.0 if jefe and vida < vida_max * 0.5 else (6.0 if encargo != "" else 7.0))
+					if _fase2:
+						_slam_t = minf(_slam_t, 2.0)
+					_quitar_anillo()
+					anillo = combate.anillo(global_position, Color(1, 0.23, 0.16), 6.0, t)
+					una_vez("Spellcast_Raise", 1.0, t)
+				elif dpl > (2.8 if grande else (2.4 if encargo != "" else 1.9)):
 					var d := jugador.global_position - global_position
 					d.y = 0
-					mover = d.normalized() * 3.4 * combate.dificultad_vel()
+					mover = d.normalized() * (3.9 if grande else 3.4) * combate.dificultad_vel() * (1.3 if furioso() else 1.0)
 				elif t <= 0:
 					estado = "wind"
 					t = 1.1
@@ -127,10 +154,51 @@ func _physics_process(dt: float) -> void:
 				if t <= 0:
 					_quitar_anillo()
 					una_vez("1H_Melee_Attack_Chop", 1.4, 0.5)
-					if dpl < 2.6:
+					if dpl < (3.6 if es_grande() else 2.6):
 						combate.herir_jugador(round((7 + nivel * 4) * Datos.dif().dano * mult_dano * (0.9 + randf() * 0.2)), global_position)
 					estado = "chase"
 					t = 1.2 + randf() * 0.8
+			"slam":
+				if t <= 0:
+					_quitar_anillo()
+					una_vez("1H_Melee_Attack_Chop", 1.2, 0.5)
+					combate.anillo(global_position, Color(1, 0.6, 0.3), 6.0, 0.3)
+					if dpl < 6.0:
+						combate.herir_jugador(round((9 + nivel * 4) * Datos.dif().dano * mult_dano), global_position)
+					estado = "chase"
+					t = 1.0
+			"volley":
+				if t <= 0:
+					var n := 7 if furioso() else 5
+					var a0 := atan2(jugador.global_position.x - global_position.x, jugador.global_position.z - global_position.z)
+					var dano := roundf((6 + nivel * 3.4) * Datos.dif().dano * Datos.dif().jefe_dano)
+					for i in n:
+						var a := a0 + (i - (n - 1) / 2.0) * 0.2
+						var r := minf(18.0, dpl) + randf_range(-1, 1)
+						combate.lanzar_piedra(global_position + Vector3(0, 1.5, 0), global_position + Vector3(sin(a) * r, 0, cos(a) * r), dano)
+					estado = "chase"
+					t = 0.9
+			"chargeW":
+				if t <= 0:
+					_quitar_carril()
+					estado = "charge"
+					t = 0.62
+					_tocar("Running_A", 2.0)
+			"charge":
+				mover = _cdir * 19.0 * combate.dificultad_vel()
+				if not _golpeo and dpl < 2.0:
+					_golpeo = true
+					combate.herir_jugador(round((12 + nivel * 5) * Datos.dif().dano * Datos.dif().jefe_dano), global_position)
+				if t <= 0:
+					if furioso() and not _otra:
+						_otra = true
+						_embestir(jugador)
+						t = 0.55
+					else:
+						_otra = false
+						estado = "chase"
+						t = 1.1
+	_fases()
 
 	# no amontonarse: se separan un poco de los otros rivales
 	for o in combate.rivales:
@@ -149,9 +217,80 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	if Vector2(mover.x, mover.z).length() > 0.3 and estado != "wind":
 		_mirar(global_position + mover)
-	if _bloqueo <= 0 and aturdido <= 0:
+	if _bloqueo <= 0 and aturdido <= 0 and estado != "charge":
 		var v := Vector2(mover.x, mover.z).length()
 		_tocar("Running_A" if v > 2.5 else ("Walking_A" if v > 0.4 else "Idle"))
+
+
+## Jefes grandes: el jefe final y los mitos (isBoss en la web).
+func es_grande() -> bool:
+	return jefe or not mito.is_empty()
+
+
+func furioso() -> bool:
+	return es_grande() and vida < vida_max * 0.4
+
+
+## Ataque especial de jefe: lluvia de piedras en abanico o embestida marcada en el suelo (bossSpecial en la web).
+func _especial(jugador: Node3D, dpl: float) -> void:
+	_sp_t = (3.0 if furioso() else 4.6)
+	_mirar(jugador.global_position)
+	if dpl > 5.0 and randf() < 0.5:
+		estado = "volley"
+		t = 0.75
+		una_vez("Throw", 0.9, 0.75)
+		_quitar_anillo()
+		anillo = combate.anillo(global_position, Color(1, 0.63, 0.25), 2.5, 0.75)
+	else:
+		_embestir(jugador)
+		t = 0.85
+
+
+func _embestir(jugador: Node3D) -> void:
+	var d := jugador.global_position - global_position
+	d.y = 0
+	_cdir = d.normalized() if d.length() > 0.1 else Vector3(sin(cuerpo.rotation.y), 0, cos(cuerpo.rotation.y))
+	cuerpo.rotation.y = atan2(_cdir.x, _cdir.z)
+	estado = "chargeW"
+	_golpeo = false
+	una_vez("Spellcast_Raise", 1.0, 0.8)
+	_quitar_carril()
+	_carril = MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.6, 13.0)
+	_carril.mesh = pm
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.albedo_color = Color(1, 0.23, 0.16, 0.38)
+	_carril.material_override = mt
+	combate.main.add_child(_carril)
+	var c := global_position + _cdir * 6.5
+	_carril.global_position = Vector3(c.x, combate.main.altura(c.x, c.z) + 0.25, c.z)
+	_carril.rotation.y = atan2(_cdir.x, _cdir.z)
+
+
+func _quitar_carril() -> void:
+	if _carril and is_instance_valid(_carril):
+		_carril.queue_free()
+	_carril = null
+
+
+## Mitos: a 2/3 de vida llaman secuaces y a 1/3 se enfurecen (wbTick en la web).
+func _fases() -> void:
+	if mito.is_empty() or estado == "down":
+		return
+	var ph := vida / vida_max
+	if not _fase1 and ph < 0.66:
+		_fase1 = true
+		combate.main.ui.aviso(mito.n + " llama a sus secuaces", "")
+		for a in [-1, 1]:
+			combate.aparecer(global_position.x + a * 5, global_position.z + 4, maxi(3, nivel - 3), "Hondero" if a < 0 else mito.tipo)
+	if not _fase2 and ph < 0.33:
+		_fase2 = true
+		combate.main.ui.aviso(mito.n + " se enfurece", "¡Golpea más seguido!")
+		for a in [-1, 0, 1]:
+			combate.aparecer(global_position.x + a * 5, global_position.z - 4, maxi(3, nivel - 2), mito.tipo)
 
 
 func _mirar(p: Vector3) -> void:
@@ -182,10 +321,13 @@ func recibir(dano: float, desde: Vector3, aturde := 0.0) -> bool:
 		estado = "down"
 		t = 0.0
 		_quitar_anillo()
+		_quitar_carril()
 		una_vez("Sit_Floor_Down", 1.0, 0.9)
 		collision_layer = 0
 		return true
-	if estado != "wind" or aturde > 0:
+	if es_grande() and aturde <= 0:
+		empuje *= 0.2
+	elif estado in ["idle", "chase"] or aturde > 0:
 		una_vez("Hit_A", 1.4, 0.3)
 		if estado == "wind":
 			estado = "chase"

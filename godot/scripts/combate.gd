@@ -36,6 +36,11 @@ var _burbuja: MeshInstance3D
 var _btn_bloq: Button
 var _barra_aliento: ProgressBar
 var _regen_t := 0.0
+# mitos: jefes de mundo y sus poderes
+var piedras: Array = []       # piedras que lanzan los jefes [{nodo, v, t, dano, desde}]
+var _mito_espera := {}        # id -> ms en que vuelve a aparecer
+var mito_cd := {}             # poder -> segundos de recarga
+var _btn_mito: Array = []
 # árbol de habilidades: efectos sumados de lo aprendido
 var _ts := {}
 var _ts_clave := ""
@@ -51,6 +56,12 @@ func iniciar(m) -> void:
 		var k := InputEventKey.new()
 		k.physical_keycode = KEY_K
 		InputMap.action_add_event("bloquear", k)
+	for par in [["mito1", KEY_Z], ["mito2", KEY_X]]:
+		if not InputMap.has_action(par[0]):
+			InputMap.add_action(par[0])
+			var km := InputEventKey.new()
+			km.physical_keycode = par[1]
+			InputMap.action_add_event(par[0], km)
 	# empiezas solo; los compañeros se unen durante la historia (como en la web)
 	for id in ["yo"] + Partida.equipo:
 		_nuevo_miembro(id)
@@ -62,6 +73,7 @@ func iniciar(m) -> void:
 		campamentos.append({"pos": Vector3(c.x, 0, c.z), "rivales": [], "espera": 0.0, "nivel": int(c.lvl), "n": int(c.n), "tipo": c.get("kind", foe)})
 		_poblar(campamentos[-1])
 	aparecer_encargos()
+	aparecer_mitos()
 
 
 ## Bandidos de los encargos «Se busca» que faltan (spawnBounties en la web).
@@ -70,6 +82,18 @@ func aparecer_encargos() -> void:
 		if Partida.encargos.has(b.id) or rivales.any(func(r): return is_instance_valid(r) and r.encargo == b.id):
 			continue
 		aparecer(float(b.pos[0]), float(b.pos[1]), int(b.nivel), b.tipo, {"encargo": b})
+
+
+## Jefes de mundo: los mitos de Chile (spawnWorldBosses en la web). Vuelven 3 minutos después de rendirse.
+func aparecer_mitos() -> void:
+	if main == null:
+		return
+	for w in Datos.MITOS:
+		if rivales.any(func(r): return is_instance_valid(r) and r.estado != "down" and r.mito.get("id", "") == w.id):
+			continue
+		if _mito_espera.get(w.id, 0) > Time.get_ticks_msec():
+			continue
+		aparecer(float(w.pos[0]), float(w.pos[1]), int(w.nivel), w.tipo, {"mito": w})
 
 
 func encargo_d(id: String) -> Dictionary:
@@ -216,6 +240,38 @@ func aparecer(x: float, z: float, nivel: int, tipo: String, opciones := {}):
 		r.vida_max = roundf(r.vida_max * 1.6)
 		r.vida = r.vida_max
 	r.mision = opciones.get("mision", false)
+	if opciones.has("mito"):
+		var w: Dictionary = opciones.mito
+		r.mito = w
+		r.nombre = "Mito: " + w.n
+		var base := nivel
+		r.nivel = maxi(base, nivel_equipo() + 2)
+		r.vida_max = roundf((45.0 + base * 26.0) * Datos.dif().vida * 3.4 * 3.2 * Datos.dif().jefe_vida * (1.0 + 0.1 * (r.nivel - base)))
+		r.vida = r.vida_max
+		r.mult_dano = 1.25 * Datos.dif().jefe_dano
+		r.cuerpo.scale *= float(w.escala)
+		# color del mito y un brillo
+		var capa_color := StandardMaterial3D.new()
+		capa_color.albedo_color = Color(w.tinte, 0.62)
+		capa_color.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		capa_color.emission_enabled = true
+		capa_color.emission = w.brillo
+		capa_color.emission_energy_multiplier = 0.25
+		for mi in r.cuerpo.find_children("*", "MeshInstance3D", true, false):
+			mi.material_overlay = capa_color
+		var aro := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 2.4
+		tm.outer_radius = 2.9
+		aro.mesh = tm
+		var ma := StandardMaterial3D.new()
+		ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ma.albedo_color = Color(w.brillo, 0.45)
+		aro.material_override = ma
+		aro.scale = Vector3(1, 0.05, 1)
+		aro.position.y = 0.12
+		r.add_child(aro)
 	if opciones.has("encargo"):
 		# bandido de un encargo «Se busca»: más grande, con mucha más vida (elite en la web)
 		var b: Dictionary = opciones.encargo
@@ -281,6 +337,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		habilidad()
 	elif e.is_action_pressed("especial"):
 		especial()
+	elif e.is_action_pressed("mito1"):
+		usar_mito(0)
+	elif e.is_action_pressed("mito2"):
+		usar_mito(1)
 	for n in 4:
 		if e.is_action_pressed("miembro%d" % (n + 1)):
 			cambiar(n)
@@ -414,6 +474,8 @@ func _rendido(r) -> void:
 	if r.practica:
 		ganar_xp(r.nivel * 30)
 		main.ui.aviso("¡Buen entrenamiento!", "Ganaste experiencia extra.")
+	if not r.mito.is_empty():
+		_mito_vencido(r.mito)
 	if r.encargo != "" and not Partida.encargos.has(r.encargo):
 		var b := encargo_d(r.encargo)
 		Partida.encargos.append(b.id)
@@ -586,6 +648,9 @@ func herir_jugador(dano: float, desde: Vector3) -> void:
 	var m := m_activo()
 	if j.invulnerable > 0 or m.vida <= 0:
 		return
+	if j.turbo > 0 and randf() < 0.5:
+		numero(j.global_position + Vector3(0, 2.2, 0), "Esquiva", Color(0.75, 0.7, 1.0))
+		return
 	dano = _bloquear_dano(dano, desde)
 	if dano <= 0:
 		j.invulnerable = 0.2
@@ -673,6 +738,126 @@ func anillo(pos: Vector3, color: Color, radio: float, dura: float) -> MeshInstan
 	t.tween_property(mat, "albedo_color:a", 0.0, dura).set_ease(Tween.EASE_IN)
 	t.tween_callback(mi.queue_free)
 	return mi
+
+
+# ---------------------------------------------------------------- mitos
+
+func _mito_vencido(w: Dictionary) -> void:
+	_mito_espera[w.id] = Time.get_ticks_msec() + 180000
+	get_tree().create_timer(181.0, false).timeout.connect(aparecer_mitos)
+	Partida.reales += int(w.r)
+	ganar_xp(int(w.nivel) * 60)
+	main.ui.aviso("¡Mito vencido!", "%s se rindió · +%d reales" % [w.n, w.r])
+	if not Partida.mitos.has(w.mito):
+		Partida.mitos.append(w.mito)
+		var libre := Partida.ranuras_mito.find("")
+		if libre >= 0:
+			Partida.ranuras_mito[libre] = w.mito
+		var p: Dictionary = Datos.PODERES[w.mito]
+		var donde := ("Quedó en la casilla %s." % (["Z", "X"][libre] if not main.ui.es_tactil() else str(libre + 3))) if libre >= 0 else "Cámbialo en el árbol de habilidades."
+		var texto := "\n\n".join(PackedStringArray(w.historia)) + "\n\n[b][color=#f6d98a]Nuevo poder: %s[/color][/b]\n%s %s" % [p.n, p.d, donde]
+		get_tree().create_timer(2.6).timeout.connect(func(): main.ui.mostrar_historia("Mito de Chile: " + w.n, texto, Callable(), "Venciste a una leyenda · Nuevo poder"))
+	Partida.guardar()
+	_refrescar_botones()
+
+
+## Piedra que lanza un jefe: vuela en arco y golpea donde cae (foeThrowTo en la web).
+func lanzar_piedra(desde: Vector3, hacia: Vector3, dano: float) -> void:
+	hacia.y = main.altura(hacia.x, hacia.z)
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.35
+	sm.height = 0.7
+	sm.radial_segments = 8
+	sm.rings = 4
+	mi.mesh = sm
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = Color(0.45, 0.38, 0.32)
+	mi.material_override = mt
+	main.add_child(mi)
+	mi.global_position = desde
+	var d := hacia - desde
+	var tt := maxf(0.3, Vector2(d.x, d.z).length() / 14.0)
+	var v := Vector3(d.x / tt, (d.y + 4.5 * tt * tt) / tt, d.z / tt)
+	anillo(hacia, Color(1, 0.55, 0.3), 1.6, tt)
+	piedras.append({"nodo": mi, "v": v, "t": 0.0, "dura": tt, "dano": dano, "desde": desde, "hacia": hacia})
+
+
+func _bucle_piedras(dt: float) -> void:
+	var j = main.jugador
+	for p in piedras.duplicate():
+		p.t += dt
+		p.v.y -= 9.0 * dt
+		p.nodo.global_position += p.v * dt
+		if p.t >= p.dura:
+			if Vector2(j.global_position.x - p.hacia.x, j.global_position.z - p.hacia.z).length() < 1.6:
+				herir_jugador(p.dano, p.desde)
+			p.nodo.queue_free()
+			piedras.erase(p)
+
+
+## Usa el poder de mito de la casilla 0 (Z) o 1 (X). useMyth en la web.
+func usar_mito(casilla: int) -> void:
+	var id: String = Partida.ranuras_mito[casilla]
+	if id == "" or not Datos.PODERES.has(id):
+		return
+	var j = main.jugador
+	var m := m_activo()
+	if m.vida <= 0 or main.ui.dialogo_abierto():
+		return
+	var P: Dictionary = Datos.PODERES[id]
+	if mito_cd.get(id, 0.0) > 0:
+		main.ui.aviso(P.n, "Espera %d s" % ceili(mito_cd[id]))
+		return
+	mito_cd[id] = P.cd * (1.0 - ts("cd"))
+	var p: Vector3 = j.global_position
+	var cara: float = j.mirada()
+	match id:
+		"calchona":
+			j.turbo = 6.0
+			j.invulnerable = 0.6
+			j.tocar_una_vez("Dodge_Forward", 1.4, 0.3)
+			anillo(p, Color("#9a8aff"), 2.5, 0.6)
+		"cuero":
+			j.tocar_una_vez("Spellcast_Raise", 1.0, 0.5)
+			anillo(p, Color("#6ad0ff"), 7.5, 0.7)
+			for r in rivales.duplicate():
+				if not is_instance_valid(r) or r.estado == "down":
+					continue
+				var d: Vector3 = r.global_position - p
+				if Vector2(d.x, d.z).length() < 7.5:
+					r.global_position -= Vector3(d.x, 0, d.z) * 0.5
+					danar(r, 1.2, 0.8 if r.es_grande() else 2.5)
+		"caicai":
+			j.tocar_una_vez("Spellcast_Shoot", 1.0, 0.5)
+			var dir := Vector3(sin(cara), 0, cos(cara))
+			for i in range(1, 6):
+				var q := p + dir * i * 2.0
+				get_tree().create_timer(i * 0.07).timeout.connect(func(): anillo(q, Color("#4ae0ff"), 2.6, 0.5))
+			await get_tree().create_timer(0.25).timeout
+			for r in rivales.duplicate():
+				if not is_instance_valid(r) or r.estado == "down":
+					continue
+				var d: Vector3 = r.global_position - p
+				var dist := Vector2(d.x, d.z).length()
+				if dist > 10.5:
+					continue
+				var a := wrapf(atan2(d.x, d.z) - cara, -PI, PI)
+				if absf(a) > 0.75 and dist > 1.5:
+					continue
+				danar(r, 2.4, 0.8)
+				if is_instance_valid(r):
+					r.empuje = dir * 9.0
+		"cherufe":
+			j.tocar_una_vez("Spellcast_Long", 1.0, 0.8)
+			for i in 6:
+				await get_tree().create_timer(0.2 if i == 0 else 0.17).timeout
+				var a := randf() * TAU
+				var rr := 1.5 + randf() * 4.5
+				var q: Vector3 = j.global_position + Vector3(sin(a) * rr, 0, cos(a) * rr)
+				anillo(q, Color("#ff7a1a"), 2.8, 0.5)
+				golpe_area(q, 2.8, 1.4, 0.3)
+	_refrescar_botones()
 
 
 # ---------------------------------------------------------------- bloqueo (botón Bloquear, tecla K o clic derecho)
@@ -808,6 +993,10 @@ func _process(dt: float) -> void:
 		m.cd = maxf(0.0, m.cd - dt)
 	var j = main.jugador
 	_bucle_bloqueo(dt)
+	_bucle_piedras(dt)
+	for k in mito_cd:
+		if mito_cd[k] > 0:
+			mito_cd[k] = maxf(0.0, mito_cd[k] - dt)
 	if j.atacar_pedido:
 		j.atacar_pedido = false
 		if not main.ui.dialogo_abierto():
@@ -933,6 +1122,27 @@ func _crear_hud() -> void:
 				_btn_hab = b
 			else:
 				_btn_esp = b
+	# poderes de mito (casillas 3 y 4 en la web): aparecen al vencer a un mito
+	for i in 2:
+		var bm := Button.new()
+		bm.add_theme_font_size_override("font_size", 14)
+		bm.focus_mode = Control.FOCUS_NONE
+		bm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bm.anchor_left = 1.0
+		bm.anchor_right = 1.0
+		bm.anchor_top = 1.0
+		bm.anchor_bottom = 1.0
+		bm.offset_left = -466
+		bm.offset_right = -340
+		bm.offset_top = -150 - i * 80
+		bm.offset_bottom = -80 - i * 80
+		var ci := i
+		bm.button_down.connect(func(): usar_mito(ci))
+		bm.add_theme_color_override("font_color", Color(0.8, 0.75, 1.0))
+		bm.visible = false
+		capa.add_child(bm)
+		main.ui.registrar_boton(bm)
+		_btn_mito.append(bm)
 	# botón de bloqueo: se mantiene apretado
 	_btn_bloq = Button.new()
 	_btn_bloq.text = "Bloquear" if tactil else "Bloquear (K)"
@@ -1003,6 +1213,14 @@ func _refrescar_botones() -> void:
 	_btn_esp.text = m.kit.especial.n + ("" if tactil else " (R)")
 	_btn_esp.disabled = m.energia < 100
 	_barra_esp.value = m.energia
+	for i in _btn_mito.size():
+		var id: String = Partida.ranuras_mito[i]
+		var b: Button = _btn_mito[i]
+		b.visible = id != ""
+		if id != "":
+			var cd: float = mito_cd.get(id, 0.0)
+			b.text = Datos.PODERES[id].n + ("" if tactil else " (%s)" % ["Z", "X"][i]) + ("\n%d s" % ceili(cd) if cd > 0 else "")
+			b.disabled = cd > 0
 
 
 func _dibujar() -> void:

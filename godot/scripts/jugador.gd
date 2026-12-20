@@ -28,6 +28,7 @@ var anim_actual := ""
 # combate
 var bloqueo := 0.0          # mientras > 0, una animación de ataque no se interrumpe
 var invulnerable := 0.0
+var turbo := 0.0             # Carrera de la Calchona: corre mucho más rápido
 var carga := 0.0            # tiempo restante de una carga (dash)
 var dir_carga := Vector3.ZERO
 var atacar_pedido := false
@@ -148,7 +149,8 @@ func _physics_process(dt: float) -> void:
 	var dir := (derecha * entrada.x - adelante * entrada.y)
 	if dir.length() > 1.0:
 		dir = dir.normalized()
-	var vel: float = VEL_CORRER if corre else VEL_CAMINAR
+	var vel: float = (VEL_CORRER if corre else VEL_CAMINAR) * (1.7 if turbo > 0 else 1.0)
+	turbo = maxf(0.0, turbo - dt)
 	if bloqueo > 0.15:
 		vel *= 0.25   # casi quieto mientras ataca
 	if carga > 0.0:

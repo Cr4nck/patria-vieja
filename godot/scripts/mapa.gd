@@ -175,6 +175,16 @@ func _marcas(c: Control, r: Rect2, o: Vector2, metros: float, grande_: bool) -> 
 			c.draw_colored_polygon(pts, Color(1, 0.82, 0.25))
 			pts.append(pts[0])
 			c.draw_polyline(pts, Color(0, 0, 0, 0.8), 1.2)
+	# mitos (jefes de mundo): círculo morado con corona
+	for rv in main.combate.rivales:
+		if not is_instance_valid(rv) or rv.mito.is_empty() or rv.estado == "down":
+			continue
+		var p := _a_pantalla(rv.global_position.x, rv.global_position.z, r, o, metros)
+		if r.has_point(p):
+			var s := 6.0 * esc
+			c.draw_circle(p, s + 1.5, Color(0, 0, 0, 0.8))
+			c.draw_circle(p, s, Color(0.6, 0.45, 1.0))
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-s * 0.7, s * 0.3), p + Vector2(-s * 0.7, -s * 0.4), p + Vector2(-s * 0.35, 0), p + Vector2(0, -s * 0.6), p + Vector2(s * 0.35, 0), p + Vector2(s * 0.7, -s * 0.4), p + Vector2(s * 0.7, s * 0.3)]), Color(1, 0.85, 0.3))
 	# faroles
 	_faroles_pantalla.clear()
 	for fa in main.FAROLES:
@@ -240,7 +250,7 @@ func _dibujar_grande() -> void:
 	grande.draw_rect(r, Color(0.85, 0.68, 0.3), false, 3.0)
 	var f := ThemeDB.fallback_font
 	grande.draw_string(f, Vector2(0, 36), rg.titulo, HORIZONTAL_ALIGNMENT_CENTER, v.x, 28, Color(1, 0.85, 0.3))
-	var leyenda := "Rombo dorado: tu misión · Estrella: se busca · Celeste: fichas · Cuadrito: cofre · Naranja: faroles (tócalos para viajar) · Toca afuera o M para cerrar"
+	var leyenda := "Rombo dorado: tu misión · Estrella: se busca · Corona: mito · Celeste: fichas · Cuadrito: cofre · Naranja: faroles (tócalos para viajar) · Toca afuera o M para cerrar"
 	grande.draw_string(f, Vector2(8, r.end.y + 24), leyenda, HORIZONTAL_ALIGNMENT_CENTER, v.x - 16, 15, Color(0.9, 0.9, 0.9))
 	for fa in _faroles_pantalla:
 		if fa.encendido:

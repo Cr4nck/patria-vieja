@@ -16,6 +16,8 @@ var inv: Array = []            # armas y armaduras que tiene
 var encargos: Array = []       # encargos «Se busca» cumplidos
 var arbol: Array = []          # habilidades aprendidas del árbol
 var puntos_extra := 0          # puntos de árbol ganados con los mitos
+var mitos: Array = []          # mitos vencidos (sus poderes)
+var ranuras_mito := ["", ""]   # poderes de mito puestos en las casillas Z y X
 var farol_actual := ""         # donde reaparece al continuar
 # historia (mismos campos que S en la web: stage, deliv, fichas, side, sc, reales, party)
 var etapa := 0
@@ -68,7 +70,7 @@ func guardar() -> void:
 		"version": 2, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
 		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
 		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "reales": reales, "equipo": equipo, "niveles": niveles,
-		"cofres": cofres, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra,
+		"cofres": cofres, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
 	}))
 	guardar_ajustes()
 
@@ -133,6 +135,8 @@ func cargar(r := -1) -> bool:
 	encargos = d.get("encargos", [])
 	arbol = d.get("arbol", [])
 	puntos_extra = int(d.get("puntos_extra", 0))
+	mitos = d.get("mitos", [])
+	ranuras_mito = d.get("ranuras_mito", ["", ""])
 	asegurar_equipo()
 	return nombre != "" and Datos.BANDOS.has(bando) and Datos.CLASES.has(clase)
 
@@ -184,6 +188,8 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	encargos = []
 	arbol = []
 	puntos_extra = 0
+	mitos = []
+	ranuras_mito = ["", ""]
 	asegurar_equipo()
 	# la sala se conserva entre partidas
 	guardar()
