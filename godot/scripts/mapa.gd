@@ -154,6 +154,27 @@ func _marcas(c: Control, r: Rect2, o: Vector2, metros: float, grande_: bool) -> 
 		var p := _a_pantalla(it.x, it.z, r, o, metros)
 		if r.has_point(p):
 			c.draw_circle(p, 3.0 * esc, Color(0.35, 0.7, 1.0))
+	# cofres sin abrir
+	for cf in main.extras.cofres:
+		if cf.abierto:
+			continue
+		var p := _a_pantalla(cf.x, cf.z, r, o, metros)
+		if r.has_point(p):
+			c.draw_rect(Rect2(p - Vector2(3, 3) * esc, Vector2(6, 6) * esc), Color(0.95, 0.72, 0.3))
+	# encargos «Se busca» pendientes: estrella dorada
+	for b in Datos.ENCARGOS:
+		if Partida.encargos.has(b.id):
+			continue
+		var p := _a_pantalla(float(b.pos[0]), float(b.pos[1]), r, o, metros)
+		if r.has_point(p):
+			var pts := PackedVector2Array()
+			for k in 10:
+				var rr := (7.0 if k % 2 == 0 else 3.0) * esc
+				var a := -PI / 2 + k * PI / 5
+				pts.append(p + Vector2(cos(a), sin(a)) * rr)
+			c.draw_colored_polygon(pts, Color(1, 0.82, 0.25))
+			pts.append(pts[0])
+			c.draw_polyline(pts, Color(0, 0, 0, 0.8), 1.2)
 	# faroles
 	_faroles_pantalla.clear()
 	for fa in main.FAROLES:
@@ -219,7 +240,7 @@ func _dibujar_grande() -> void:
 	grande.draw_rect(r, Color(0.85, 0.68, 0.3), false, 3.0)
 	var f := ThemeDB.fallback_font
 	grande.draw_string(f, Vector2(0, 36), rg.titulo, HORIZONTAL_ALIGNMENT_CENTER, v.x, 28, Color(1, 0.85, 0.3))
-	var leyenda := "Rombo dorado: tu misión · Celeste: fichas · Naranja: faroles (tócalos para viajar) · Toca afuera o M para cerrar"
+	var leyenda := "Rombo dorado: tu misión · Estrella: se busca · Celeste: fichas · Cuadrito: cofre · Naranja: faroles (tócalos para viajar) · Toca afuera o M para cerrar"
 	grande.draw_string(f, Vector2(8, r.end.y + 24), leyenda, HORIZONTAL_ALIGNMENT_CENTER, v.x - 16, 15, Color(0.9, 0.9, 0.9))
 	for fa in _faroles_pantalla:
 		if fa.encendido:

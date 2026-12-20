@@ -44,6 +44,32 @@ func iniciar(m) -> void:
 	for c in Datos.web().CAMPS:
 		campamentos.append({"pos": Vector3(c.x, 0, c.z), "rivales": [], "espera": 0.0, "nivel": int(c.lvl), "n": int(c.n), "tipo": c.get("kind", foe)})
 		_poblar(campamentos[-1])
+	aparecer_encargos()
+
+
+## Bandidos de los encargos «Se busca» que faltan (spawnBounties en la web).
+func aparecer_encargos() -> void:
+	for b in Datos.ENCARGOS:
+		if Partida.encargos.has(b.id) or rivales.any(func(r): return is_instance_valid(r) and r.encargo == b.id):
+			continue
+		aparecer(float(b.pos[0]), float(b.pos[1]), int(b.nivel), b.tipo, {"encargo": b})
+
+
+func encargo_d(id: String) -> Dictionary:
+	for b in Datos.ENCARGOS:
+		if b.id == id:
+			return b
+	return {}
+
+
+## Vuelve a armar al héroe con el arma y la armadura nuevas.
+func refrescar_heroe() -> void:
+	for i in miembros.size():
+		if miembros[i].id == "yo":
+			var kit: Dictionary = Datos.kit("yo", Partida.bando, Partida.clase, Partida.genero)
+			miembros[i].kit.look = kit.look
+			if i == activo:
+				cambiar(i, true)
 
 
 func _nuevo_miembro(id: String) -> void:
@@ -137,6 +163,15 @@ func aparecer(x: float, z: float, nivel: int, tipo: String, opciones := {}):
 		r.vida_max = roundf(r.vida_max * 1.6)
 		r.vida = r.vida_max
 	r.mision = opciones.get("mision", false)
+	if opciones.has("encargo"):
+		# bandido de un encargo «Se busca»: más grande, con mucha más vida (elite en la web)
+		var b: Dictionary = opciones.encargo
+		r.encargo = b.id
+		r.nombre = "Se busca: " + b.n
+		r.vida_max = roundf(r.vida_max * 3.4)
+		r.vida = r.vida_max
+		r.mult_dano = 1.25
+		r.cuerpo.scale *= 1.3
 	r.jefe = opciones.get("jefe", false)
 	if r.jefe:
 		# el jefe sube con el equipo (bossScale en la web)
@@ -222,7 +257,13 @@ func _encarar(radio: float):
 
 
 func _ataque_de(m: Dictionary) -> float:
-	return (m.kit.ataque + m.lvl * 3) * (1.25 if animo > 0 else 1.0)
+	var base: float = m.kit.ataque + m.lvl * 3 + (Datos.arma().atk if m.id == "yo" else 0)
+	return base * (1.25 if animo > 0 else 1.0)
+
+
+## Probabilidad de aturdir del arma (solo el héroe la usa).
+func _aturde_arma(m: Dictionary) -> float:
+	return 1.2 if m.id == "yo" and randf() < float(Datos.arma().get("aturde", 0.0)) else 0.0
 
 
 func atacar() -> void:
@@ -236,21 +277,26 @@ func atacar() -> void:
 	combo += 1
 	combo_t = 1.1
 	var alcance: String = m.kit.alcance
+	# el arma cambia la velocidad, el alcance y si aturde (WEAPONS en la web)
+	var w := Datos.arma() if m.id == "yo" else {}
+	var vel: float = w.get("vel", 1.0)
+	var aturde := _aturde_arma(m)
 	if alcance == "ranged":
 		var r = _encarar(18.0)
-		j.tocar_una_vez("Spellcast_Shoot", 1.6, 0.35)
-		await get_tree().create_timer(0.2).timeout
-		_disparar(r, false, [0.9, 1.0, 1.3][ci])
+		j.tocar_una_vez("Spellcast_Shoot", 1.6 * vel, 0.35 / vel)
+		await get_tree().create_timer(0.2 / vel).timeout
+		_disparar(r, false, [0.9, 1.0, 1.3][ci], aturde)
 	elif alcance == "bolt":
 		var r = _encarar(22.0)
-		j.tocar_una_vez("1H_Melee_Attack_Stab", 2.0, 0.3)
-		await get_tree().create_timer(0.13).timeout
-		_disparar(r, true, [1.0, 1.1, 1.4][ci])
+		j.tocar_una_vez("Throw" if m.id == "yo" and w.vis == "" else "1H_Melee_Attack_Stab", 2.0 * vel, 0.3 / vel)
+		await get_tree().create_timer(0.13 / vel).timeout
+		_disparar(r, true, [1.0, 1.1, 1.4][ci], aturde)
 	else:
-		_encarar(5.7)
-		j.tocar_una_vez(["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Horizontal"][ci], 1.5, 0.42)
-		await get_tree().create_timer(0.2).timeout
-		_golpe_cono(2.7, 1.15, [1.0, 1.15, 1.5][ci])
+		var radio: float = w.get("alcance", 2.7)
+		_encarar(radio + 3.0)
+		j.tocar_una_vez(["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Horizontal"][ci], 1.5 * vel, 0.42 / vel)
+		await get_tree().create_timer(0.2 / vel).timeout
+		_golpe_cono(radio, 1.15, [1.0, 1.15, 1.5][ci], aturde)
 
 
 func _golpe_cono(radio: float, cono: float, mult: float, aturde := 0.0) -> void:
@@ -295,10 +341,17 @@ func _rendido(r) -> void:
 	ganar_xp(r.nivel * 16)
 	Partida.reales += 3 + r.nivel * 2
 	rival_rendido.emit(r)
+	if r.encargo != "" and not Partida.encargos.has(r.encargo):
+		var b := encargo_d(r.encargo)
+		Partida.encargos.append(b.id)
+		Partida.reales += int(b.r)
+		ganar_xp(int(b.nivel) * 40)
+		main.ui.aviso("¡Encargo cumplido!", "%s se rindió · +%d reales" % [b.n, b.r])
+		Partida.guardar()
 	numero(r.global_position + Vector3(0, 2.6, 0), Datos.FRASES_RENDICION[randi() % Datos.FRASES_RENDICION.size()], Color(0.9, 0.95, 1.0), 2.4)
 
 
-func _disparar(objetivo, rapido: bool, mult: float) -> void:
+func _disparar(objetivo, rapido: bool, mult: float, aturde := 0.0) -> void:
 	var j = main.jugador
 	var mi := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
@@ -320,7 +373,7 @@ func _disparar(objetivo, rapido: bool, mult: float) -> void:
 	main.add_child(mi)
 	var cara: float = j.mirada()
 	mi.global_position = j.global_position + Vector3(sin(cara) * 0.6, 1.3, cos(cara) * 0.6)
-	proyectiles.append({"nodo": mi, "dir": Vector3(sin(cara), 0, cos(cara)), "objetivo": objetivo, "t": 0.0, "mult": mult, "rapido": rapido})
+	proyectiles.append({"nodo": mi, "dir": Vector3(sin(cara), 0, cos(cara)), "objetivo": objetivo, "t": 0.0, "mult": mult, "rapido": rapido, "aturde": aturde})
 
 
 func habilidad() -> void:
@@ -376,10 +429,11 @@ func habilidad() -> void:
 				golpe_area(objetivo, 4.0, 1.1)
 		"curar":
 			j.tocar_una_vez("Spellcast_Raise", 1.0, 0.6)
+			var hm: float = Datos.arma().get("cura", 1.0) if m.id == "yo" else 1.0
 			for x in miembros:
 				if x.vida > 0:
-					x.vida = minf(x.max, x.vida + x.max * 0.3)
-			numero(p + Vector3(0, 2.2, 0), "+30%", Color(0.55, 0.95, 0.55))
+					x.vida = minf(x.max, x.vida + x.max * 0.3 * hm)
+			numero(p + Vector3(0, 2.2, 0), "+%d%%" % roundi(30 * hm), Color(0.55, 0.95, 0.55))
 			anillo(p, Color(0.55, 0.95, 0.55), 5.0, 0.7)
 	_refrescar_hud()
 
@@ -461,6 +515,8 @@ func herir_jugador(dano: float, desde: Vector3) -> void:
 		return
 	if escudo > 0:
 		dano = roundf(dano * 0.5)
+	if m.id == "yo":
+		dano = maxf(1.0, roundf(dano * (1.0 - minf(0.7, Datos.armadura().def))))
 	m.vida = maxf(0.0, m.vida - dano)
 	numero(j.global_position + Vector3(0, 2.0, 0), str(int(dano)), Color(1, 0.4, 0.35))
 	if j.bloqueo <= 0.2:
@@ -578,7 +634,7 @@ func _process(dt: float) -> void:
 				golpeado = r
 				break
 		if golpeado:
-			danar(golpeado, p.mult)
+			danar(golpeado, p.mult, p.get("aturde", 0.0))
 		if golpeado or p.t > 1.2:
 			n.queue_free()
 			proyectiles.erase(p)
@@ -750,8 +806,9 @@ func _dibujar() -> void:
 		dibujo.draw_rect(Rect2(s.x - ancho / 2 - 1, s.y - 1, ancho + 2, 9), Color(0, 0, 0, 0.7))
 		dibujo.draw_rect(Rect2(s.x - ancho / 2, s.y, ancho * x.vida / x.vida_max, 7), Color(0.9, 0.25, 0.2))
 		var txt := "%s · Nv %d" % [x.nombre, x.nivel]
+		var col_txt := Color(1, 0.85, 0.35) if x.encargo != "" else Color.WHITE
 		dibujo.draw_string_outline(fuente, Vector2(s.x - ancho / 2, s.y - 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
-		dibujo.draw_string(fuente, Vector2(s.x - ancho / 2, s.y - 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+		dibujo.draw_string(fuente, Vector2(s.x - ancho / 2, s.y - 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col_txt)
 		if x.aturdido > 0:
 			dibujo.draw_string(fuente, Vector2(s.x + ancho / 2 + 4, s.y + 8), "aturdido", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 0.8, 1))
 	# números flotantes

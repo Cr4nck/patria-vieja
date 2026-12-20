@@ -192,7 +192,11 @@ func hablar(id: String):
 			return _dialogo(d, [sd.wait + " (%d/5)" % Partida.recogidos.size()])
 	if d.has("travel"):
 		return _dialogo(d, [d.say], func(): main.viajar(d.travel))
-	if d.get("shop", 0) or d.get("train", 0) or d.get("board", 0):
+	if d.get("shop", 0):
+		return _dialogo(d, [d.say], func(): main.extras.abrir_tienda(d))
+	if d.get("board", 0):
+		return _dialogo(d, [d.say], func(): main.extras.abrir_encargos())
+	if d.get("train", 0):
 		return _dialogo(d, [d.say], func(): main.ui.aviso("Próximamente", "Esta parte todavía se está construyendo en esta versión."))
 	if d.get("heal", 0):
 		return _dialogo(d, [d.say], func(): main.combate.curar_equipo())

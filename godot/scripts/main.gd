@@ -40,6 +40,7 @@ var combate
 var historia
 var mapa
 var menu
+var extras
 var huellas: Array = []         # planta de los edificios, para dibujar el mapa
 var sol: DirectionalLight3D
 var sur: Sur
@@ -105,6 +106,9 @@ func _comenzar(continuar: bool) -> void:
 	combate = preload("res://scripts/combate.gd").new()
 	add_child(combate)
 	combate.iniciar(self)
+	extras = preload("res://scripts/extras.gd").new()
+	add_child(extras)
+	extras.iniciar(self)
 	historia = preload("res://scripts/historia.gd").new()
 	add_child(historia)
 	historia.iniciar(self, not continuar)
@@ -140,7 +144,7 @@ func _process(_dt: float) -> void:
 	jugador.npc_cerca = cerca
 	var texto := ""
 	if cerca != null:
-		texto = "Encender farol" if cerca.has_meta("farol") else "Hablar"
+		texto = "Encender farol" if cerca.has_meta("farol") else ("Abrir cofre" if cerca.has_meta("cofre") else "Hablar")
 		if cerca.has_meta("farol") and Partida.faroles.has(cerca.get_meta("farol")):
 			texto = "Guardar"
 	ui.mostrar_boton_hablar(cerca != null, texto)
@@ -155,6 +159,8 @@ func interactuar(n: Node3D) -> void:
 		Partida.farol_actual = id
 		Partida.guardar()
 		ui.aviso(("¡Farol encendido!" if nuevo else "Partida guardada"), "%s. Si sales del juego, con Continuar vuelves aquí." % n.get_meta("nombre"))
+	elif n.has_meta("cofre"):
+		extras.abrir_cofre(n)
 	elif n.has_meta("npc"):
 		historia.hablar(n.get_meta("npc"))
 

@@ -21,6 +21,7 @@ var _bloqueo := 0.0
 var mision := false          # rival de la misión principal
 var jefe := false            # jefe de la misión (más grande y fuerte)
 var mult_dano := 1.0
+var encargo := ""          # id del encargo «Se busca», si es uno de esos bandidos
 
 
 func preparar(c, n: String, lv: int, look: Dictionary, lib: AnimationLibrary) -> void:

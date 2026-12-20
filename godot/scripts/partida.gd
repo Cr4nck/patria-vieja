@@ -10,6 +10,10 @@ var clase := "guerrero"
 var bando := "patriotas"
 var descubiertos: Array = []
 var faroles: Array = []        # faroles encendidos
+var cofres: Array = []         # cofres abiertos (índices de CHESTS)
+var eq := {}                   # arma (w) y armadura (a) puestas
+var inv: Array = []            # armas y armaduras que tiene
+var encargos: Array = []       # encargos «Se busca» cumplidos
 var farol_actual := ""         # donde reaparece al continuar
 # historia (mismos campos que S en la web: stage, deliv, fichas, side, sc, reales, party)
 var etapa := 0
@@ -62,6 +66,7 @@ func guardar() -> void:
 		"version": 2, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
 		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
 		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "reales": reales, "equipo": equipo, "niveles": niveles,
+		"cofres": cofres, "eq": eq, "inv": inv, "encargos": encargos,
 	}))
 	guardar_ajustes()
 
@@ -120,7 +125,25 @@ func cargar(r := -1) -> bool:
 	reales = int(d.get("reales", 0))
 	equipo = d.get("equipo", [])
 	niveles = d.get("niveles", {})
+	cofres = d.get("cofres", []).map(func(x): return int(x))
+	eq = d.get("eq", {})
+	inv = d.get("inv", [])
+	encargos = d.get("encargos", [])
+	asegurar_equipo()
 	return nombre != "" and Datos.BANDOS.has(bando) and Datos.CLASES.has(clase)
+
+
+## Arma y armadura válidas para la clase (ensureGear en la web).
+func asegurar_equipo() -> void:
+	if not Datos.CLASES.has(clase):
+		return
+	if not Datos.ARMAS.has(eq.get("w", "")) or Datos.ARMAS[eq.w].clase != clase:
+		eq.w = Datos.armas_inicio(clase, bando)[0]
+	if not Datos.ARMADURAS.has(eq.get("a", "")):
+		eq.a = "ropa"
+	for k in [eq.w, eq.a, "ropa"]:
+		if not inv.has(k):
+			inv.append(k)
 
 
 ## Deja el código de sala en minúsculas, sin espacios ni tildes (a-z, 0-9 y guion).
@@ -151,5 +174,10 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	reales = 0
 	equipo = []
 	niveles = {}
+	cofres = []
+	eq = {}
+	inv = []
+	encargos = []
+	asegurar_equipo()
 	# la sala se conserva entre partidas
 	guardar()

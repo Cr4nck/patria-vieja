@@ -60,6 +60,12 @@ func iniciar(m) -> void:
 	_boton("Mapa", func():
 		mostrar(false)
 		main.mapa.abrir(true))
+	_boton("Tu equipo (armas y armaduras)", func():
+		mostrar(false)
+		main.extras.abrir_tienda(null))
+	_boton("Encargos «Se busca»", func():
+		mostrar(false)
+		main.extras.abrir_encargos())
 	_boton("Álbum de historia", func(): _mostrar_album())
 	_boton("Cómo se juega", func():
 		mostrar(false)
@@ -143,7 +149,7 @@ func _boton(t: String, f: Callable, principal := false) -> Button:
 
 
 func mostrar(si: bool) -> void:
-	if si and (main.mapa.grande.visible or main.ui.dialogo_abierto()):
+	if si and (main.mapa.grande.visible or main.ui.dialogo_abierto() or main.extras.abierta()):
 		return
 	_refrescar()
 	_panel.visible = si

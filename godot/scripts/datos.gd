@@ -178,6 +178,94 @@ static func xp_nivel(l: int) -> int:
 const FRASES_RENDICION := ["¡Me rindo, me rindo!", "¡Está bien, ya nos vamos!", "¡Basta! ¡Me rindo!", "¡Uf! Tú ganas."]
 
 
+# ---------------------------------------------------------------- armas, armaduras y encargos (d2_gear.js en la web)
+
+const ARMAS := {
+	# guerrero
+	"sable": {"n": "Sable", "clase": "guerrero", "vis": "sword", "atk": 0, "vel": 1.0, "alcance": 2.7, "precio": 40, "d": "Equilibrado y rápido."},
+	"lanza": {"n": "Lanza", "clase": "guerrero", "vis": "lance", "atk": 2, "vel": 0.85, "alcance": 3.7, "precio": 40, "d": "Golpea desde más lejos, pero más lento."},
+	"macana": {"n": "Macana", "clase": "guerrero", "vis": "stick", "atk": 1, "vel": 0.95, "alcance": 2.6, "aturde": 0.35, "precio": 40, "d": "A veces deja mareado al rival."},
+	"hacha": {"n": "Hacha de leñador", "clase": "guerrero", "vis": "axe", "atk": 7, "vel": 0.72, "alcance": 2.9, "precio": 180, "nivel": 3, "d": "Golpe fortísimo, pero lento."},
+	"sable2": {"n": "Sable de húsar", "clase": "guerrero", "vis": "sword", "atk": 9, "vel": 1.12, "alcance": 2.8, "precio": 320, "nivel": 5, "d": "El sable de los mejores jinetes."},
+	"lanza2": {"n": "Lanza del toki", "clase": "guerrero", "vis": "lance", "atk": 13, "vel": 0.9, "alcance": 3.9, "aturde": 0.15, "precio": 480, "nivel": 7, "d": "Larga, firme y certera."},
+	# cazador
+	"ballesta": {"n": "Ballesta de caza", "clase": "cazador", "vis": "crossbow", "atk": 0, "vel": 1.0, "precio": 40, "d": "Virotes rápidos y certeros."},
+	"boleadoras": {"n": "Boleadoras", "clase": "cazador", "vis": "", "atk": 1, "vel": 0.9, "aturde": 0.3, "precio": 40, "d": "Enredan las piernas: a veces el rival queda quieto."},
+	"honda": {"n": "Honda", "clase": "cazador", "vis": "", "atk": -2, "vel": 1.35, "precio": 40, "d": "Dispara muy rápido, pero cada piedra pega menos."},
+	"ballesta2": {"n": "Ballesta pesada", "clase": "cazador", "vis": "crossbow", "atk": 9, "vel": 0.88, "precio": 300, "nivel": 4, "d": "Más lenta, pero cada virote pega fuerte."},
+	"boleadoras2": {"n": "Boleadoras de piedra", "clase": "cazador", "vis": "", "atk": 11, "vel": 0.95, "aturde": 0.4, "precio": 460, "nivel": 7, "d": "Las de los mejores cazadores."},
+	# hierbatero
+	"baston": {"n": "Bastón de hierbas", "clase": "hierbatero", "vis": "staff", "atk": 0, "vel": 1.0, "cura": 1.0, "precio": 40, "d": "Equilibrado."},
+	"canelo": {"n": "Rama de canelo", "clase": "hierbatero", "vis": "stick", "atk": -2, "vel": 1.0, "cura": 1.5, "precio": 40, "d": "Cura mucho más, pero pega menos."},
+	"varilla": {"n": "Varilla de maqui", "clase": "hierbatero", "vis": "stick", "atk": -1, "vel": 1.3, "cura": 0.9, "precio": 40, "d": "Lanza chispas más seguido."},
+	"baston2": {"n": "Bastón de boldo", "clase": "hierbatero", "vis": "staff", "atk": 8, "vel": 1.05, "cura": 1.25, "precio": 280, "nivel": 4, "d": "Más fuerte y cura mejor."},
+	"canelo2": {"n": "Rama de foye sagrado", "clase": "hierbatero", "vis": "stick", "atk": 10, "vel": 1.1, "cura": 1.8, "precio": 440, "nivel": 7, "d": "La mejor rama para curar."},
+}
+const ARMAS_INICIO := {"guerrero": ["sable", "lanza", "macana"], "cazador": ["ballesta", "boleadoras", "honda"], "hierbatero": ["baston", "canelo", "varilla"]}
+const ARMAS_INICIO_MAPUCHE := {"guerrero": ["lanza", "macana", "sable"], "cazador": ["boleadoras", "honda", "ballesta"], "hierbatero": ["canelo", "baston", "varilla"]}
+
+const ARMADURAS := {
+	"ropa": {"n": "Ropa de diario", "def": 0.0, "precio": 0, "d": "Sin protección."},
+	"poncho": {"n": "Poncho grueso de lana", "nm": "Makuñ grueso de lana", "def": 0.1, "precio": 80, "nivel": 1, "tinte": "#8a3a2a", "d": "Abriga y protege un poco."},
+	"cuero": {"n": "Coleto de cuero", "def": 0.18, "precio": 170, "nivel": 3, "tinte": "#6a4428", "d": "Chaqueta gruesa de cuero."},
+	"casaca": {"n": "Casaca reforzada y rodela", "nm": "Coraza de cuero de lobo marino y rodela", "def": 0.27, "precio": 320, "nivel": 5, "tinte": "bando", "escudo": "Round_Shield", "d": "Con escudo redondo si eres guerrero."},
+	"coraza": {"n": "Coraza de acero y casco", "nm": "Coraza doble de cuero y escudo", "def": 0.36, "precio": 540, "nivel": 7, "tinte": "#8a9098", "tinte_m": "#4a3222", "escudo": "Badge_Shield", "casco": true, "d": "La mejor protección del juego."},
+}
+
+const ENCARGOS := [
+	{"id": "b1", "n": "El Cuervo del Mapocho", "nivel": 4, "pos": [-250, -305], "tipo": "Salteador", "d": "Asalta a los arrieros que llegan por La Chimba.", "r": 120},
+	{"id": "b2", "n": "Doña Ventarrón", "nivel": 5, "pos": [300, 270], "tipo": "Salteador", "d": "Roba gallinas y sacos de trigo en las chacras del sur de la ciudad.", "r": 160},
+	{"id": "b3", "n": "El Tuerto Matías", "nivel": 7, "pos": [-310, 160], "tipo": "Alborotador", "d": "Se esconde en las chacras del poniente y no le teme a nadie.", "r": 240},
+	{"id": "b4", "n": "El Gigante de Huelén", "nivel": 9, "pos": [300, 20], "tipo": "Alborotador", "d": "Dicen que mide casi tres metros. Vive al oriente del cerro Santa Lucía.", "r": 340},
+	{"id": "b5", "n": "El Ñato Rojas", "nivel": 6, "pos": [-230, 2620], "tipo": "Cuatrero", "d": "Jefe de cuatreros escondido en el bosque del suroeste.", "r": 200},
+	{"id": "b6", "n": "La Sombra del Biobío", "nivel": 8, "pos": [230, 2080], "tipo": "Cuatrero", "d": "Cruza el río de noche para robar caballos. Ronda la orilla norte.", "r": 300},
+	{"id": "b7", "n": "El Capitán Sinmapa", "nivel": 10, "pos": [-200, 2095], "tipo": "Dragón", "d": "Un oficial perdido en la orilla norte que no acepta rendirse… todavía.", "r": 450},
+]
+
+
+static func armas_inicio(clase: String, bando: String) -> Array:
+	return (ARMAS_INICIO_MAPUCHE if bando == "mapuche" else ARMAS_INICIO)[clase]
+
+
+static func nombre_arma(k: String, bando: String) -> String:
+	return "Lanza de colihue" if k == "lanza" and bando == "mapuche" else ARMAS[k].n
+
+
+static func nombre_armadura(k: String, bando: String) -> String:
+	return ARMADURAS[k].get("nm", ARMADURAS[k].n) if bando == "mapuche" else ARMADURAS[k].n
+
+
+static func arma() -> Dictionary:
+	return ARMAS.get(Partida.eq.get("w", ""), ARMAS.sable)
+
+
+static func armadura() -> Dictionary:
+	return ARMADURAS.get(Partida.eq.get("a", ""), ARMADURAS.ropa)
+
+
+## Aspecto del héroe con el arma y la armadura que lleva puestas (gearLook en la web).
+static func aspecto_equipado(bando: String, clase: String, genero: String) -> Dictionary:
+	var L := aspecto(bando, clase, genero).duplicate(true)
+	var w := arma()
+	var a := armadura()
+	L.weapon = w.vis if w.vis != "" else null
+	if a.has("tinte"):
+		var col: String = a.tinte
+		if col == "bando":
+			col = Color({"patriotas": "#2650b0", "realistas": "#b3262f", "mapuche": "#23233f"}[bando]).darkened(0.3).to_html(false)
+		elif bando == "mapuche" and a.has("tinte_m"):
+			col = a.tinte_m
+		if L.rules.size() > 0:
+			L.rules[0] = {"h": L.rules[0].h, "to": "#" + col.trim_prefix("#")}
+		if bando != "mapuche" and not L.has("band"):
+			L.band = {"patriotas": "#2650b0", "realistas": "#b3262f"}[bando]
+	if a.has("escudo") and clase == "guerrero":
+		L.shield = a.escudo
+	if a.get("casco", false) and L.model == "Knight":
+		L.show = ["Knight_Helmet"]
+	return L
+
+
 ## Kit del héroe del jugador según bando, clase y género (heroKit en la web).
 static func kit_heroe(bando: String, clase: String, genero: String) -> Dictionary:
 	var k := {"nombre": rol(bando, clase, genero)}
@@ -201,7 +289,7 @@ static func kit_heroe(bando: String, clase: String, genero: String) -> Dictionar
 	else:
 		k.merge({"vida": 105, "ataque": 11, "alcance": "ranged",
 			"habilidad": {"n": "Hierbas curativas", "cd": 9.0, "fn": "curar"}, "especial": {"n": "Jardín de ánimo", "fn": "campo"}})
-	k.look = aspecto(bando, clase, genero)
+	k.look = aspecto_equipado(bando, clase, genero)
 	return k
 
 
