@@ -2,6 +2,8 @@
 name = "patria-vieja"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
+# El Account ID no es secreto (no da acceso por sí solo); el token sí va en los secretos de GitHub.
+account_id = "9313fb2bb0b3e543a8e53a63a75e4816"
 
 [[durable_objects.bindings]]
 name = "SALAS"
