@@ -28,6 +28,12 @@ body>canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .card b{font:700 19px Georgia,serif}
 .card .y{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--c);filter:brightness(1.5)}
 .card span{font-size:14px;line-height:1.35;opacity:.9}
+#modo{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px}
+@media (max-aspect-ratio:3/4){#title.choosing .logo{display:none}#title.choosing{justify-content:flex-start}}
+#modo .mb{display:flex;gap:8px}#modo .opt.sel{background:#d9a441;color:#1a1208;border-color:#d9a441;font-weight:600}
+#mCodigo{width:min(300px,80vw);font:16px system-ui;padding:9px 12px;border-radius:10px;border:1px solid #ffffff44;background:#0b1020;color:#fff;text-align:center}
+#mAyuda{font-size:13px;opacity:.8;text-align:center;max-width:340px}
+
 #title .help{margin-top:14px;font-size:13px;opacity:.75;text-align:center;max-width:700px}
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
@@ -222,6 +228,8 @@ body:not(.desk) .ab .kk{display:none}
   <div id="newWrap"><h2 style="text-align:center">Elige dónde empieza tu historia</h2>
   <div id="cards"></div>
   <div id="newNote" class="help hide">Al comenzar una partida nueva se reemplaza la partida guardada.</div><div style="text-align:center"><button class="opt hide" id="newBack">Volver</button></div></div>
+  <div id="modo" class="hide"><div class="mb"><button type="button" class="opt" id="mSolo">Jugar solo</button><button type="button" class="opt" id="mLinea">Jugar en línea</button></div>
+    <div id="mSala" class="hide"><input id="mCodigo" maxlength="24" placeholder="Código de sala (opcional)" autocomplete="off" autocapitalize="off"></div><div id="mAyuda"></div></div>
   <div class="help" id="thelp"></div>
 </div>
 <div id="hud" class="hide">

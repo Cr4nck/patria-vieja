@@ -21,21 +21,32 @@ function mpOther(peer,p){let o=MP.others.get(peer);const key=p.f+p.c+p.g;
 function mpRemove(peer){const o=MP.others.get(peer);if(!o)return;o.c.dispose();o.el.remove();MP.others.delete(peer);}
 function mpBadge(){const n=MP.others.size;$('pOn').textContent=n?`👥 ${n+1} en línea`:'👥 Solo tú';$('pOn').classList.toggle('on',n>0);}
 /* Fuera de Claude (GitHub Pages) se usa el servidor de salas en Cloudflare con la misma forma que "room".
-   La dirección la escribe GitHub Actions al publicar. La sala se elige con ?sala=codigo en el link. */
+   La dirección la escribe GitHub Actions al publicar. La sala se elige en la portada o con ?sala=codigo en el link. */
 const PV_SERVIDOR='__PV_SERVIDOR__';
+/* Modo de juego: solo o en línea (sala pública o con código). Se elige en la portada y se recuerda. */
+const limpiaSala=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9-]/g,'').slice(0,24);
+const PV_MODO=(()=>{const q=new URLSearchParams(location.search).get('sala');let g={};try{g=JSON.parse(localStorage.getItem('pv_modo')||'{}');}catch(e){}
+  if(q!==null)return{enLinea:true,sala:limpiaSala(q)};return{enLinea:!!g.enLinea,sala:limpiaSala(g.sala)};})();
+function modoUI(){const m=$('modo');if(!m)return;if(!/^wss?:\/\//.test(PV_SERVIDOR)){m.remove();return;}m.classList.remove('hide');
+  const pinta=()=>{$('mSolo').classList.toggle('sel',!PV_MODO.enLinea);$('mLinea').classList.toggle('sel',PV_MODO.enLinea);$('mSala').classList.toggle('hide',!PV_MODO.enLinea);
+    $('mAyuda').textContent=!PV_MODO.enLinea?'Juegas tú solo, sin conexión con otros jugadores.':PV_MODO.sala?`Sala privada «${PV_MODO.sala}»: entran solo quienes usen el mismo código.`:'Sala pública: te encuentras con cualquier jugador. Escribe un código para jugar únicamente con tus amigos.';
+    try{localStorage.setItem('pv_modo',JSON.stringify(PV_MODO));}catch(e){}};
+  $('mCodigo').value=PV_MODO.sala;
+  $('mSolo').onclick=()=>{PV_MODO.enLinea=false;pinta();};$('mLinea').onclick=()=>{PV_MODO.enLinea=true;pinta();};
+  $('mCodigo').oninput=()=>{PV_MODO.sala=limpiaSala($('mCodigo').value);pinta();};pinta();}
+modoUI();
 function salaCloudflare(){if(!/^wss?:\/\//.test(PV_SERVIDOR))return null;
-  const sala=(new URLSearchParams(location.search).get('sala')||'santiago').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24)||'santiago';
   const peers=new Map();let cb=null,ws=null,espera=3000,ultimo=null;
   const avisar=left=>{if(cb)cb({peers:[...peers].map(([peer,presence])=>({peer,kind:'viewer',sameTab:false,presence})),left:left.map(peer=>({peer}))});};
-  const conectar=()=>{ws=new WebSocket(PV_SERVIDOR.replace(/\/$/,'')+'/sala/web-'+sala);
+  const conectar=()=>{if(!PV_MODO.enLinea){ws=null;return;}const sala=PV_MODO.sala||'santiago';ws=new WebSocket(PV_SERVIDOR.replace(/\/$/,'')+'/sala/web-'+sala);ws._sala=sala;
     ws.onopen=()=>{espera=3000;if(ultimo)ws.send(ultimo);};
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}
       if(m.t==='bienvenida'){const viejos=[...peers.keys()];peers.clear();for(const o of m.otros||[])peers.set(o.id,o.d);avisar(viejos.filter(k=>!peers.has(k)));}
       else if(m.t==='estado'){peers.set(m.id,m.d);avisar([]);}
       else if(m.t==='chao'){peers.delete(m.id);avisar([m.id]);}};
-    ws.onclose=()=>{const viejos=[...peers.keys()];peers.clear();avisar(viejos);setTimeout(conectar,espera);espera=Math.min(60000,espera*2);};};
+    ws.onclose=()=>{const viejos=[...peers.keys()];peers.clear();avisar(viejos);if(!PV_MODO.enLinea){ws=null;return;}setTimeout(conectar,espera);espera=Math.min(60000,espera*2);};};
   /* se conecta recién al empezar a jugar, cuando los modelos ya están cargados */
-  return{sala,onPeers(f){cb=f;},presence(o){ultimo=JSON.stringify({t:'estado',d:o});if(!ws)conectar();else if(ws.readyState===1)ws.send(ultimo);return Promise.resolve();}};}
+  return{get sala(){return PV_MODO.sala||'santiago';},onPeers(f){cb=f;},presence(o){const on=PV_MODO.enLinea;$('pOn').classList.toggle('hide',!on);$('pSay').classList.toggle('hide',!on);if(!on){if(ws){const w=ws;ws=null;w.close();}return Promise.resolve();}if(ws&&ws._sala!==(PV_MODO.sala||'santiago')){const w=ws;ws=null;w.onclose=null;w.close();const v=[...peers.keys()];peers.clear();avisar(v);}ultimo=JSON.stringify({t:'estado',d:o});if(!ws)conectar();else if(ws.readyState===1)ws.send(ultimo);return Promise.resolve();}};}
 (async()=>{try{let room=null;try{room=await window.claude?.use?.('room');}catch(e){}room=room||salaCloudflare();if(!room)return;MP.room=room;$('pOn').classList.remove('hide');$('pSay').classList.remove('hide');mpBadge();
   room.onPeers(ch=>{for(const p of ch.left)mpRemove(p.peer);
     for(const p of ch.peers){if(p.sameTab||p.kind!=='viewer')continue;const v=validP(p.presence&&p.presence.p);if(v)mpOther(p.peer,v);else mpRemove(p.peer);}
