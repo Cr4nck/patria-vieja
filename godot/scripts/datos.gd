@@ -28,9 +28,9 @@ const BANDOS := {
 		"nombre": "Pueblo mapuche", "lugar": "Lof al sur del Biobío", "color": Color("#8a5ad8"),
 		"titulo": "Wallmapu, primavera de 1810",
 		"resumen": "Vives en un lof del Wallmapu. Llegan noticias de Santiago y tu comunidad debe decidir qué hacer.",
-		"historia": "",
-		"inicio": Vector3.ZERO, "mira": 0.0,
-		"disponible": false,   # llega cuando pasemos el Wallmapu a Godot
+		"historia": "Al norte del río Biobío manda el rey de España; al sur, los lonkos. Un werken trae noticias de Santiago y tu lof debe decidir, entre todos, qué hacer.",
+		"inicio": Vector3(16, 0, 2444), "mira": -PI / 2,
+		"disponible": true,
 	},
 }
 
@@ -136,6 +136,12 @@ const KITS := {
 		"habilidad": {"n": "Ánimo", "cd": 10.0, "fn": "curar"}, "especial": {"n": "Bandera", "fn": "campo"}},
 	"ruiz": {"nombre": "Sargento Ruiz", "vida": 150, "ataque": 12, "alcance": "melee",
 		"habilidad": {"n": "Molinete", "cd": 8.0, "fn": "molinete"}, "especial": {"n": "Carga de dragones", "fn": "giro"}},
+	"weychafe": {"nombre": "El weychafe", "vida": 150, "ataque": 13, "alcance": "melee",
+		"habilidad": {"n": "Molinete de lanza", "cd": 8.0, "fn": "molinete"}, "especial": {"n": "Malón", "fn": "giro"}},
+	"lawentuchefe": {"nombre": "La lawentuchefe", "vida": 95, "ataque": 10, "alcance": "ranged",
+		"habilidad": {"n": "Lawen", "cd": 10.0, "fn": "curar"}, "especial": {"n": "Ramas de canelo", "fn": "campo"}},
+	"toki": {"nombre": "El toki", "vida": 170, "ataque": 16, "alcance": "melee",
+		"habilidad": {"n": "Carga de lanza", "cd": 6.0, "fn": "carga"}, "especial": {"n": "Fuerza del butalmapu", "fn": "onda"}},
 	"josefa": {"nombre": "Doña Josefa", "vida": 95, "ataque": 10, "alcance": "ranged",
 		"habilidad": {"n": "Remedio", "cd": 10.0, "fn": "curar"}, "especial": {"n": "Cuidados", "fn": "campo"}},
 	"carrera": {"nombre": "José Miguel Carrera", "vida": 150, "ataque": 16, "alcance": "melee",
@@ -175,7 +181,17 @@ const FRASES_RENDICION := ["¡Me rindo, me rindo!", "¡Está bien, ya nos vamos!
 ## Kit del héroe del jugador según bando, clase y género (heroKit en la web).
 static func kit_heroe(bando: String, clase: String, genero: String) -> Dictionary:
 	var k := {"nombre": rol(bando, clase, genero)}
-	if clase == "guerrero":
+	if bando == "mapuche":
+		if clase == "guerrero":
+			k.merge({"vida": 140, "ataque": 14, "alcance": "melee",
+				"habilidad": {"n": "Carga de lanza", "cd": 7.0, "fn": "carga"}, "especial": {"n": "Fuerza del lof", "fn": "onda"}})
+		elif clase == "cazador":
+			k.merge({"vida": 110, "ataque": 13, "alcance": "bolt",
+				"habilidad": {"n": "Lluvia de boleadoras", "cd": 8.0, "fn": "lluvia"}, "especial": {"n": "Tiro certero", "fn": "certero"}})
+		else:
+			k.merge({"vida": 105, "ataque": 11, "alcance": "ranged",
+				"habilidad": {"n": "Lawen", "cd": 9.0, "fn": "curar"}, "especial": {"n": "Ramas de canelo", "fn": "campo"}})
+	elif clase == "guerrero":
 		k.merge({"vida": 135, "ataque": 14, "alcance": "melee",
 			"habilidad": {"n": "Carga", "cd": 7.0, "fn": "carga"} if bando != "realistas" else {"n": "Escudo", "cd": 8.0, "fn": "escudo"},
 			"especial": {"n": "¡Viva la Junta!" if bando == "patriotas" else "¡Por el Rey!", "fn": "onda"}})

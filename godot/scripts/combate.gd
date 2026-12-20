@@ -39,11 +39,9 @@ func iniciar(m) -> void:
 		_nuevo_miembro(id)
 	_crear_hud()
 	cambiar(0, true)
-	# campamentos de rivales en las afueras (CAMPS en la web); el sur todavía no está en Godot
+	# campamentos de rivales en las afueras de Santiago y en el Wallmapu (CAMPS en la web)
 	var foe: String = Datos.web().FAC[Partida.bando].foe
 	for c in Datos.web().CAMPS:
-		if float(c.z) > 1200.0:
-			continue
 		campamentos.append({"pos": Vector3(c.x, 0, c.z), "rivales": [], "espera": 0.0, "nivel": int(c.lvl), "n": int(c.n), "tipo": c.get("kind", foe)})
 		_poblar(campamentos[-1])
 

@@ -19,9 +19,9 @@ Cada cambio que se sube a `main` se publica solo (ver *Acciones* en GitHub).
 
 ## Versión Godot: qué tiene hoy
 
-- Santiago 1810 con el mismo trazado de la versión web.
-- Portada con **Continuar** y **Nueva partida**; eliges dónde partir (Plaza de Armas = patriotas, Real Audiencia = realistas; el lof mapuche llega con el Wallmapu), nombre, hombre o mujer y clase de época.
-- **La historia completa de patriotas y realistas**, con los mismos textos de la web: introducción, misión principal en 8 etapas (entregas, defensa del Consulado o de La Cañada, el campeón Carrera o Figueroa, el jefe de la Plaza), personajes que se unen al equipo, misión secundaria, 13 fichas de historia y las pantallas de «Lo que pasó de verdad». Marcas «!» y rayo de luz dorada hacia la misión.
+- Santiago 1810 y el **Wallmapu** al sur del Biobío, con el mismo trazado de la versión web (lof con rukas, rewe, witral, cancha de palín, corral, laguna, cerro mirador, vado y fuerte de la frontera). Se viaja entre ambos en carreta.
+- Portada con **Continuar** y **Nueva partida**; eliges dónde partir (Plaza de Armas = patriotas, Real Audiencia = realistas, lof del sur = pueblo mapuche), nombre, hombre o mujer y clase de época.
+- **La historia completa de los tres bandos**, con los mismos textos de la web: introducción, misión principal en 8 etapas (entregas, defensa del Consulado o de La Cañada, el campeón Carrera, Figueroa o el toki, el jefe de la Plaza o el capitán de la frontera en el vado), personajes que se unen al equipo, misión secundaria, fichas de historia y las pantallas de «Lo que pasó de verdad». Marcas «!» y rayo de luz dorada hacia la misión.
 - Personajes armados como en la web: cada uno con su arma (sable, ballesta, bastón, palo, alabarda), escudo, cintillo y sin los accesorios sobrantes del modelo.
 - **Combate sin sangre**: rivales en los campamentos de las afueras que se rinden; habilidad, especial y equipo de hasta 4 (teclas 1-4 o retratos).
 - **Menú de pausa** (botón Menú o Esc): guardar, mapa, álbum de historia, cómo se juega, dificultad (Fácil, Normal, Difícil) y calidad de imagen. **3 ranuras de guardado** en la portada.
@@ -36,6 +36,6 @@ Los textos y datos vienen de la web: `node herramientas/exportar_datos.js` vuelv
 
 1. ~~Personajes, bandos, combate e historia de Santiago~~ (listo).
 2. ~~Menú, 3 ranuras, minimapa y mapa, niveles y dificultad~~ (listo).
-3. Wallmapu y bando mapuche, cofres, armas y armaduras, encargos «Se busca», árbol de habilidades, mitos y música.
+3. ~~Wallmapu y bando mapuche~~ (listo). Faltan cofres, armas y armaduras, encargos «Se busca», árbol de habilidades, mitos y música.
 
 Personajes 3D: [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (CC0).

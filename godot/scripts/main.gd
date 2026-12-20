@@ -28,12 +28,8 @@ const LUGARES := [
 		"dato": "Los mapuche lo llamaban Huelén. Pedro de Valdivia fundó Santiago a sus pies."},
 ]
 
-const FAROLES := [
-	{"id": "plaza", "nombre": "Plaza de Armas", "x": 16.0, "z": -10.0},
-	{"id": "puente", "nombre": "Puente de Cal y Canto", "x": -40.0, "z": -212.0},
-	{"id": "lucia", "nombre": "Cumbre del Santa Lucía", "x": 233.0, "z": 97.0},
-	{"id": "moneda", "nombre": "Casa de Moneda", "x": -150.0, "z": 175.0},
-]
+## Faroles para guardar y viajar (FAROLES de la web: Santiago y el Wallmapu).
+var FAROLES: Array = []
 
 var jugador: CharacterBody3D
 var ui: CanvasLayer
@@ -46,6 +42,7 @@ var mapa
 var menu
 var huellas: Array = []         # planta de los edificios, para dibujar el mapa
 var sol: DirectionalLight3D
+var sur: Sur
 
 
 func _ready() -> void:
@@ -58,6 +55,8 @@ func _ready() -> void:
 	_crear_edificios()
 	_crear_ciudad()
 	_crear_arboles()
+	for f in Datos.web().FAROLES:
+		FAROLES.append({"id": f.id, "nombre": f.name, "x": float(f.pos[0]), "z": float(f.pos[1])})
 	_crear_faroles()
 	anim_lib = _cargar_animaciones()
 	randomize()
@@ -82,6 +81,10 @@ func _ready() -> void:
 ## Se llama al terminar la creación de personaje (o al continuar una partida).
 func _comenzar(continuar: bool) -> void:
 	get_node("CamaraPortada").queue_free()
+	# el Wallmapu, al sur del Biobío (se arma al empezar para no demorar la portada)
+	sur = Sur.new()
+	add_child(sur)
+	sur.construir(self)
 	var b: Dictionary = Datos.BANDOS[Partida.bando]
 	for id in Partida.faroles:
 		_encender(id, false)
@@ -156,10 +159,25 @@ func interactuar(n: Node3D) -> void:
 		historia.hablar(n.get_meta("npc"))
 
 
+## Viaje en carreta entre Santiago y el Wallmapu (travelTo en la web).
+func viajar(destino: String) -> void:
+	var al_sur := destino == "sur"
+	var p := Vector3(36, 0, Sur.SZ - 290) if al_sur else Vector3(-100, 0, 229)
+	p.y = altura(p.x, p.z) + 1.0
+	jugador.global_position = p
+	jugador.velocity = Vector3.ZERO
+	var mira := 0.0 if al_sur else PI
+	jugador.modelo.rotation.y = mira
+	jugador.yaw = mira + PI
+	ui.aviso("Río Biobío" if al_sur else "Santiago", "Llegaste en carreta a la orilla norte del Biobío. Al sur, cruzando el vado, está el Wallmapu." if al_sur else "Llegaste en carreta a La Cañada de Santiago.")
+
+
 # ---------------------------------------------------------------- terreno
 
 ## Altura del suelo en (x, z): plano, con el cerro y el cauce del río.
 func altura(x: float, z: float) -> float:
+	if Sur.en_sur(z):
+		return Sur.altura(x, z)
 	var h := 0.0
 	var d := Vector2(x - CERRO.x, z - CERRO.z).length()
 	if d < CERRO.r:

@@ -141,7 +141,7 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	clase = c
 	bando = b
 	descubiertos = []
-	faroles = []
+	faroles = ["s_lof" if b == "mapuche" else "plaza"]   # el farol de partida ya está encendido (como en la web)
 	farol_actual = ""
 	etapa = 0
 	entregas = []

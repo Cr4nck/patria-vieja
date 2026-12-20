@@ -10,6 +10,7 @@ const RES := 2.0         # metros por píxel
 
 var main
 var tex: ImageTexture
+var regiones: Array = []          # Santiago y el Wallmapu: {x0, z0, lado, res, tex, titulo}
 var mini: Control
 var grande: Control
 var _btn_mapa: Button
@@ -21,6 +22,10 @@ func iniciar(m) -> void:
 	layer = 3
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	tex = ImageTexture.create_from_image(_dibujar_base())
+	regiones.append({"x0": X0, "z0": Z0, "lado": LADO, "res": RES, "tex": tex, "titulo": "Santiago, 1810"})
+	var s = main.sur
+	regiones.append({"x0": s.CENTRO.x - s.LADO * 0.5, "z0": s.CENTRO.y - s.LADO * 0.5, "lado": s.LADO, "res": s.LADO / s.PIX,
+		"tex": ImageTexture.create_from_image(s.imagen_mapa), "titulo": "Wallmapu, al sur del Biobío"})
 	mini = Control.new()
 	mini.custom_minimum_size = Vector2(170, 170)
 	mini.size = Vector2(170, 170)
@@ -57,6 +62,11 @@ func iniciar(m) -> void:
 	grande.gui_input.connect(_toque_grande)
 	grande.visible = false
 	add_child(grande)
+
+
+## Región del mapa donde está el jugador.
+func region() -> Dictionary:
+	return regiones[1] if Sur.en_sur(main.jugador.global_position.z) else regiones[0]
 
 
 func vertical() -> bool:
@@ -190,8 +200,9 @@ func _dibujar_mini() -> void:
 	var o := Vector2(j.x, j.z) - Vector2(metros, metros) * 0.5
 	mini.draw_rect(r, Color(0.1, 0.12, 0.1))
 	# parte de la imagen que se ve
-	var src := Rect2((o - Vector2(X0, Z0)) / RES, Vector2(metros, metros) / RES)
-	mini.draw_texture_rect_region(tex, r, src)
+	var rg := region()
+	var src := Rect2((o - Vector2(rg.x0, rg.z0)) / rg.res, Vector2(metros, metros) / rg.res)
+	mini.draw_texture_rect_region(rg.tex, r, src)
 	_marcas(mini, r, o, metros, false)
 	mini.draw_rect(r, Color(0.85, 0.68, 0.3), false, 3.0)
 	mini.draw_string(ThemeDB.fallback_font, Vector2(6, 16), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
@@ -202,11 +213,12 @@ func _dibujar_grande() -> void:
 	grande.draw_rect(Rect2(Vector2.ZERO, v), Color(0, 0, 0, 0.7))
 	var tam := minf(v.x, v.y - 90) * 0.94
 	var r := Rect2(Vector2((v.x - tam) * 0.5, 60), Vector2(tam, tam))
-	grande.draw_texture_rect(tex, r, false)
-	_marcas(grande, r, Vector2(X0, Z0), LADO, true)
+	var rg := region()
+	grande.draw_texture_rect(rg.tex, r, false)
+	_marcas(grande, r, Vector2(rg.x0, rg.z0), rg.lado, true)
 	grande.draw_rect(r, Color(0.85, 0.68, 0.3), false, 3.0)
 	var f := ThemeDB.fallback_font
-	grande.draw_string(f, Vector2(0, 36), "Santiago, 1810", HORIZONTAL_ALIGNMENT_CENTER, v.x, 28, Color(1, 0.85, 0.3))
+	grande.draw_string(f, Vector2(0, 36), rg.titulo, HORIZONTAL_ALIGNMENT_CENTER, v.x, 28, Color(1, 0.85, 0.3))
 	var leyenda := "Rombo dorado: tu misión · Celeste: fichas · Naranja: faroles (tócalos para viajar) · Toca afuera o M para cerrar"
 	grande.draw_string(f, Vector2(8, r.end.y + 24), leyenda, HORIZONTAL_ALIGNMENT_CENTER, v.x - 16, 15, Color(0.9, 0.9, 0.9))
 	for fa in _faroles_pantalla:

@@ -4,12 +4,11 @@ extends Node
 ## misión secundaria, el campeón, el jefe de la Plaza y las pantallas de «Lo que pasó de verdad».
 ## Los textos vienen de datos/web.json, exportado de la web, para que las dos versiones digan lo mismo.
 
-const SUR := 1200.0   # más allá de este z empieza el Wallmapu (todavía no está en Godot)
-
 ## Introducción de cada bando (STORY en web/parts/f_ui.js).
 const INTRO := {
 	"patriotas": "Estamos en [b]Santiago de Chile, en 1810[/b]. Chile todavía es una colonia del rey de España, pero el rey Fernando VII está preso de Napoleón y nadie sabe quién debe gobernar.\n\nEn las calles de tierra, los vecinos discuten: ¿y si los chilenos formamos nuestra propia [b]Junta de Gobierno[/b] mientras el rey no vuelva?\n\nTú eres [b]{n}[/b], y te unes a los [b][color=#f08a6a]patriotas[/color][/b]. Tu primera tarea: ayudar a reunir a los vecinos para el cabildo abierto del 18 de septiembre.",
 	"realistas": "Estamos en [b]Santiago de Chile, en 1810[/b]. Chile es parte del reino de España, pero el rey Fernando VII está preso de Napoleón y en la ciudad hay rumores de cambios.\n\nAlgunos vecinos quieren formar una Junta de Gobierno propia. La [b]Real Audiencia[/b] cree que el reino debe seguir obedeciendo al rey.\n\nTú eres [b]{n}[/b], y te unes a los [b][color=#7aa8f0]realistas[/color][/b]. Tu primera tarea: ayudar a mantener el orden en la ciudad.",
+	"mapuche": "Estamos en el [b]Wallmapu, al sur del río Biobío, en 1810[/b]. Esta es tierra mapuche. Desde hace más de 150 años el río es la frontera con el reino de España, y los lonkos y las autoridades españolas firman acuerdos en grandes reuniones llamadas [b]parlamentos[/b].\n\nUn werken, un mensajero, trae noticias de Santiago: los criollos formaron una [b]Junta de Gobierno[/b]. ¿Qué hará tu pueblo?\n\nTú eres [b]{n}[/b], del [b][color=#c8a0f0]pueblo mapuche[/color][/b]. Tu primera tarea: ayudar al lonko a reunir a la comunidad en un [b]trawün[/b].",
 }
 
 var main
@@ -53,7 +52,7 @@ func _crear_npcs() -> void:
 	for d in W.NPCS:
 		if d.has("only") and d.only != Partida.bando:
 			continue
-		if float(d.pos[1]) > SUR or Partida.equipo.has(d.id):
+		if Partida.equipo.has(d.id):
 			continue
 		_poner_npc(d)
 
@@ -154,7 +153,7 @@ func hablar(id: String):
 				return _dialogo(d, F.lines["7"], func():
 					_etapa(8)
 					_verdad(true))
-		return _dialogo(d, ["Gracias otra vez, {n}. Recorre la ciudad: hay fichas de historia, cofres y faroles por encender."])
+		return _dialogo(d, ["Gracias otra vez, {n}. Recorre " + ("el Wallmapu" if Partida.bando == "mapuche" else "la ciudad") + ": hay fichas de historia, cofres y faroles por encender."])
 	if d.get("champ", 0):
 		if e == 5:
 			return _dialogo(d, [d.say], func():
@@ -192,7 +191,7 @@ func hablar(id: String):
 		if Partida.lado == 1:
 			return _dialogo(d, [sd.wait + " (%d/5)" % Partida.recogidos.size()])
 	if d.has("travel"):
-		return _dialogo(d, [d.say], func(): main.ui.aviso("El viaje al sur viene pronto", "El Wallmapu todavía se está construyendo en esta versión. En la versión web ya puedes ir."))
+		return _dialogo(d, [d.say], func(): main.viajar(d.travel))
 	if d.get("shop", 0) or d.get("train", 0) or d.get("board", 0):
 		return _dialogo(d, [d.say], func(): main.ui.aviso("Próximamente", "Esta parte todavía se está construyendo en esta versión."))
 	if d.get("heal", 0):
@@ -268,7 +267,7 @@ func _crear_fichas() -> void:
 		var f: Dictionary = W.FICHAS[i]
 		var x := float(f.pos[0])
 		var z := float(f.pos[1])
-		if z > SUR or Partida.fichas.has(i):
+		if Partida.fichas.has(i):
 			continue
 		var mi := _brillo(Color(0.35, 0.78, 1.0), 0.42)
 		mi.global_position = Vector3(x, main.altura(x, z) + 1.4, z)
