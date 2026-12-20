@@ -35,6 +35,7 @@ var calidad := "media"
 var en_linea := false            # jugar con otros en una sala
 var musica := true
 var sonidos := true
+var vibracion := true             # vibrar el celular al recibir un golpe
 var sala := ""                   # sala del multijugador ("" = sala pública «santiago»)
 
 
@@ -91,7 +92,7 @@ func guardar() -> void:
 func guardar_ajustes() -> void:
 	var f := FileAccess.open(AJUSTES, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"sala": sala, "en_linea": en_linea, "dificultad": dificultad, "calidad": calidad, "ranura": ranura, "musica": musica, "sonidos": sonidos}))
+		f.store_string(JSON.stringify({"sala": sala, "en_linea": en_linea, "dificultad": dificultad, "calidad": calidad, "ranura": ranura, "musica": musica, "sonidos": sonidos, "vibracion": vibracion}))
 
 
 func _cargar_ajustes() -> void:
@@ -107,6 +108,7 @@ func _cargar_ajustes() -> void:
 	en_linea = bool(d.get("en_linea", false))
 	musica = bool(d.get("musica", true))
 	sonidos = bool(d.get("sonidos", true))
+	vibracion = bool(d.get("vibracion", true))
 	dificultad = str(d.get("dificultad", "normal"))
 	calidad = str(d.get("calidad", "media"))
 	ranura = clampi(int(d.get("ranura", 1)), 1, 3)

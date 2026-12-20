@@ -20,6 +20,7 @@ var lienzo: Control
 var mini: Control
 var _f: Font
 var _fb: FontVariation
+var _metros := 170.0         # zona que muestra el minimapa (la lupa la cambia)
 var _zonas: Array = []       # [{r: Rect2 o círculo, id, mantener}]
 var _apretados := {}         # índice de toque (o -10 = mouse) -> id
 var _frases_abiertas := false
@@ -88,7 +89,7 @@ func _esconder_viejo() -> void:
 
 func _modal() -> bool:
 	return main.ui.dialogo_abierto() or main.menu._panel.visible or main.menu._album.visible or main.mapa.grande.visible \
-		or main.extras.abierta() or main.arbol.abierto() or get_tree().paused
+		or main.extras.abierta() or main.arbol.abierto() or (main.ajustes and main.ajustes.abierto()) or get_tree().paused
 
 
 func _process(dt: float) -> void:
@@ -201,6 +202,13 @@ func _dibujar_minimapa_marco() -> void:
 	lienzo.draw_circle(c + Vector2(0, 2), r.size.x / 2 + 4, Color(0, 0, 0, 0.3))
 	lienzo.draw_arc(c, r.size.x / 2 - 1.5, 0, TAU, 64, Color("#e9d7a3"), 3.0, true)
 	_texto(Vector2(c.x - 4, r.position.y + 14), "N", 11, Color("#e9d7a3"), _fb)
+	# lupa para acercar o alejar
+	var lc := c + Vector2(r.size.x * 0.36, r.size.y * 0.36)
+	var lr := 13.0 if chico else 16.0
+	lienzo.draw_circle(lc, lr, Color(0.043, 0.063, 0.125, 0.9))
+	lienzo.draw_arc(lc, lr, 0, TAU, 32, Color("#e9d7a3"), 2.0, true)
+	Iconos.dibujar(lienzo, "lupa_menos" if _metros < 300 else "lupa_mas", lc, lr * 0.62, Color.WHITE)
+	_zona("zoom", {"c": lc, "r": lr + 4})
 	_zona("mapa", {"c": c, "r": r.size.x / 2})
 	_texto(Vector2(r.position.x - 20, r.end.y + 15), _lugar, 11 if chico else 12, Color(1, 1, 1, 0.95), null, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 40)
 
@@ -214,7 +222,7 @@ func _dibujar_mini() -> void:
 	if _modal() and not main.ui.dialogo_abierto():
 		return
 	var rr := Rect2(Vector2.ZERO, r.size)
-	var metros := 170.0
+	var metros := _metros
 	var j: Vector3 = main.jugador.global_position
 	var o := Vector2(j.x, j.z) - Vector2(metros, metros) * 0.5
 	mini.draw_rect(rr, Color("#2a3a2a"))
@@ -304,6 +312,7 @@ func _dibujar_arriba() -> void:
 	pills.append([[["Fichas", Color.WHITE], ["%d/%d" % [main.ui.fichas_n, main.ui.fichas_total], ORO]], "fichas"])
 	pills.append([[["Mapa", Color.WHITE]], "mapa"])
 	pills.append([[["?", Color.WHITE]], "ayuda"])
+	pills.append([[["     ", Color.WHITE]], "ajustes"])
 	var limite := _mini_rect().end.x + 10
 	var x := vw - m
 	var fila := 0
@@ -316,6 +325,8 @@ func _dibujar_arriba() -> void:
 			fila += 1
 			x = vw - m
 		var izq := _pastilla(x, y + fila * 34, p[0], p[1])
+		if p[1] == "ajustes":
+			Iconos.dibujar(lienzo, "engranaje", Vector2((izq + x) / 2, y + fila * 34 + 14), 9, Color.WHITE)
 		if p[1] == "linea":
 			_icono_personas(Vector2(izq - 2, y + fila * 34 + 14))
 		x = izq - 8
@@ -449,7 +460,7 @@ func _dibujar_casillas() -> void:
 		_caja_redonda(r, Color(0.043, 0.063, 0.125, 0.78 * a + 0.1), 10, ORO if listo else Color(1, 1, 1, 0.33 * a), 2)
 		var c := r.get_center() + Vector2(0, -3 if not chico else 0)
 		if vacio:
-			lienzo.draw_circle(c, 2, Color(1, 1, 1, 0.5))
+			Iconos.dibujar(lienzo, "candado", c, r.size.x * 0.2, Color(1, 1, 1, 0.7))
 		elif pct >= 0:
 			_texto(Vector2(r.position.x, c.y + 8), "%d%%" % pct, 20, Color.WHITE, _fb, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		else:
@@ -461,6 +472,30 @@ func _dibujar_casillas() -> void:
 			_caja_redonda(r, Color(0, 0, 0, 0.62), 10)
 			_texto(Vector2(r.position.x, c.y + 6), str(ceili(cd)), 16, Color.WHITE, _fb, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		_zona("casilla%d" % i, r)
+	_dibujar_equipo_casillas(rs)
+
+
+## Arma y armadura puestas, a la izquierda de las habilidades (tocar = inventario).
+func _dibujar_equipo_casillas(rs: Array) -> void:
+	var r0: Rect2 = rs[0]
+	var s := r0.size.x * 0.78
+	var gap := 6.0
+	var x := r0.position.x - 14 - s * 2 - gap
+	var y := r0.end.y - s
+	if x < 8:
+		# no cabe al lado (celular vertical): va encima de las habilidades
+		x = r0.position.x
+		y = r0.position.y - s - 22
+	else:
+		lienzo.draw_line(Vector2(r0.position.x - 7, y + 4), Vector2(r0.position.x - 7, r0.end.y - 4), Color(1, 1, 1, 0.25), 2)
+	var arma: Dictionary = Datos.arma()
+	var cosas := [[Iconos.de_arma("", Partida.clase), str(arma.get("n", "Arma"))], ["armadura", str(Datos.armadura().get("n", "Ropa"))]]
+	for i in 2:
+		var r := Rect2(x + i * (s + gap), y, s, s)
+		_caja_redonda(r, Color(0.043, 0.063, 0.125, 0.78), 9, Color(ORO, 0.55), 2)
+		Iconos.dibujar(lienzo, cosas[i][0], r.get_center() + Vector2(0, -3), s * 0.24, Color("#f3e6c4"))
+		_zona("inventario", r)
+	_texto(Vector2(x, y - 4), "Equipo", 10, Color(1, 1, 1, 0.7), _fb, HORIZONTAL_ALIGNMENT_CENTER, s * 2 + gap)
 
 
 func _estrella(c: Vector2, r: float, puntas: int, col: Color, adentro := 0.45) -> void:
@@ -635,8 +670,12 @@ func _accion(id: String, abajo: bool) -> void:
 			main.mapa.abrir(true)
 		"menu":
 			main.menu.mostrar(true)
-		"reales":
+		"reales", "inventario":
 			main.extras.abrir_tienda(null)
+		"ajustes":
+			main.ajustes.abrir()
+		"zoom":
+			_metros = 340.0 if _metros < 300 else 170.0
 		"fichas":
 			main.menu.mostrar(true)
 			main.menu._mostrar_album()
@@ -651,10 +690,12 @@ func _accion(id: String, abajo: bool) -> void:
 			cb.habilidad()
 		"casilla1":
 			cb.especial()
-		"casilla2":
-			cb.usar_mito(0)
-		"casilla3":
-			cb.usar_mito(1)
+		"casilla2", "casilla3":
+			var k := 0 if id == "casilla2" else 1
+			if Partida.ranuras_mito[k] == "":
+				main.ui.aviso("Casilla cerrada", "Vence a un mito de Chile para ganar su poder y abrir esta casilla.")
+			else:
+				cb.usar_mito(k)
 		_:
 			if id.begins_with("equipo"):
 				cb.cambiar(int(id.substr(6)))

@@ -71,7 +71,7 @@ func iniciar(m) -> void:
 	_boton("Mapa", func():
 		mostrar(false)
 		main.mapa.abrir(true))
-	_boton("Tu equipo (armas y armaduras)", func():
+	_boton("Inventario (armas y armaduras)", func():
 		mostrar(false)
 		main.extras.abrir_tienda(null))
 	_boton("Árbol de habilidades", func():
@@ -103,6 +103,10 @@ func iniciar(m) -> void:
 		Partida.sonidos = not Partida.sonidos
 		Partida.guardar_ajustes()
 		_refrescar())
+	_boton("Ajustes (música, sonido, imagen)", func():
+		main.ajustes.abrir())
+	for b in [_btn_dif, _btn_cal, _btn_mus, _btn_son]:
+		b.visible = false
 	_boton("Guardar y salir al inicio", func():
 		Partida.guardar()
 		get_tree().paused = false
@@ -171,6 +175,8 @@ func _boton(t: String, f: Callable, principal := false) -> Button:
 
 
 func mostrar(si: bool) -> void:
+	if si and main.ajustes and main.ajustes.abierto():
+		return
 	if si and (main.mapa.grande.visible or main.ui.dialogo_abierto() or main.extras.abierta() or main.arbol.abierto()):
 		return
 	_refrescar()

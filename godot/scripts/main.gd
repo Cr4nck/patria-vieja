@@ -41,6 +41,7 @@ var historia
 var mapa
 var menu
 var extras
+var ajustes
 var arbol
 var sonido
 var sol: DirectionalLight3D
@@ -126,6 +127,9 @@ func _comenzar(continuar: bool) -> void:
 	menu = preload("res://scripts/menu.gd").new()
 	add_child(menu)
 	menu.iniciar(self)
+	ajustes = preload("res://scripts/ajustes.gd").new()
+	add_child(ajustes)
+	ajustes.iniciar(self)
 	red = preload("res://scripts/multijugador.gd").new()
 	add_child(red)
 	red.iniciar(self)

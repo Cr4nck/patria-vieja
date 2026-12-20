@@ -670,6 +670,8 @@ func herir_jugador(dano: float, desde: Vector3) -> void:
 		dano = maxf(1.0, roundf(dano * (1.0 - minf(0.7, Datos.armadura().def + ts("def")))))
 	m.vida = maxf(0.0, m.vida - dano)
 	main.sonido.efecto("dolor")
+	if Partida.vibracion:
+		Input.vibrate_handheld(60)
 	numero(j.global_position + Vector3(0, 2.0, 0), str(int(dano)), Color(1, 0.4, 0.35))
 	if j.bloqueo <= 0.2:
 		j.tocar_una_vez("Hit_A", 1.5, 0.25)
