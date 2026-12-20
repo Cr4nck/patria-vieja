@@ -21,8 +21,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 /* ---------- Render ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-const DPR=Math.max(1,devicePixelRatio||1),PRMAX=Math.min(DPR,2),PRMIN=Math.min(DPR,LOW?.85:1);
-let PR=Math.min(DPR,LOW?1.6:1.75);
+const DPR=Math.max(1,devicePixelRatio||1),PRMAX=Math.min(DPR,LOW?1.5:2),PRMIN=Math.min(DPR,LOW?.8:1);
+let PR=Math.min(DPR,LOW?1.25:1.75);  /* en celular se parte más liviano: la pantalla tiene muchísimos píxeles */
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
@@ -32,10 +32,10 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.3,5000);
 const FOGC=new THREE.Color(0xbcd3e6);
 scene.fog=new THREE.Fog(FOGC,260,3400);
-const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth*PR,innerHeight*PR,{type:THREE.HalfFloatType,samples:4}));
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth*PR,innerHeight*PR,{type:THREE.HalfFloatType,samples:LOW?2:4}));
 composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),0.32,0.55,0.86);
-composer.addPass(bloom);composer.addPass(new OutputPass());
+composer.addPass(bloom);composer.addPass(new OutputPass());if(LOW)bloom.enabled=false;  /* el brillo cuesta varias pasadas: en celular solo con calidad Media o Alta */
 /* calidad automática: ajusta la resolución según la fluidez del equipo */
 const QA={acc:0,n:0,t:0,slow:0,cool:0,drops:0,ups:0,bad:0};
 /* Calidad automática: cambiar la resolución recrea los buffers y produce un tirón,
@@ -49,7 +49,7 @@ function adaptQuality(dt){if(QMODE!=='auto')return;QA.cool-=dt;QA.acc+=dt;QA.n++
 let QMODE='auto';try{QMODE=localStorage.getItem('pv3d-q')||'auto';}catch(e){}
 const QNAME={auto:'Automática',baja:'Baja',media:'Media',alta:'Alta'};
 function applyQuality(m){QMODE=m;try{localStorage.setItem('pv3d-q',m);}catch(e){}
-  const q={baja:{pr:Math.min(DPR,.9),bloom:false,shadow:false,grass:.3},media:{pr:Math.min(DPR,1.3),bloom:true,shadow:true,grass:.65},alta:{pr:Math.min(DPR,2),bloom:true,shadow:true,grass:1}}[m]||{pr:Math.min(DPR,LOW?1.6:1.75),bloom:true,shadow:true,grass:LOW?.75:1};
+  const q={baja:{pr:Math.min(DPR,.9),bloom:false,shadow:false,grass:.3},media:{pr:Math.min(DPR,1.3),bloom:true,shadow:true,grass:.65},alta:{pr:Math.min(DPR,2),bloom:true,shadow:true,grass:1}}[m]||{pr:Math.min(DPR,LOW?1.25:1.75),bloom:!LOW,shadow:true,grass:LOW?.6:1};
   if(Math.abs(q.pr-PR)>.001){PR=q.pr;renderer.setPixelRatio(PR);composer.setPixelRatio(PR);}bloom.enabled=q.bloom;if(sun.castShadow!==q.shadow){sun.castShadow=q.shadow;warmShaders();}Object.assign(QA,{slow:0,drops:0,ups:0,bad:0,cool:4});
   scene.traverse(o=>{if(o.userData.grass)o.count=Math.floor(o.userData.grass*q.grass);});}
 const ZOBJ={stgo:[],sur:[]};

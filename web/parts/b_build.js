@@ -75,7 +75,7 @@ function pyramid(w,h,mat,x,y,z,parent){const m=new THREE.Mesh(new THREE.ConeGeom
 
 /* ---------- Casas coloniales (instanciadas) ---------- */
 const HOUSES=[];
-const PAL=[0xf6f1e6,0xf3e3c3,0xeccf9e,0xf1d9c9,0xdfe7ea,0xf6f1e6,0xe9d4b0,0xf2e8d8];
+const PAL=[0xfff3d6,0xffd978,0xffb59e,0x9fdcff,0xb6ebab,0xffc2dc,0xffc98a,0xd3c6ff];  /* colores alegres (juego para niños) */
 function blockHouses(i,j,skip){const cx=i*P,cz=j*P;const out=[];const D=9;
   const side=(n,dir)=>{for(let k=0;k<n;k++){const two=rnd()<.16;let x,z,w,ry;
     if(dir<2){w=46/n;x=cx-HB+w*(k+.5);z=dir===0?cz-HB+D/2:cz+HB-D/2;ry=dir===0?Math.PI:0;}
