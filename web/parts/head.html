@@ -209,9 +209,12 @@ body:not(.desk) .ab .kk{display:none}
 @media (max-height:560px){.card.slot{width:min(250px,30vw)}.slots{flex-wrap:nowrap}#menuP .box{padding:14px 18px}#menuP h3{font-size:20px}.mcol{gap:6px;margin-top:6px}.mcol button{padding:8px 14px!important;font-size:14px}#title .logo{top:3vh}#title .logo h1{font-size:40px}#title .logo div{font-size:15px;margin-top:4px}
   #title.choosing .logo{display:none}#title.choosing{justify-content:center}
   #cards{flex-wrap:nowrap;gap:8px}.card{width:min(260px,31vw);padding:10px 12px}.card b{font-size:16px}.card span{font-size:12px}#title h2{margin-bottom:8px}#title .help{margin-top:8px}}
+#portada{position:fixed;inset:0;z-index:200;background:#0a0b10 url(portada.jpg) center/contain no-repeat;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5vh;cursor:pointer}
+#portada button{font:700 clamp(18px,2.6vw,24px) Georgia,serif;padding:14px 34px;border-radius:14px;border:2px solid #e0b54a;background:#2b1f0ccc;color:#ffe7a8;box-shadow:0 6px 24px #000a;cursor:pointer}
 </style>
 </head>
 <body>
+<div id="portada" onclick="this.remove()"><button type="button">Toca para comenzar</button></div>
 <div id="load"><h1>Patria Vieja</h1><p class="serif"><i>Santiago y el Wallmapu, 1810</i></p><div class="bar"><i id="lbar"></i></div><p id="ltxt" style="font-size:13px">Cargando el mundo…</p></div>
 <div id="title" class="hide">
   <div class="logo"><h1>Patria Vieja</h1><div>Santiago y el Wallmapu, 1810</div></div>

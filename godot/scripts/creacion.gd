@@ -5,6 +5,7 @@ extends CanvasLayer
 signal listo(continuar: bool)
 
 var _fondo: ColorRect
+var _imagen: TextureRect
 var _caja: VBoxContainer
 var _bando := "patriotas"
 var _genero := "m"
@@ -16,8 +17,19 @@ var _btn_comenzar: Button
 
 func _ready() -> void:
 	layer = 10
+	var negro := ColorRect.new()
+	negro.color = Color(0.04, 0.04, 0.06)
+	negro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(negro)
+	# portada del juego: se ve completa al inicio y luego queda de fondo, oscurecida
+	_imagen = TextureRect.new()
+	_imagen.texture = preload("res://assets/portada.jpg")
+	_imagen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	add_child(_imagen)
 	_fondo = ColorRect.new()
-	_fondo.color = Color(0.07, 0.06, 0.08, 0.93)
+	_fondo.color = Color(0.07, 0.06, 0.08, 0.82)
 	_fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_fondo)
 	var scroll := ScrollContainer.new()
@@ -36,7 +48,28 @@ func _ready() -> void:
 	_caja.add_theme_constant_override("separation", 14)
 	_caja.custom_minimum_size.x = minf(700, get_viewport().get_visible_rect().size.x - 40)
 	margen.add_child(_caja)
-	_portada()
+	_mostrar_portada()
+
+
+## Pantalla de inicio: la portada completa y un botón para empezar.
+func _mostrar_portada() -> void:
+	_fondo.visible = false
+	var b := _boton("Toca para comenzar", 26)
+	b.custom_minimum_size = Vector2(320, 64)
+	var abajo := CenterContainer.new()
+	abajo.anchor_left = 0.0
+	abajo.anchor_right = 1.0
+	abajo.anchor_top = 1.0
+	abajo.anchor_bottom = 1.0
+	abajo.offset_top = -110
+	abajo.offset_bottom = -30
+	add_child(abajo)
+	abajo.add_child(b)
+	b.pressed.connect(func():
+		abajo.queue_free()
+		_imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_fondo.visible = true
+		_portada())
 
 
 func _limpiar() -> void:

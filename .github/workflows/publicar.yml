@@ -59,7 +59,7 @@ jobs:
 
       - name: Copiar versión web actual
         run: |
-          cp -r web/index.html web/m build/
+          cp -r web/index.html web/m web/portada.jpg build/
           touch build/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
