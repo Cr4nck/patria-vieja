@@ -61,7 +61,7 @@ func _ready() -> void:
 	pivote.add_child(brazo)
 	camara = Camera3D.new()
 	camara.fov = 60
-	camara.far = 1500
+	camara.far = 3600
 	brazo.add_child(camara)
 	camara.make_current()
 	var v := get_viewport().get_visible_rect().size
@@ -141,7 +141,7 @@ func _physics_process(dt: float) -> void:
 		entrada = ui.joystick
 	if ui.dialogo_abierto():
 		entrada = Vector2.ZERO
-	var corre: bool = Input.is_action_pressed("correr") or entrada.length() > 0.92 and ui.joystick != Vector2.ZERO
+	var corre: bool = Input.is_action_pressed("correr") or (get_parent().hud != null and get_parent().hud.mantiene("correr")) or entrada.length() > 0.92 and ui.joystick != Vector2.ZERO
 
 	# dirección relativa a la cámara
 	var adelante := Vector3(-sin(yaw), 0, -cos(yaw))

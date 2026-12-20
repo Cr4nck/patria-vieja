@@ -435,12 +435,6 @@ func _rukas() -> void:
 	fuego.emission_energy_multiplier = 2.0
 	var llama := _cil(Vector3(0, 0.1, 0), 0.0, 0.4, 0.9, fuego, fg, 6)
 	llama.name = "llama"
-	var luz := OmniLight3D.new()
-	luz.light_color = Color(1.0, 0.6, 0.3)
-	luz.omni_range = 8
-	luz.light_energy = 1.0
-	luz.position.y = 1.2
-	fg.add_child(luz)
 
 
 ## Columna de humo sencilla sobre una ruka.

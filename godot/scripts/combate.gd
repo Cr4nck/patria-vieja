@@ -34,6 +34,7 @@ var contra := 0.0             # después de bloquear, el siguiente golpe hace el
 var _bloq_t := 0.0
 var _burbuja: MeshInstance3D
 var _btn_bloq: Button
+var _btn_atacar: Button
 var _barra_aliento: ProgressBar
 var _regen_t := 0.0
 # mitos: jefes de mundo y sus poderes
@@ -215,6 +216,8 @@ func agregar_miembro(id: String) -> void:
 	capa.queue_free()
 	_btn_hab = null
 	_btn_esp = null
+	_btn_atacar = null
+	_btn_mito.clear()
 	_crear_hud()
 	_refrescar_hud()
 	anillo(main.jugador.global_position, Color(1, 0.88, 0.5), 2.6, 0.6)
@@ -882,7 +885,7 @@ func _info_bloqueo() -> Dictionary:
 func _bucle_bloqueo(dt: float) -> void:
 	var j = main.jugador
 	var m := m_activo()
-	var pide: bool = Input.is_action_pressed("bloquear") or j.bloquear_raton or (_btn_bloq != null and _btn_bloq.button_pressed)
+	var pide: bool = Input.is_action_pressed("bloquear") or j.bloquear_raton or (_btn_bloq != null and _btn_bloq.button_pressed) or (main.hud != null and main.hud.mantiene("bloquear"))
 	var quiere: bool = pide and j.is_on_floor() and j.carga <= 0 and aliento > 2 and m.vida > 0 and not main.ui.dialogo_abierto()
 	if quiere and not bloqueando:
 		bloqueando = true
@@ -1125,6 +1128,8 @@ func _crear_hud() -> void:
 		b.offset_right = a[1].x + a[2].x
 		b.offset_bottom = a[1].y + a[2].y
 		main.ui.registrar_boton(b)
+		if _btn_atacar == null:
+			_btn_atacar = b
 		if a[0] == "":
 			if _btn_hab == null:
 				_btn_hab = b
@@ -1236,6 +1241,8 @@ func _dibujar() -> void:
 	var fuente := ThemeDB.fallback_font
 	# vida bajo cada retrato
 	for b in _retratos:
+		if not b.is_visible_in_tree():
+			continue
 		var r: Rect2 = b.get_global_rect()
 		var f: float = b.get_meta("frac", 1.0)
 		dibujo.draw_rect(Rect2(r.position.x + 4, r.end.y - 6, (r.size.x - 8), 4), Color(0.2, 0.05, 0.05))

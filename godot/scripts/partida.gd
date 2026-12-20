@@ -48,7 +48,17 @@ func _ready() -> void:
 func _ajustar_pantalla() -> void:
 	var v := get_tree().root
 	var tam := DisplayServer.window_get_size()
-	v.content_scale_size = Vector2i(600, 600) if tam.y > tam.x else Vector2i(1280, 720)
+	if tam.y > tam.x:
+		v.content_scale_size = Vector2i(600, 600)
+	elif tactil():
+		v.content_scale_size = Vector2i(854, 480)   # celular acostado: letra más grande
+	else:
+		v.content_scale_size = Vector2i(1280, 720)
+
+
+## Pantalla táctil (celular o tableta). PV_TACTIL=1 lo simula en las pruebas.
+func tactil() -> bool:
+	return DisplayServer.is_touchscreen_available() or OS.get_environment("PV_TACTIL") == "1"
 
 
 func rol() -> String:

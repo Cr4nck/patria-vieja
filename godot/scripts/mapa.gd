@@ -95,6 +95,10 @@ func _process(_dt: float) -> void:
 	if main == null or main.jugador == null:
 		return
 	var v := vertical()
+	if mini.has_meta("oculto"):
+		mini.visible = false
+		_btn_mapa.visible = false
+		return
 	mini.visible = not v and not grande.visible
 	_btn_mapa.visible = v and not grande.visible
 	if mini.visible:
@@ -104,35 +108,7 @@ func _process(_dt: float) -> void:
 # ---------------------------------------------------------------- imagen base
 
 func _dibujar_base() -> Image:
-	var n := int(LADO / RES)
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	for j in n:
-		for i in n:
-			var x := X0 + i * RES
-			var z := Z0 + j * RES
-			var h: float = main.altura(x, z)
-			var c: Color = main._color_suelo(x, z, h)
-			if z > main.RIO.z0 and z < main.RIO.z1 and h < -0.5:
-				c = Color(0.32, 0.55, 0.68)
-			img.set_pixel(i, j, c)
-	# edificios
-	for b in main.huellas:
-		var cx: float = b[0]
-		var cz: float = b[1]
-		var ancho: float = b[2]
-		var fondo: float = b[3]
-		if absf(fposmod(b[4], PI)) > 0.3 and absf(fposmod(b[4], PI) - PI) > 0.3:
-			var t := ancho
-			ancho = fondo
-			fondo = t
-		var x0 := int((cx - ancho * 0.5 - X0) / RES)
-		var x1 := int((cx + ancho * 0.5 - X0) / RES)
-		var z0 := int((cz - fondo * 0.5 - Z0) / RES)
-		var z1 := int((cz + fondo * 0.5 - Z0) / RES)
-		for j in range(maxi(z0, 0), mini(z1 + 1, n)):
-			for i in range(maxi(x0, 0), mini(x1 + 1, n)):
-				img.set_pixel(i, j, Color(0.80, 0.48, 0.36))
-	return img
+	return main.santiago.imagen_mapa
 
 
 # ---------------------------------------------------------------- dibujo

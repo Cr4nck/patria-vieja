@@ -43,21 +43,21 @@ var menu
 var extras
 var arbol
 var sonido
-var huellas: Array = []         # planta de los edificios, para dibujar el mapa
 var sol: DirectionalLight3D
 var sur: Sur
+var red
+var hud
+var santiago: Santiago
 
 
 func _ready() -> void:
 	randomize()
 	seed(1810)
 	_crear_ambiente()
-	_crear_terreno()
-	_crear_rio()
-	_crear_plaza()
-	_crear_edificios()
-	_crear_ciudad()
-	_crear_arboles()
+	santiago = Santiago.new()
+	add_child(santiago)
+	santiago.construir(self)
+	Santiago.montanas(self)
 	for f in Datos.web().FAROLES:
 		FAROLES.append({"id": f.id, "nombre": f.name, "x": float(f.pos[0]), "z": float(f.pos[1])})
 	_crear_faroles()
@@ -126,9 +126,12 @@ func _comenzar(continuar: bool) -> void:
 	menu = preload("res://scripts/menu.gd").new()
 	add_child(menu)
 	menu.iniciar(self)
-	var red = preload("res://scripts/multijugador.gd").new()
+	red = preload("res://scripts/multijugador.gd").new()
 	add_child(red)
 	red.iniciar(self)
+	hud = preload("res://scripts/hud.gd").new()
+	add_child(hud)
+	hud.iniciar(self)
 	jugador.modelo.rotation.y = mira
 
 	ui.visible = true
@@ -141,6 +144,11 @@ func _process(_dt: float) -> void:
 	if jugador == null:
 		return
 	var p := jugador.global_position
+	# solo se dibuja la zona donde está el jugador (como showZone en la web)
+	var en_sur := Sur.en_sur(p.z)
+	if sur and sur.visible != en_sur:
+		sur.visible = en_sur
+		santiago.visible = not en_sur
 	# personaje o farol más cercano
 	var cerca = null
 	var mejor := 4.5
@@ -194,85 +202,16 @@ func viajar(destino: String) -> void:
 func altura(x: float, z: float) -> float:
 	if Sur.en_sur(z):
 		return Sur.altura(x, z)
-	var h := 0.0
-	var d := Vector2(x - CERRO.x, z - CERRO.z).length()
-	if d < CERRO.r:
-		var t := 1.0 - d / CERRO.r
-		h = CERRO.h * t * t * (3.0 - 2.0 * t) + sin(x * 0.21) * cos(z * 0.17) * 2.0 * t
-	if z > RIO.z0 - 6 and z < RIO.z1 + 6:
-		var c := (RIO.z0 + RIO.z1) * 0.5
-		var a := (RIO.z1 - RIO.z0) * 0.5 + 6
-		var k := clampf(1.0 - absf(z - c) / a, 0.0, 1.0)
-		h -= 4.0 * smoothstep(0.0, 0.35, k)
-	return h
-
-
-func _color_suelo(x: float, z: float, h: float) -> Color:
-	var n := (sin(x * 0.13) * cos(z * 0.11) + sin(x * 0.041 + z * 0.037)) * 0.25 + 0.5
-	if h > 6.0:
-		return Color(0.55, 0.53, 0.45).lerp(Color(0.42, 0.55, 0.30), n)
-	if h < -1.0:
-		return Color(0.55, 0.48, 0.36)
-	# calles de tierra en la ciudad
-	if absf(x) < 360 and z > -215 and z < 330:
-		var gx := fposmod(x + 50.0, 100.0)
-		var gz := fposmod(z + 50.0, 100.0)
-		if gx < 12.0 or gz < 12.0:
-			return Color(0.72, 0.62, 0.46).lerp(Color(0.66, 0.56, 0.42), n)
-	return Color(0.40, 0.58, 0.27).lerp(Color(0.50, 0.63, 0.30), n)
-
-
-func _crear_terreno() -> void:
-	var lado := int(MUNDO / PASO) + 1
-	var alturas := PackedFloat32Array()
-	alturas.resize(lado * lado)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mitad := MUNDO * 0.5
-	for j in lado:
-		for i in lado:
-			var x := -mitad + i * PASO
-			var z := -mitad + j * PASO
-			alturas[j * lado + i] = altura(x, z)
-	for j in lado - 1:
-		for i in lado - 1:
-			var v := []
-			for o in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-				var x: float = -mitad + (i + o.x) * PASO
-				var z: float = -mitad + (j + o.y) * PASO
-				var h := alturas[(j + o.y) * lado + i + o.x]
-				v.append([Vector3(x, h, z), _color_suelo(x, z, h)])
-			for k in [0, 1, 2, 1, 3, 2]:
-				st.set_color(v[k][1])
-				st.add_vertex(v[k][0])
-	st.generate_normals()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = mat
-	add_child(mi)
-
-	var cuerpo := StaticBody3D.new()
-	var forma := CollisionShape3D.new()
-	var hm := HeightMapShape3D.new()
-	hm.map_width = lado
-	hm.map_depth = lado
-	hm.map_data = alturas
-	forma.shape = hm
-	forma.scale = Vector3(PASO, 1, PASO)
-	cuerpo.add_child(forma)
-	add_child(cuerpo)
+	return Santiago.altura(x, z)
 
 
 func _crear_ambiente() -> void:
 	var env := Environment.new()
 	var cielo := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.32, 0.55, 0.88)
-	sm.sky_horizon_color = Color(0.74, 0.83, 0.92)
-	sm.ground_horizon_color = Color(0.74, 0.83, 0.92)
+	sm.sky_top_color = Color(0.22, 0.48, 0.86)
+	sm.sky_horizon_color = Color(0.80, 0.88, 0.93)
+	sm.ground_horizon_color = Color(0.80, 0.88, 0.93)
 	cielo.sky_material = sm
 	env.background_mode = Environment.BG_SKY
 	env.sky = cielo
@@ -282,7 +221,7 @@ func _crear_ambiente() -> void:
 	env.tonemap_exposure = 0.95
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.74, 0.83, 0.9)
-	env.fog_density = 0.0012
+	env.fog_density = 0.0005
 	env.fog_sky_affect = 0.25
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -316,8 +255,6 @@ func caja(pos: Vector3, tam: Vector3, color: Color, solida := true, rot_y := 0.0
 	mi.position = pos
 	mi.rotation.y = rot_y
 	add_child(mi)
-	if solida and tam.y > 2.5:
-		huellas.append([pos.x, pos.z, tam.x, tam.z, rot_y])
 	if solida:
 		var sb := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
@@ -328,188 +265,6 @@ func caja(pos: Vector3, tam: Vector3, color: Color, solida := true, rot_y := 0.0
 		mi.add_child(sb)
 	return mi
 
-
-## Techo a dos aguas de tejas.
-func techo(pos: Vector3, tam: Vector3, color := Color(0.70, 0.33, 0.22), rot_y := 0.0) -> void:
-	var mi := MeshInstance3D.new()
-	var pm := PrismMesh.new()
-	pm.size = tam
-	mi.mesh = pm
-	mi.material_override = _mat(color)
-	mi.position = pos
-	mi.rotation.y = rot_y
-	add_child(mi)
-
-
-## Casa colonial: muros de adobe encalado, techo de tejas.
-func casa(x: float, z: float, ancho: float, fondo: float, rot_y := 0.0, alto := 4.2) -> void:
-	var y := altura(x, z)
-	var muros := [Color(0.95, 0.93, 0.86), Color(0.93, 0.86, 0.72), Color(0.90, 0.80, 0.66), Color(0.84, 0.88, 0.90)]
-	caja(Vector3(x, y + alto * 0.5, z), Vector3(ancho, alto, fondo), muros[randi() % muros.size()], true, rot_y)
-	techo(Vector3(x, y + alto + 1.0, z), Vector3(ancho + 0.8, 2.0, fondo + 0.8), Color(0.70, 0.33, 0.22), rot_y)
-	# puerta
-	var puerta := Vector3(0, 1.1, fondo * 0.5 + 0.03).rotated(Vector3.UP, rot_y)
-	caja(Vector3(x, y, z) + puerta, Vector3(1.3, 2.2, 0.1), Color(0.38, 0.24, 0.14), false, rot_y)
-
-
-# ---------------------------------------------------------------- lugares
-
-func _crear_rio() -> void:
-	var agua := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(MUNDO, RIO.z1 - RIO.z0 + 4)
-	agua.mesh = pm
-	var m := _mat(Color(0.30, 0.52, 0.62, 0.85), 0.15)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.metallic = 0.2
-	agua.material_override = m
-	agua.position = Vector3(0, -1.6, (RIO.z0 + RIO.z1) * 0.5)
-	add_child(agua)
-	# Puente de Cal y Canto: tablero y arcos de piedra
-	var largo := RIO.z1 - RIO.z0 + 16
-	var cx := (PUENTE.x0 + PUENTE.x1) * 0.5
-	var cz := (RIO.z0 + RIO.z1) * 0.5
-	var piedra := Color(0.66, 0.60, 0.52)
-	caja(Vector3(cx, 0.35, cz), Vector3(PUENTE.x1 - PUENTE.x0, 0.7, largo), piedra)
-	for s in [-1, 1]:
-		caja(Vector3(cx + s * 5.2, 1.2, cz), Vector3(0.5, 1.0, largo), piedra.darkened(0.1))
-	for k in range(-2, 3):
-		caja(Vector3(cx, -1.8, cz + k * 9.0), Vector3(8.0, 3.6, 2.4), piedra.darkened(0.15))
-
-
-func _crear_plaza() -> void:
-	# empedrado
-	var suelo := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(76, 76)
-	suelo.mesh = pm
-	suelo.material_override = _mat(Color(0.56, 0.51, 0.44))
-	suelo.position.y = 0.03
-	add_child(suelo)
-	# pila de agua al centro
-	var pila := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 3.2
-	cm.bottom_radius = 3.4
-	cm.height = 0.9
-	pila.mesh = cm
-	pila.material_override = _mat(Color(0.7, 0.66, 0.58))
-	pila.position = Vector3(0, 0.45, 0)
-	add_child(pila)
-	var sb := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 3.4
-	cyl.height = 0.9
-	cs.shape = cyl
-	sb.add_child(cs)
-	pila.add_child(sb)
-	var agua := MeshInstance3D.new()
-	var am := CylinderMesh.new()
-	am.top_radius = 2.9
-	am.bottom_radius = 2.9
-	am.height = 0.1
-	agua.mesh = am
-	agua.material_override = _mat(Color(0.35, 0.6, 0.72), 0.1)
-	agua.position = Vector3(0, 0.92, 0)
-	add_child(agua)
-	caja(Vector3(0, 1.6, 0), Vector3(0.7, 2.2, 0.7), Color(0.68, 0.64, 0.56))
-	# faroles en las esquinas
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			caja(Vector3(sx * 34, 1.8, sz * 34), Vector3(0.25, 3.6, 0.25), Color(0.15, 0.13, 0.12))
-			var luz := OmniLight3D.new()
-			luz.light_color = Color(1.0, 0.8, 0.5)
-			luz.light_energy = 0.6
-			luz.omni_range = 9
-			luz.position = Vector3(sx * 34, 3.8, sz * 34)
-			add_child(luz)
-			caja(Vector3(sx * 34, 3.8, sz * 34), Vector3(0.6, 0.7, 0.6), Color(1.0, 0.85, 0.5), false)
-
-
-func _crear_edificios() -> void:
-	# Catedral en construcción (lado poniente de la Plaza)
-	caja(Vector3(-62, 7, 0), Vector3(34, 14, 60), Color(0.80, 0.74, 0.64))
-	caja(Vector3(-46, 11, -12), Vector3(6, 22, 6), Color(0.78, 0.72, 0.62))   # torre a medio hacer
-	for k in range(-2, 3):
-		caja(Vector3(-44.5, 9 + (k % 2) * 2, k * 6.0), Vector3(0.3, 18, 0.3), Color(0.55, 0.40, 0.25), false)   # andamios
-	# Real Audiencia y Cabildo (lado norte)
-	for d in [[-14.0, Color(0.92, 0.90, 0.84)], [14.0, Color(0.96, 0.94, 0.88)]]:
-		caja(Vector3(d[0], 4.5, -52), Vector3(26, 9, 16), d[1])
-		techo(Vector3(d[0], 10, -52), Vector3(27, 2, 17))
-		for a in range(-2, 3):
-			caja(Vector3(d[0] + a * 5.0, 2.2, -43.6), Vector3(0.7, 4.4, 0.7), Color(0.85, 0.82, 0.76))
-		caja(Vector3(d[0], 4.6, -43.6), Vector3(26, 0.5, 1.4), Color(0.85, 0.82, 0.76))
-	caja(Vector3(14, 12.5, -52), Vector3(4, 5, 4), Color(0.96, 0.94, 0.88))   # torre del Cabildo
-	# Consulado
-	casa(-120, 50, 30, 18, 0.0, 7.0)
-	# Real Casa de Moneda (grande, con patio)
-	var y := altura(-180, 205)
-	for lado in [[0.0, -24.0, 60.0, 8.0], [0.0, 24.0, 60.0, 8.0], [-26.0, 0.0, 8.0, 40.0], [26.0, 0.0, 8.0, 40.0]]:
-		caja(Vector3(-180 + lado[0], y + 4.5, 205 + lado[1]), Vector3(lado[2], 9, lado[3]), Color(0.94, 0.92, 0.86))
-	# Santa Lucía: ermita en la cima
-	casa(CERRO.x, CERRO.z, 6, 6, 0.3, 3.5)
-
-
-func _crear_ciudad() -> void:
-	## Manzanas de 100 m (calle de 12 m) alrededor de la Plaza, como el damero de Santiago.
-	var ocupados := [Vector2(0, 0), Vector2(-62, 0), Vector2(0, -50), Vector2(-120, 50), Vector2(-180, 205)]
-	for ix in range(-3, 4):
-		for iz in range(-2, 4):
-			var cx := ix * 100.0 + 6.0
-			var cz := iz * 100.0 + 6.0
-			if ix == 0 and iz == 0:
-				continue
-			if Vector2(cx - CERRO.x, cz - CERRO.z).length() < CERRO.r + 40:
-				continue
-			var saltar := false
-			for o in ocupados:
-				if Vector2(cx - o.x, cz - o.y).length() < 55:
-					saltar = true
-			if saltar:
-				continue
-			# casas por el borde de la manzana, mirando a la calle
-			for k in 5:
-				var t := -36.0 + k * 18.0
-				var w := randf_range(12, 16)
-				casa(cx + t, cz - 38, w, 10, PI)
-				casa(cx + t, cz + 38, w, 10, 0.0)
-			for k in range(1, 4):
-				var t := -36.0 + k * 18.0
-				casa(cx - 38, cz + t, 10, randf_range(12, 16), -PI / 2)
-				casa(cx + 38, cz + t, 10, randf_range(12, 16), PI / 2)
-
-
-func _crear_arboles() -> void:
-	var tronco := CylinderMesh.new()
-	tronco.top_radius = 0.25
-	tronco.bottom_radius = 0.35
-	tronco.height = 3.0
-	var copa := SphereMesh.new()
-	copa.radius = 2.2
-	copa.height = 3.6
-	var mt := _mat(Color(0.40, 0.28, 0.18))
-	var mc := _mat(Color(0.28, 0.48, 0.22))
-	for i in 260:
-		var x := randf_range(-560, 560)
-		var z := randf_range(-560, 560)
-		var en_ciudad := absf(x) < 360 and z > -215 and z < 360
-		var cerca_cerro := Vector2(x - CERRO.x, z - CERRO.z).length() < CERRO.r
-		if (en_ciudad and not cerca_cerro) or (z > RIO.z0 - 8 and z < RIO.z1 + 8):
-			continue
-		var y := altura(x, z)
-		var t := MeshInstance3D.new()
-		t.mesh = tronco
-		t.material_override = mt
-		t.position = Vector3(x, y + 1.5, z)
-		add_child(t)
-		var c := MeshInstance3D.new()
-		c.mesh = copa
-		c.material_override = mc
-		c.position = Vector3(x, y + 4.2, z)
-		var s := randf_range(0.8, 1.4)
-		c.scale = Vector3(s, s, s)
-		add_child(c)
 
 
 # ---------------------------------------------------------------- personajes
@@ -569,11 +324,8 @@ func _crear_faroles() -> void:
 		llama.material_override = mat
 		llama.position.y = 3.7
 		n.add_child(llama)
-		var luz := OmniLight3D.new()
-		luz.light_color = Color(1.0, 0.75, 0.4)
-		luz.light_energy = 1.2
-		luz.omni_range = 10
-		luz.position.y = 3.8
+		# sin luz real: en el modo Compatibilidad cada luz vuelve a dibujar todo lo que toca (muy lento en celular)
+		var luz := Node3D.new()
 		luz.visible = false
 		n.add_child(luz)
 		var etiqueta := Label3D.new()

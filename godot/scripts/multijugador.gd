@@ -9,6 +9,8 @@ const ANIMS := ["Idle", "Walking_A", "Running_A", "Jump_Idle", "Hit_A", "Block",
 const UNA_VEZ := ["Hit_A", "Block", "Throw", "Spellcast_Shoot", "Spellcast_Raise", "Spellcast_Long", "1H_Melee_Attack_Chop",
 	"1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab", "2H_Melee_Attack_Spin", "Sit_Floor_Down"]
 
+const FRASES_N := 8
+
 var main
 var url := ""
 var ws := WebSocketPeer.new()
@@ -19,6 +21,8 @@ var _envio := 0.0
 var _reintento := 0.0
 var _espera := 3.0
 var _estado_lbl: Label
+var _frase := -1
+var _frase_n := 0
 
 
 func iniciar(m) -> void:
@@ -92,7 +96,7 @@ func _enviar_estado() -> void:
 		"n": Partida.nombre, "b": Partida.bando, "c": Partida.clase, "g": Partida.genero,
 		"k": main.combate.m_activo().id if main.combate else "yo",
 		"x": snappedf(p.x, 0.01), "y": snappedf(p.y, 0.01), "z": snappedf(p.z, 0.01),
-		"r": snappedf(j.mirada(), 0.01), "a": j.anim_actual,
+		"r": snappedf(j.mirada(), 0.01), "a": j.anim_actual, "s": _frase, "st": _frase_n,
 	}
 	ws.send_text(JSON.stringify({"t": "estado", "d": d}))
 
@@ -137,9 +141,14 @@ func _validar(d) -> Dictionary:
 		var v = d.get(clave, 0.0)
 		if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
 			return {}
-		nums.append(clampf(float(v), -1000.0, 1000.0))
+		nums.append(clampf(float(v), -4000.0, 4000.0))
 	var a := str(d.get("a", "Idle"))
+	var fs = d.get("s", -1)
+	var fn = d.get("st", 0)
+	var frase := int(fs) if (typeof(fs) == TYPE_INT or typeof(fs) == TYPE_FLOAT) else -1
 	return {
+		"s": frase if frase >= 0 and frase < FRASES_N else -1,
+		"st": int(fn) if (typeof(fn) == TYPE_INT or typeof(fn) == TYPE_FLOAT) else 0,
 		"n": str(d.get("n", "Jugador")).strip_edges().left(16), "b": b, "c": c,
 		"g": "f" if str(d.get("g", "m")) == "f" else "m", "k": k,
 		"pos": Vector3(nums[0], nums[1], nums[2]), "r": nums[3], "a": a if a in ANIMS else "Idle",
@@ -165,6 +174,9 @@ func _estado_otro(id: String, datos, avisar: bool) -> void:
 			main.ui.aviso("%s entró al juego" % d.n, Datos.BANDOS[d.b].nombre)
 		_actualizar_lbl()
 	o.nombre = d.n
+	if d.s >= 0 and d.st != o.get("st", 0):
+		burbuja(o.nodo, main.hud.FRASES[d.s])
+	o.st = d.st
 	o.etiqueta.text = "%s\n%s" % [d.n, Datos.rol_completo(d.b, d.c, d.g)]
 	o.pos = d.pos
 	o.rot = d.r
@@ -218,3 +230,32 @@ func _actualizar_lbl() -> void:
 	var sala := Partida.sala if Partida.sala != "" else "santiago"
 	if conectado:
 		_estado_lbl.text = "Sala «%s» · %d jugador%s" % [sala, otros.size() + 1, "" if otros.size() == 0 else "es"]
+
+
+## Frase rápida (sin chat libre): se muestra sobre tu cabeza y la ven los demás.
+func decir(i: int) -> void:
+	_frase = i
+	_frase_n += 1
+	burbuja(main.jugador, main.hud.FRASES[i])
+	_envio = 0.0
+
+
+func burbuja(nodo: Node3D, texto: String) -> void:
+	var vieja = nodo.get_node_or_null("Burbuja")
+	if vieja:
+		vieja.queue_free()
+	var et := Label3D.new()
+	et.name = "Burbuja"
+	et.text = texto
+	et.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	et.font_size = 44
+	et.outline_size = 12
+	et.pixel_size = 0.007
+	et.position.y = 3.1
+	et.no_depth_test = true
+	et.modulate = Color(1, 0.95, 0.8)
+	nodo.add_child(et)
+	var t := et.create_tween()
+	t.tween_interval(3.5)
+	t.tween_property(et, "modulate:a", 0.0, 0.5)
+	t.tween_callback(et.queue_free)

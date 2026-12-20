@@ -33,10 +33,17 @@ var _joy_dedo := -1
 var _joy_centro := Vector2.ZERO
 var _cam_dedo := -1
 var _botones: Array = []     # botones táctiles: tocarlos no gira la cámara
+var _ayuda: Label
+var _franja_aviso: Control
+var _btn_saltar: Button
+var fichas_n := 0
+var fichas_total := 0
+var hablar_si := false
+var hablar_texto := "Hablar"
 
 
 func _ready() -> void:
-	_es_tactil = DisplayServer.is_touchscreen_available()
+	_es_tactil = Partida.tactil()
 	var raiz := Control.new()
 	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -71,6 +78,7 @@ func _ready() -> void:
 	vm.add_child(_mision_s)
 
 	var ayuda := Label.new()
+	_ayuda = ayuda
 	ayuda.text = "Joystick: moverse · Arrastra a la derecha: cámara" if _es_tactil else "WASD: moverse · Shift: correr · Espacio: saltar · E: hablar · Arrastra el mouse: cámara"
 	_estilo_texto(ayuda, 15)
 	_abajo.call_deferred(ayuda, false, Vector2(16, -34))
@@ -79,7 +87,17 @@ func _ready() -> void:
 
 	# aviso de lugar descubierto
 	var arriba := _franja(raiz, 0.0, 56.0)
+	_franja_aviso = arriba
 	_aviso = _panel(arriba)
+	var st_av := StyleBoxFlat.new()
+	st_av.bg_color = Color(0.043, 0.063, 0.125, 0.85)
+	st_av.border_color = Color(0.965, 0.851, 0.541, 0.45)
+	st_av.set_border_width_all(1)
+	st_av.set_corner_radius_all(20)
+	st_av.set_content_margin_all(12)
+	st_av.content_margin_left = 22
+	st_av.content_margin_right = 22
+	_aviso.add_theme_stylebox_override("panel", st_av)
 	_aviso.custom_minimum_size = Vector2(520, 0)
 	var va := VBoxContainer.new()
 	_aviso.add_child(va)
@@ -129,6 +147,7 @@ func _ready() -> void:
 	raiz.add_child(_btn_hablar)
 	if _es_tactil:
 		var saltar := Button.new()
+		_btn_saltar = saltar
 		saltar.text = "Saltar"
 		saltar.add_theme_font_size_override("font_size", 24)
 		_abajo.call_deferred(saltar, true, Vector2(-330, -250))
@@ -234,6 +253,8 @@ func _estilo_texto(l: Label, tam: int) -> void:
 
 func _process(dt: float) -> void:
 	_process_anchos()
+	if _joy_base:
+		_joy_base.queue_redraw()
 	if _aviso.visible:
 		_aviso_tiempo -= dt
 		if _aviso_tiempo <= 0:
@@ -257,6 +278,8 @@ func _process_anchos() -> void:
 	_dialogo.custom_minimum_size.x = _ancho(640)
 	_dialogo_texto.custom_minimum_size.x = _ancho(640) - 40
 	_aviso.custom_minimum_size.x = _ancho(520)
+	var vps := get_viewport().get_visible_rect().size
+	_franja_aviso.offset_top = vps.y * 0.2 if vps.y > vps.x else vps.y * 0.13
 
 
 ## Panel grande con título y texto (admite [b]negrita[/b]). al_cerrar se llama al tocar el botón.
@@ -289,6 +312,8 @@ func mostrar_mision(titulo: String, objetivo: String, extra := "") -> void:
 
 func mostrar_fichas(n: int, total: int) -> void:
 	_lugares.text = "Fichas de historia: %d / %d" % [n, total]
+	fichas_n = n
+	fichas_total = total
 
 func mostrar_jugador(nombre: String, rol: String, color: Color) -> void:
 	_quien.text = "%s · %s" % [nombre, rol]
@@ -302,7 +327,9 @@ func aviso(titulo: String, texto: String) -> void:
 	_aviso_tiempo = 6.0
 
 func mostrar_boton_hablar(si: bool, texto := "Hablar") -> void:
-	_btn_hablar.visible = si and not _dialogo.visible
+	_btn_hablar.visible = si and not _dialogo.visible and not _btn_hablar.has_meta("oculto")
+	hablar_si = si and not _dialogo.visible
+	hablar_texto = texto
 	_btn_hablar.text = texto if _es_tactil else texto + " (E)"
 
 func dialogo_abierto() -> bool:
@@ -348,8 +375,11 @@ func registrar_boton(b: Control) -> void:
 
 func _sobre_boton(p: Vector2) -> bool:
 	for b in _botones:
-		if is_instance_valid(b) and b.is_visible_in_tree() and b.get_global_rect().has_point(p):
+		if is_instance_valid(b) and b.is_visible_in_tree() and (b.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, b.size)).has_point(p):
 			return true
+	var m = get_tree().current_scene
+	if m and m.get("hud") and m.hud.sobre_boton(p):
+		return true
 	return false
 
 
@@ -359,7 +389,8 @@ func _input(e: InputEvent) -> void:
 	var ancho := get_viewport().get_visible_rect().size.x
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			if e.position.x < ancho * 0.4 and _joy_dedo == -1:
+			var alto := get_viewport().get_visible_rect().size.y
+			if e.position.x < ancho * 0.4 and e.position.y > alto * 0.3 and _joy_dedo == -1 and not _sobre_boton(e.position):
 				_joy_dedo = e.index
 				_joy_centro = e.position
 			elif e.position.x >= ancho * 0.4 and _cam_dedo == -1 and not _sobre_boton(e.position):
@@ -380,8 +411,18 @@ func _input(e: InputEvent) -> void:
 			get_tree().current_scene.jugador.girar_camara(e.relative * 1.4)
 
 
+## Joystick como en la web: un círculo fijo abajo a la izquierda; al tocar, se centra bajo el dedo.
 func _dibujar_joystick() -> void:
+	var m = get_tree().current_scene
+	var k: float = m.hud.k if m and m.get("hud") else 1.0
+	var radio := 65.0 * k
+	var c := _joy_centro
 	if _joy_dedo == -1:
-		return
-	_joy_base.draw_circle(_joy_centro, 70, Color(1, 1, 1, 0.18))
-	_joy_base.draw_circle(_joy_centro + joystick * 70, 30, Color(1, 1, 1, 0.5))
+		var alto := get_viewport().get_visible_rect().size.y
+		c = Vector2(30 * k + radio, alto - 40 * k - radio)
+		if m and m.get("hud") and m.hud.vertical:
+			c.y -= 40 * k
+	_joy_base.draw_circle(c, radio, Color(1, 1, 1, 0.08))
+	_joy_base.draw_arc(c, radio, 0, TAU, 48, Color(1, 1, 1, 0.2), 2.0 * k, true)
+	_joy_base.draw_circle(c + joystick * radio, 28 * k, Color(1, 1, 1, 0.33))
+	_joy_base.draw_arc(c + joystick * radio, 28 * k, 0, TAU, 32, Color(1, 1, 1, 0.5), 2.0 * k, true)

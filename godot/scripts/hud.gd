@@ -1,0 +1,664 @@
+extends CanvasLayer
+## Interfaz del juego igual a la versión web (f_ui.js + head.html):
+## minimapa redondo con el nombre del lugar, misión, botones de arriba (Solo tú, frases,
+## Menú, Reales, Fichas, Mapa, ?), equipo a la derecha, vida y experiencia abajo,
+## casillas de habilidades 1-4 y botones redondos (Atacar, Bloquear, Saltar, Correr, Hablar).
+## Se dibuja todo en un solo lienzo, en «píxeles de la web», y se escala a la pantalla.
+
+const ORO := Color("#f6d98a")
+const FONDO := Color(0.043, 0.063, 0.125, 0.69)
+const FRASES := ["¡Hola!", "¡Sígueme!", "¡Ayuda!", "¡Gracias!", "¡Bien hecho!", "¡Vamos!", "¡Mari mari!", "¡Espérame!"]
+
+var main
+var k := 1.0                 # escala: píxeles de pantalla por píxel de la web
+var vw := 1280.0
+var vh := 720.0
+var chico := false
+var tactil := false
+var vertical := false
+var lienzo: Control
+var mini: Control
+var _f: Font
+var _fb: FontVariation
+var _zonas: Array = []       # [{r: Rect2 o círculo, id, mantener}]
+var _apretados := {}         # índice de toque (o -10 = mouse) -> id
+var _frases_abiertas := false
+var _t := 0.0
+var _lugar := ""
+var _lugar_t := 0.0
+var _dist := ""
+
+
+func iniciar(m) -> void:
+	main = m
+	layer = 2
+	tactil = main.ui.es_tactil()
+	_f = ThemeDB.fallback_font
+	_fb = FontVariation.new()
+	_fb.base_font = _f
+	_fb.variation_embolden = 0.7
+	lienzo = Control.new()
+	lienzo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lienzo.draw.connect(_dibujar)
+	add_child(lienzo)
+	mini = Control.new()
+	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """
+shader_type canvas_item;
+uniform vec2 centro;
+uniform float radio;
+varying vec2 lp;
+void vertex(){ lp = VERTEX; }
+void fragment(){
+	if (distance(lp, centro) > radio) discard;
+	COLOR = texture(TEXTURE, UV) * COLOR;
+}
+"""
+	var mt := ShaderMaterial.new()
+	mt.shader = sh
+	mini.material = mt
+	mini.draw.connect(_dibujar_mini)
+	add_child(mini)
+	move_child(mini, 0)
+	_esconder_viejo()
+
+
+## Esconde los controles anteriores (quedan funcionando por dentro).
+func _esconder_viejo() -> void:
+	var ui = main.ui
+	for c in [ui._quien, ui._lugares, ui._mision_t.get_parent(), ui._ayuda, ui._btn_hablar, ui._btn_saltar]:
+		if c:
+			c.visible = false
+			c.set_meta("oculto", true)
+	var cb = main.combate
+	cb._caja_retratos.visible = false
+	for b in [cb._btn_hab, cb._btn_esp, cb._btn_atacar, cb._btn_bloq] + cb._btn_mito:
+		if b:
+			b.visible = false
+			b.set_meta("oculto", true)
+	main.mapa.mini.set_meta("oculto", true)
+	main.mapa._btn_mapa.set_meta("oculto", true)
+	main.menu._btn_abrir.visible = false
+	main.menu._btn_abrir.set_meta("oculto", true)
+	if main.red and main.red._estado_lbl:
+		main.red._estado_lbl.visible = false
+		main.red._estado_lbl.set_meta("oculto", true)
+
+
+func _modal() -> bool:
+	return main.ui.dialogo_abierto() or main.menu._panel.visible or main.menu._album.visible or main.mapa.grande.visible \
+		or main.extras.abierta() or main.arbol.abierto() or get_tree().paused
+
+
+func _process(dt: float) -> void:
+	if main == null or main.jugador == null:
+		return
+	_t += dt
+	if main.combate._caja_retratos.visible:
+		_esconder_viejo()   # el equipo cambió y se rearmaron los botones viejos
+	var vp := get_viewport().get_visible_rect().size
+	vertical = vp.y > vp.x
+	if tactil:
+		k = vp.x / 400.0 if vertical else vp.y / 330.0
+	else:
+		k = maxf(vp.y / 800.0, 0.8)
+	vw = vp.x / k
+	vh = vp.y / k
+	chico = vh < 520 or vw < 700
+	transform = Transform2D(0, Vector2(k, k), 0, Vector2.ZERO)
+	lienzo.size = Vector2(vw, vh)
+	var oculto := _modal()
+	visible = not main.mapa.grande.visible and not main.menu._panel.visible
+	lienzo.visible = true
+	# nombre del lugar (cada tanto, como la web)
+	_lugar_t -= dt
+	if _lugar_t <= 0:
+		_lugar_t = 0.2
+		var p: Vector3 = main.jugador.global_position
+		_lugar = Sur.lugar(p.x, p.z) if Sur.en_sur(p.z) else Santiago.lugar(p.x, p.z)
+		_dist = _distancia_objetivo()
+	if oculto:
+		_apretados.clear()
+	lienzo.queue_redraw()
+	mini.queue_redraw()
+
+
+func _distancia_objetivo() -> String:
+	var obj = main.historia.objetivo()
+	if obj == null:
+		return ""
+	var p: Vector3 = main.jugador.global_position
+	var d := Vector2(obj.x - p.x, obj.y - p.z).length()
+	var quien := ""
+	for id in main.historia.npcs:
+		var n = main.historia.npcs[id]
+		var q: Vector3 = n.nodo.global_position
+		if Vector2(q.x - obj.x, q.z - obj.y).length() < 3.0:
+			quien = n.d.name
+			break
+	return ("%s · %d m" % [quien, int(d)]) if quien != "" else "a %d m" % int(d)
+
+
+# ---------------------------------------------------------------- dibujo
+
+func _texto(pos: Vector2, t: String, tam: int, col := Color.WHITE, fuente: Font = null, alin := HORIZONTAL_ALIGNMENT_LEFT, ancho := -1.0) -> void:
+	var f := fuente if fuente else _f
+	lienzo.draw_string_outline(f, pos, t, alin, ancho, tam, 4, Color(0, 0, 0, 0.55))
+	lienzo.draw_string(f, pos, t, alin, ancho, tam, col)
+
+
+func _ancho(t: String, tam: int, fuente: Font = null) -> float:
+	return (fuente if fuente else _f).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+
+
+var _cajas := {}
+func _caja_redonda(r: Rect2, col: Color, radio: float, borde := Color(0, 0, 0, 0), grosor := 1.0) -> void:
+	var clave := "%s|%s|%s|%s|%s" % [col.to_html(), radio, borde.to_html(), grosor, minf(r.size.x, r.size.y) < radio * 2]
+	if _cajas.has(clave):
+		lienzo.draw_style_box(_cajas[clave], r)
+		return
+	var sb := StyleBoxFlat.new()
+	_cajas[clave] = sb
+	sb.bg_color = col
+	sb.set_corner_radius_all(int(radio))
+	sb.corner_detail = 6
+	if borde.a > 0:
+		sb.border_color = borde
+		sb.set_border_width_all(int(ceil(grosor)))
+	sb.anti_aliasing = true
+	lienzo.draw_style_box(sb, r)
+
+
+func _zona(id: String, r, mantener := false) -> void:
+	_zonas.append({"r": r, "id": id, "mantener": mantener})
+
+
+func _dibujar() -> void:
+	_zonas.clear()
+	if _modal() and not main.ui.dialogo_abierto():
+		return
+	_dibujar_minimapa_marco()
+	_dibujar_mision()
+	_dibujar_arriba()
+	_dibujar_equipo()
+	_dibujar_abajo()
+	_dibujar_casillas()
+	_dibujar_acciones()
+	if _frases_abiertas:
+		_dibujar_frases()
+
+
+func _mini_rect() -> Rect2:
+	var s := 104.0 if chico else 150.0
+	var m := 10.0 if chico else 14.0
+	return Rect2(m, m, s, s)
+
+
+func _dibujar_minimapa_marco() -> void:
+	var r := _mini_rect()
+	var c := r.get_center()
+	lienzo.draw_circle(c + Vector2(0, 2), r.size.x / 2 + 4, Color(0, 0, 0, 0.3))
+	lienzo.draw_arc(c, r.size.x / 2 - 1.5, 0, TAU, 64, Color("#e9d7a3"), 3.0, true)
+	_texto(Vector2(c.x - 4, r.position.y + 14), "N", 11, Color("#e9d7a3"), _fb)
+	_zona("mapa", {"c": c, "r": r.size.x / 2})
+	_texto(Vector2(r.position.x - 20, r.end.y + 15), _lugar, 11 if chico else 12, Color(1, 1, 1, 0.95), null, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 40)
+
+
+func _dibujar_mini() -> void:
+	var r := _mini_rect()
+	mini.position = r.position
+	mini.size = r.size
+	(mini.material as ShaderMaterial).set_shader_parameter("centro", r.size / 2)
+	(mini.material as ShaderMaterial).set_shader_parameter("radio", r.size.x / 2 - 2)
+	if _modal() and not main.ui.dialogo_abierto():
+		return
+	var rr := Rect2(Vector2.ZERO, r.size)
+	var metros := 170.0
+	var j: Vector3 = main.jugador.global_position
+	var o := Vector2(j.x, j.z) - Vector2(metros, metros) * 0.5
+	mini.draw_rect(rr, Color("#2a3a2a"))
+	var rg: Dictionary = main.mapa.region()
+	var src := Rect2((o - Vector2(rg.x0, rg.z0)) / rg.res, Vector2(metros, metros) / rg.res)
+	mini.draw_texture_rect_region(rg.tex, rr, src)
+	main.mapa._marcas(mini, rr, o, metros, false)
+
+
+func _dibujar_mision() -> void:
+	var ui = main.ui
+	var titulo: String = ui._mision_t.text
+	if titulo == "":
+		return
+	var x := 6.0 if chico else 14.0
+	var y := (138.0 if chico else 196.0)
+	var ancho := 210.0 if chico else 280.0
+	var pad := Vector2(8, 6) if chico else Vector2(12, 8)
+	var tt := 13 if chico else 15
+	var to := 12 if chico else 14
+	var lineas := []
+	lineas.append([titulo, tt, ORO, _fb, true])
+	lineas.append([ui._mision_o.text, to, Color.WHITE, _f, false])
+	if _dist != "":
+		lineas.append([_dist, 12, Color(1, 1, 1, 0.75), _f, false])
+	if ui._mision_s.visible and ui._mision_s.text != "":
+		lineas.append([ui._mision_s.text, 13 if not chico else 12, Color("#9fe3ff"), _f, false])
+	# alto total con ajuste de líneas
+	var alto := pad.y * 2
+	var bloques := []
+	for l in lineas:
+		var w: float = ancho - pad.x * 2 - (16.0 if l[4] else 0.0)
+		var sz: Vector2 = l[3].get_multiline_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, w, l[1])
+		bloques.append([l, sz.y, w])
+		alto += sz.y + 2
+	var r := Rect2(x, y, ancho, alto)
+	var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	var c0 := Color(0.043, 0.063, 0.125, 0.75)
+	var c1 := Color(0.043, 0.063, 0.125, 0.0)
+	lienzo.draw_polygon(pts, PackedColorArray([c0, c1, c1, c0]))
+	var cy := y + pad.y
+	for b in bloques:
+		var l: Array = b[0]
+		var lx := x + pad.x
+		if l[4]:
+			var d := Vector2(lx + 5, cy + l[1] * 0.55)
+			lienzo.draw_colored_polygon(PackedVector2Array([d + Vector2(0, -4.5), d + Vector2(4.5, 0), d + Vector2(0, 4.5), d + Vector2(-4.5, 0)]), ORO)
+			lx += 16
+		lienzo.draw_multiline_string_outline(l[3], Vector2(lx, cy + l[1] * 0.95), l[0], HORIZONTAL_ALIGNMENT_LEFT, b[2], l[1], -1, 4, Color(0, 0, 0, 0.5))
+		lienzo.draw_multiline_string(l[3], Vector2(lx, cy + l[1] * 0.95), l[0], HORIZONTAL_ALIGNMENT_LEFT, b[2], l[1], -1, l[2])
+		cy += b[1] + 2
+
+
+func _pastilla(x_der: float, y: float, partes: Array, id: String) -> float:
+	## partes: [[texto, color], ...]; devuelve el borde izquierdo
+	var tam := 13
+	var w := 24.0
+	for p in partes:
+		w += _ancho(p[0], tam, _fb if p[1] == ORO else _f)
+	w += 6.0 * (partes.size() - 1)
+	var r := Rect2(x_der - w, y, w, 28)
+	_caja_redonda(r, FONDO, 14, Color(1, 1, 1, 0.16))
+	var cx := r.position.x + 12
+	for p in partes:
+		var f := _fb if p[1] == ORO else _f
+		_texto(Vector2(cx, y + 19), p[0], tam, p[1], f)
+		cx += _ancho(p[0], tam, f) + 6
+	_zona(id, r)
+	return r.position.x
+
+
+var _alto_arriba := 36.0
+func _dibujar_arriba() -> void:
+	var m := 8.0 if chico else 14.0
+	var y := 8.0 if chico else 12.0
+	var pills := []
+	var red = main.red
+	if red and red.url != "" and Partida.en_linea:
+		var n: int = red.otros.size() + 1
+		var txt := "Solo tú" if n == 1 else "%d en línea" % n
+		if not red.conectado:
+			txt = "Conectando…"
+		pills.append([[[txt, Color.WHITE]], "linea"])
+		pills.append([[["Frases", Color.WHITE]], "frases"])
+	pills.append([[["Menú", Color.WHITE]], "menu"])
+	pills.append([[["Reales", Color.WHITE], [str(Partida.reales), ORO]], "reales"])
+	pills.append([[["Fichas", Color.WHITE], ["%d/%d" % [main.ui.fichas_n, main.ui.fichas_total], ORO]], "fichas"])
+	pills.append([[["Mapa", Color.WHITE]], "mapa"])
+	pills.append([[["?", Color.WHITE]], "ayuda"])
+	var limite := _mini_rect().end.x + 10
+	var x := vw - m
+	var fila := 0
+	for i in range(pills.size() - 1, -1, -1):
+		var p: Array = pills[i]
+		var w := 24.0
+		for q in p[0]:
+			w += _ancho(q[0], 13, _fb) + 6
+		if x - w < limite and x < vw - m:
+			fila += 1
+			x = vw - m
+		var izq := _pastilla(x, y + fila * 34, p[0], p[1])
+		if p[1] == "linea":
+			_icono_personas(Vector2(izq - 2, y + fila * 34 + 14))
+		x = izq - 8
+	_alto_arriba = y + (fila + 1) * 34
+
+
+func _icono_personas(p: Vector2) -> void:
+	pass
+
+
+func _dibujar_equipo() -> void:
+	var cb = main.combate
+	var m := 8.0 if chico else 14.0
+	var y := _alto_arriba + (6.0 if chico else 8.0)
+	var foto := 38.0 if chico else 44.0
+	for i in cb.miembros.size():
+		var mb: Dictionary = cb.miembros[i]
+		var activo: bool = i == cb.activo
+		var vivo: bool = mb.vida > 0
+		var ancho := foto + 26.0 if chico else 230.0
+		var r := Rect2(vw - m - ancho, y, ancho, foto + 8)
+		var c0 := Color(0.23, 0.2, 0.125, 0.88) if activo else Color(0.043, 0.063, 0.125, 0.82)
+		var c1 := Color(0.043, 0.063, 0.125, 0.38)
+		_caja_redonda(r, c0.lerp(c1, 0.35), (foto + 8) / 2, ORO if activo else Color(0, 0, 0, 0), 1.5)
+		var centro := Vector2(r.end.x - 6 - foto / 2, r.position.y + 4 + foto / 2)
+		var col: Color = Datos.BANDOS[Partida.bando].color if mb.id == "yo" else Color.from_hsv(fposmod(0.08 + i * 0.27, 1.0), 0.45, 0.6)
+		if not vivo:
+			col = Color(0.35, 0.35, 0.35)
+		lienzo.draw_circle(centro, foto / 2, Color("#2a3550"))
+		lienzo.draw_circle(centro, foto / 2 - 3, col.darkened(0.15))
+		var ini: String = str(mb.kit.nombre).left(1).to_upper()
+		_texto(centro + Vector2(-foto / 2, foto * 0.2), ini, int(foto * 0.5), Color(1, 1, 1, 0.95), _fb, HORIZONTAL_ALIGNMENT_CENTER, foto)
+		var frac: float = clampf(mb.vida / mb.max, 0.0, 1.0)
+		lienzo.draw_arc(centro, foto / 2 - 1, 0, TAU, 40, Color(1, 1, 1, 0.27), 2.0, true)
+		if frac > 0:
+			lienzo.draw_arc(centro, foto / 2 - 1, -PI / 2, -PI / 2 + TAU * frac, 40, Color("#7ee07a"), 2.5, true)
+		_texto(Vector2(r.position.x + 6, centro.y + 4), str(i + 1), 11, Color(1, 1, 1, 0.7))
+		if not chico:
+			var nx := r.position.x + 22
+			var nw := centro.x - foto / 2 - 8 - nx
+			_texto(Vector2(nx, r.position.y + 20), "%s · Nv.%d" % [mb.kit.nombre, mb.lvl], 13, Color.WHITE, _fb, HORIZONTAL_ALIGNMENT_RIGHT, nw)
+			var hb := Rect2(nx, r.position.y + 28, nw, 4)
+			lienzo.draw_rect(hb, Color(1, 1, 1, 0.15))
+			lienzo.draw_rect(Rect2(hb.position, Vector2(hb.size.x * frac, 4)), Color("#7ee07a"))
+		_zona("equipo%d" % i, r)
+		y += foto + 8 + 8
+
+
+func _dibujar_abajo() -> void:
+	var cb = main.combate
+	var mb: Dictionary = cb.m_activo()
+	var ancho := vw * 0.44 if chico else minf(420.0, vw * 0.6)
+	if vertical:
+		ancho = vw * 0.6
+	var abajo := 10.0 if chico else 18.0
+	var x := (vw - ancho) / 2
+	var yb := vh - abajo - 3
+	# xp
+	var xp_frac: float = clampf(float(mb.xp) / float(Datos.xp_nivel(mb.lvl)), 0.0, 1.0)
+	_caja_redonda(Rect2(x, yb, ancho, 3), Color(1, 1, 1, 0.11), 2)
+	if xp_frac > 0:
+		_caja_redonda(Rect2(x, yb, ancho * xp_frac, 3), ORO, 2)
+	# vida
+	var hy := yb - 5 - 9
+	var frac: float = clampf(mb.vida / mb.max, 0.0, 1.0)
+	_caja_redonda(Rect2(x, hy, ancho, 9), Color(0, 0, 0, 0.5), 5, Color(1, 1, 1, 0.2))
+	if frac > 0:
+		var w := (ancho - 2) * frac
+		var pts := PackedVector2Array([Vector2(x + 1, hy + 1), Vector2(x + 1 + w, hy + 1), Vector2(x + 1 + w, hy + 8), Vector2(x + 1, hy + 8)])
+		var a := Color("#55c95a")
+		var b := Color("#55c95a").lerp(Color("#9df08f"), frac)
+		lienzo.draw_polygon(pts, PackedColorArray([a, b, b, a]))
+	_texto(Vector2(x, hy + 8), "%d / %d" % [int(mb.vida), int(mb.max)], 9, Color.WHITE, null, HORIZONTAL_ALIGNMENT_CENTER, ancho)
+	# nombre y nivel
+	var nombre: String = Partida.nombre if mb.id == "yo" else str(mb.kit.nombre)
+	var t1 := nombre + " · "
+	var t2 := "Nv. %d" % mb.lvl
+	var w1 := _ancho(t1, 13)
+	var w2 := _ancho(t2, 13, _fb)
+	var tx := (vw - w1 - w2) / 2
+	_texto(Vector2(tx, hy - 6), t1, 13)
+	_texto(Vector2(tx + w1, hy - 6), t2, 13, ORO, _fb)
+
+
+func _casillas_rect() -> Array:
+	var s := 52.0 if vh < 500 else 62.0
+	var gap := 6.0 if vh < 500 else 8.0
+	var total := s * 4 + gap * 3
+	var x := (vw - total) / 2
+	var y := vh - (50.0 if vh < 500 else 64.0) - s
+	if vertical:
+		y = vh - 270.0 - s
+	var out := []
+	for i in 4:
+		out.append(Rect2(x + i * (s + gap), y, s, s))
+	return out
+
+
+func _dibujar_casillas() -> void:
+	var cb = main.combate
+	var mb: Dictionary = cb.m_activo()
+	var rs := _casillas_rect()
+	for i in 4:
+		var r: Rect2 = rs[i]
+		var nombre := ""
+		var listo := false
+		var vacio := false
+		var cd := 0.0
+		var pct := -1
+		match i:
+			0:
+				nombre = mb.kit.habilidad.n
+				cd = mb.cd
+				listo = cd <= 0
+			1:
+				nombre = mb.kit.especial.n
+				listo = mb.energia >= 100
+				if not listo:
+					pct = int(mb.energia)
+			_:
+				var id: String = Partida.ranuras_mito[i - 2]
+				if id == "":
+					vacio = true
+				else:
+					nombre = Datos.PODERES[id].n
+					cd = cb.mito_cd.get(id, 0.0)
+					listo = cd <= 0
+		var a := 0.45 if vacio else 1.0
+		if listo:
+			lienzo.draw_rect(r.grow(3), Color(ORO, 0.18))
+		_caja_redonda(r, Color(0.043, 0.063, 0.125, 0.78 * a + 0.1), 10, ORO if listo else Color(1, 1, 1, 0.33 * a), 2)
+		var c := r.get_center() + Vector2(0, -3 if not chico else 0)
+		if vacio:
+			lienzo.draw_circle(c, 2, Color(1, 1, 1, 0.5))
+		elif pct >= 0:
+			_texto(Vector2(r.position.x, c.y + 8), "%d%%" % pct, 20, Color.WHITE, _fb, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		else:
+			_icono_casilla(i, c, r.size.x * 0.2)
+		if not vacio and r.size.x > 56 and pct < 0:
+			_texto(Vector2(r.position.x + 2, r.end.y - 6), nombre, 9, Color(1, 1, 1, 0.85), null, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 4)
+		_texto(Vector2(r.position.x + 5, r.position.y + 13), str(i + 1) if tactil else ["Q", "R", "Z", "X"][i], 11, ORO, _fb)
+		if cd > 0:
+			_caja_redonda(r, Color(0, 0, 0, 0.62), 10)
+			_texto(Vector2(r.position.x, c.y + 6), str(ceili(cd)), 16, Color.WHITE, _fb, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		_zona("casilla%d" % i, r)
+
+
+func _estrella(c: Vector2, r: float, puntas: int, col: Color, adentro := 0.45) -> void:
+	var pts := PackedVector2Array()
+	for q in puntas * 2:
+		var rr := r if q % 2 == 0 else r * adentro
+		var a := -PI / 2 + q * PI / puntas
+		pts.append(c + Vector2(cos(a), sin(a)) * rr)
+	lienzo.draw_colored_polygon(pts, col)
+
+
+func _icono_casilla(i: int, c: Vector2, s: float) -> void:
+	match i:
+		0:
+			_estrella(c, s * 1.1, 6, Color.WHITE, 0.4)
+		1:
+			_estrella(c, s * 1.2, 8, ORO, 0.45)
+		_:
+			var p := PackedVector2Array([c + Vector2(-s, s * 0.6), c + Vector2(-s, -s * 0.5), c + Vector2(-s * 0.5, 0), c + Vector2(0, -s * 0.9), c + Vector2(s * 0.5, 0), c + Vector2(s, -s * 0.5), c + Vector2(s, s * 0.6)])
+			lienzo.draw_colored_polygon(p, Color(0.8, 0.7, 1.0))
+
+
+## Botones redondos de la derecha (#acts en la web).
+func _acciones() -> Array:
+	var der := 22.0
+	var abajo := 22.0 + (40.0 if vertical else 0.0)
+	var base := Vector2(vw - der, vh - abajo)    # esquina inferior derecha del bloque
+	var out := []
+	# [id, centro, diámetro, texto, mantener, borde]
+	out.append(["atacar", base + Vector2(-42, -42), 84.0, "Atacar", false])
+	if tactil:
+		out.append(["saltar", base + Vector2(-170 - 28, -28), 56.0, "Saltar", false])
+		out.append(["correr", base + Vector2(-92 - 26, -86 - 26), 52.0, "Correr", true])
+		out.append(["bloquear", base + Vector2(-150 - 28, -150 - 28), 56.0, "Bloquear", true])
+		if main.ui.hablar_si:
+			out.append(["hablar", base + Vector2(-160 - 26, -74 - 26 - 60), 52.0, main.ui.hablar_texto, false])
+	return out
+
+
+func _dibujar_acciones() -> void:
+	for a in _acciones():
+		var c: Vector2 = a[1]
+		var r: float = a[2] / 2
+		var apretado: bool = _apretados.values().has(a[0])
+		var fondo := Color(0.23, 0.2, 0.125, 0.82) if a[0] == "hablar" else Color(0.043, 0.063, 0.125, 0.66)
+		if apretado:
+			fondo = fondo.lightened(0.25)
+		lienzo.draw_circle(c, r, fondo)
+		var borde := Color(1, 1, 1, 0.33)
+		if a[0] == "bloquear":
+			borde = Color("#8ab8ff")
+		elif a[0] == "hablar":
+			borde = ORO
+		lienzo.draw_arc(c, r - 1, 0, TAU, 48, borde, 2.0, true)
+		var s := r * 0.36
+		var ic := c + Vector2(0, -r * 0.2)
+		match a[0]:
+			"atacar":
+				for sgn in [-1.0, 1.0]:
+					lienzo.draw_line(ic + Vector2(-s * sgn, s), ic + Vector2(s * sgn, -s), Color.WHITE, 3.0, true)
+					lienzo.draw_line(ic + Vector2(-s * sgn * 0.75, s * 0.35) , ic + Vector2(-s * sgn * 0.2, s * 0.9), Color.WHITE, 2.5, true)
+			"bloquear":
+				var p := PackedVector2Array([ic + Vector2(-s, -s * 0.9), ic + Vector2(s, -s * 0.9), ic + Vector2(s, 0), ic + Vector2(0, s * 1.1), ic + Vector2(-s, 0)])
+				lienzo.draw_colored_polygon(p, Color("#b8d4ff"))
+				# barra de aliento
+				var al: float = main.combate._barra_aliento.value / 100.0 if main.combate._barra_aliento else 1.0
+				if al < 0.999:
+					lienzo.draw_arc(c, r + 3, -PI / 2, -PI / 2 + TAU * al, 40, Color("#8ab8ff"), 2.5, true)
+			"saltar":
+				lienzo.draw_line(ic + Vector2(0, s), ic + Vector2(0, -s * 0.8), Color.WHITE, 2.5, true)
+				lienzo.draw_colored_polygon(PackedVector2Array([ic + Vector2(0, -s * 1.1), ic + Vector2(s * 0.6, -s * 0.4), ic + Vector2(-s * 0.6, -s * 0.4)]), Color.WHITE)
+				lienzo.draw_line(ic + Vector2(-s * 0.7, -s * 1.2), ic + Vector2(s * 0.7, -s * 1.2), Color.WHITE, 2.0, true)
+			"correr":
+				for dx in [-s * 0.5, s * 0.3]:
+					lienzo.draw_polyline(PackedVector2Array([ic + Vector2(dx - s * 0.3, -s * 0.6), ic + Vector2(dx + s * 0.3, 0), ic + Vector2(dx - s * 0.3, s * 0.6)]), Color.WHITE, 2.5, true)
+			"hablar":
+				_caja_redonda(Rect2(ic - Vector2(s, s * 0.7), Vector2(s * 2, s * 1.3)), Color.WHITE, 4)
+				lienzo.draw_colored_polygon(PackedVector2Array([ic + Vector2(-s * 0.4, s * 0.5), ic + Vector2(-s * 0.7, s * 1.1), ic + Vector2(0, s * 0.5)]), Color.WHITE)
+		var tam := 13 if r > 35 else 11
+		_texto(Vector2(c.x - r, c.y + r * 0.62), a[3], tam, Color.WHITE, null, HORIZONTAL_ALIGNMENT_CENTER, r * 2)
+		_zona(a[0], {"c": c, "r": r + 4}, a[4])
+	# en computador: aviso de tecla para hablar (#prompt de la web)
+	if not tactil and main.ui.hablar_si:
+		var t: String = main.ui.hablar_texto
+		var r := Rect2(vw * 0.58, vh * 0.52, maxf(180, _ancho(t, 15) + 56), 40)
+		_caja_redonda(r, Color(0.043, 0.063, 0.125, 0.78), 6)
+		lienzo.draw_rect(Rect2(r.position, Vector2(3, r.size.y)), ORO)
+		_caja_redonda(Rect2(r.position + Vector2(10, 8), Vector2(24, 24)), Color("#f2ead4"), 5)
+		_texto(r.position + Vector2(16, 26), "E", 13, Color(0.13, 0.13, 0.13), _fb)
+		_texto(r.position + Vector2(44, 26), t, 15)
+		_zona("hablar", r)
+
+
+func _dibujar_frases() -> void:
+	var y := _alto_arriba + 4
+	var x := vw - 14 - 160
+	for i in FRASES.size():
+		var r := Rect2(x, y + i * 34, 160, 30)
+		_caja_redonda(r, Color(0.043, 0.063, 0.125, 0.9), 8, Color(1, 1, 1, 0.2))
+		_texto(r.position + Vector2(12, 20), FRASES[i], 14)
+		_zona("frase%d" % i, r)
+
+
+# ---------------------------------------------------------------- toques y clics
+
+func _buscar(p: Vector2) -> Dictionary:
+	var q := p / k
+	for i in range(_zonas.size() - 1, -1, -1):
+		var z: Dictionary = _zonas[i]
+		if z.r is Rect2:
+			if (z.r as Rect2).has_point(q):
+				return z
+		elif q.distance_to(z.r.c) <= z.r.r:
+			return z
+	return {}
+
+
+func sobre_boton(p: Vector2) -> bool:
+	return not _buscar(p).is_empty()
+
+
+func _input(e: InputEvent) -> void:
+	if main == null or main.jugador == null or not visible:
+		return
+	if _modal():
+		return
+	var idx := -99
+	var pos := Vector2.ZERO
+	var apretado := false
+	if e is InputEventScreenTouch:
+		idx = e.index
+		pos = e.position
+		apretado = e.pressed
+	elif e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION and e.button_index == MOUSE_BUTTON_LEFT:
+		idx = -10
+		pos = e.position
+		apretado = e.pressed
+	else:
+		return
+	if apretado:
+		var z := _buscar(pos)
+		if z.is_empty():
+			if _frases_abiertas:
+				_frases_abiertas = false
+			return
+		_apretados[idx] = z.id
+		_accion(z.id, true)
+		get_viewport().set_input_as_handled()
+	elif _apretados.has(idx):
+		_accion(_apretados[idx], false)
+		_apretados.erase(idx)
+		get_viewport().set_input_as_handled()
+
+
+func mantiene(id: String) -> bool:
+	return _apretados.values().has(id)
+
+
+func _accion(id: String, abajo: bool) -> void:
+	if not abajo:
+		return
+	var cb = main.combate
+	match id:
+		"atacar":
+			if not main.ui.dialogo_abierto():
+				cb.atacar()
+		"saltar":
+			main.ui._salto_pedido = true
+		"hablar":
+			main.jugador.hablar()
+		"mapa":
+			main.mapa.abrir(true)
+		"menu":
+			main.menu.mostrar(true)
+		"reales":
+			main.extras.abrir_tienda(null)
+		"fichas":
+			main.menu.mostrar(true)
+			main.menu._mostrar_album()
+		"ayuda":
+			main.ui.mostrar_historia("Cómo se juega", main.historia.ayuda(), Callable(), "", "Seguir")
+		"frases":
+			_frases_abiertas = not _frases_abiertas
+		"linea":
+			var sala := Partida.sala if Partida.sala != "" else "santiago"
+			main.ui.aviso("Jugando en línea", "Sala «%s». Para jugar con amigos, entren todos con el mismo código de sala." % sala)
+		"casilla0":
+			cb.habilidad()
+		"casilla1":
+			cb.especial()
+		"casilla2":
+			cb.usar_mito(0)
+		"casilla3":
+			cb.usar_mito(1)
+		_:
+			if id.begins_with("equipo"):
+				cb.cambiar(int(id.substr(6)))
+			elif id.begins_with("frase"):
+				_frases_abiertas = false
+				if main.red:
+					main.red.decir(int(id.substr(5)))

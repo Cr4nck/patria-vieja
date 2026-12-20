@@ -17,11 +17,15 @@ var _btn_son: Button
 const CALIDADES := {"baja": "Baja", "media": "Media", "alta": "Alta"}
 
 
+var _btn_abrir: Button
+
+
 func iniciar(m) -> void:
 	main = m
 	layer = 6
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var abrir := Button.new()
+	_btn_abrir = abrir
 	abrir.text = "Menú"
 	abrir.add_theme_font_size_override("font_size", 18)
 	abrir.focus_mode = Control.FOCUS_NONE
@@ -171,7 +175,13 @@ func mostrar(si: bool) -> void:
 		return
 	_refrescar()
 	var vp := get_viewport().get_visible_rect().size
-	_grilla.columns = 1 if vp.y > 760 else 2
+	_grilla.columns = 1 if vp.y > 760 else (3 if vp.y < 560 and vp.x > 1000 else 2)
+	var bajo := vp.y < 560
+	for b in _grilla.get_children():
+		b.custom_minimum_size = Vector2(300 if bajo else 320, 38 if bajo else 44)
+		b.add_theme_font_size_override("font_size", 17 if bajo else 19)
+	var sc := _album_texto.get_parent() as ScrollContainer
+	sc.custom_minimum_size = Vector2(minf(560, vp.x - 60), clampf(vp.y - 160, 200, 380))
 	_panel.visible = si
 	_album.visible = false
 	get_tree().paused = si
@@ -203,6 +213,16 @@ func _mostrar_album() -> void:
 ## Calidad: sombras y resolución de render (en celulares lentos conviene Baja).
 func aplicar_calidad() -> void:
 	var vp := get_viewport()
+	if Partida.tactil():
+		# en celular la pantalla tiene muchísimos píxeles: se dibuja el 3D a menor resolución
+		var tam := DisplayServer.window_get_size()
+		var alto := float(mini(tam.x, tam.y))
+		var meta: float = {"baja": 360.0, "alta": 720.0}.get(Partida.calidad, 520.0)
+		main.sol.shadow_enabled = Partida.calidad != "baja"
+		main.sol.light_energy = 0.8 if Partida.calidad == "baja" else 0.25
+		vp.scaling_3d_scale = clampf(meta / maxf(alto, 1.0), 0.3, 1.0)
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		return
 	match Partida.calidad:
 		"baja":
 			main.sol.shadow_enabled = false
