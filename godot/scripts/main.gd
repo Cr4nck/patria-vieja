@@ -271,7 +271,7 @@ func _crear_plaza() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(76, 76)
 	suelo.mesh = pm
-	suelo.material_override = _mat(Color(0.74, 0.70, 0.62))
+	suelo.material_override = _mat(Color(0.56, 0.51, 0.44))
 	suelo.position.y = 0.03
 	add_child(suelo)
 	# pila de agua al centro
