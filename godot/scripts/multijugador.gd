@@ -174,9 +174,8 @@ func _crear_otro(d: Dictionary, aspecto: String) -> Dictionary:
 	nodo.global_position = d.pos
 	var cuerpo := Node3D.new()
 	nodo.add_child(cuerpo)
-	var kit: Dictionary = Datos.kit_heroe(d.b, d.c, d.g) if d.k == "yo" else Datos.KITS[d.k]
-	var ap: AnimationPlayer = main.poner_modelo(cuerpo, kit.modelo, main.anim_lib)
-	Recolor.aplicar(cuerpo, kit.reglas)
+	var kit: Dictionary = Datos.kit(d.k, d.b, d.c, d.g)
+	var ap: AnimationPlayer = main.poner_modelo(cuerpo, kit.look, main.anim_lib)
 	ap.play("Idle")
 	var et := Label3D.new()
 	et.billboard = BaseMaterial3D.BILLBOARD_ENABLED

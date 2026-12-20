@@ -13,7 +13,15 @@ var _aviso_texto: Label
 var _aviso_tiempo := 0.0
 var _historia: PanelContainer
 var _historia_titulo: Label
-var _historia_texto: Label
+var _historia_texto: RichTextLabel
+var _historia_sub: Label
+var _historia_scroll: ScrollContainer
+var _historia_boton: Button
+var _al_cerrar := Callable()
+var _al_terminar := Callable()
+var _mision_t: Label
+var _mision_o: Label
+var _mision_s: Label
 var _dialogo: PanelContainer
 var _dialogo_nombre: Label
 var _dialogo_texto: Label
@@ -40,8 +48,27 @@ func _ready() -> void:
 	raiz.add_child(_quien)
 	_lugares = Label.new()
 	_lugares.position = Vector2(16, 42)
-	_estilo_texto(_lugares, 19)
+	_estilo_texto(_lugares, 17)
 	raiz.add_child(_lugares)
+	# misión actual (arriba a la izquierda, como en la web)
+	var vm := VBoxContainer.new()
+	vm.position = Vector2(16, 70)
+	vm.add_theme_constant_override("separation", 2)
+	vm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(vm)
+	_mision_t = Label.new()
+	_estilo_texto(_mision_t, 19)
+	_mision_t.modulate = Color(1, 0.85, 0.3)
+	vm.add_child(_mision_t)
+	_mision_o = Label.new()
+	_estilo_texto(_mision_o, 17)
+	_mision_o.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vm.add_child(_mision_o)
+	_mision_s = Label.new()
+	_estilo_texto(_mision_s, 15)
+	_mision_s.modulate = Color(0.75, 0.9, 1.0)
+	_mision_s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vm.add_child(_mision_s)
 
 	var ayuda := Label.new()
 	ayuda.text = "Joystick: moverse · Arrastra a la derecha: cámara" if _es_tactil else "WASD: moverse · Shift: correr · Espacio: saltar · E: hablar · Arrastra el mouse: cámara"
@@ -125,19 +152,34 @@ func _ready() -> void:
 	_historia.add_child(vh)
 	var t := Label.new()
 	_historia_titulo = t
-	_estilo_texto(t, 30)
+	_estilo_texto(t, 28)
 	t.modulate = Color(1, 0.85, 0.3)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vh.add_child(t)
-	var h := Label.new()
+	_historia_sub = Label.new()
+	_estilo_texto(_historia_sub, 16)
+	_historia_sub.modulate = Color(0.8, 0.85, 1.0)
+	vh.add_child(_historia_sub)
+	_historia_scroll = ScrollContainer.new()
+	_historia_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vh.add_child(_historia_scroll)
+	var h := RichTextLabel.new()
 	_historia_texto = h
-	_estilo_texto(h, 19)
-	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h.bbcode_enabled = true
+	h.fit_content = true
+	h.scroll_active = false
+	h.add_theme_font_size_override("normal_font_size", 19)
+	h.add_theme_font_size_override("bold_font_size", 19)
+	h.add_theme_color_override("default_color", Color.WHITE)
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.custom_minimum_size = Vector2(580, 0)
-	vh.add_child(h)
+	_historia_scroll.add_child(h)
 	var b := Button.new()
-	b.text = "¡A jugar!"
+	_historia_boton = b
+	b.text = "Seguir"
 	b.add_theme_font_size_override("font_size", 24)
-	b.pressed.connect(func(): _historia.visible = false)
+	b.pressed.connect(cerrar_historia)
+	registrar_boton(b)
 	vh.add_child(b)
 	_historia.visible = false
 
@@ -208,24 +250,50 @@ func _ancho(maximo: float) -> float:
 func _process_anchos() -> void:
 	_historia.custom_minimum_size.x = _ancho(620)
 	_historia_texto.custom_minimum_size.x = _ancho(620) - 40
+	var alto := get_viewport().get_visible_rect().size.y
+	_historia_scroll.custom_minimum_size.y = minf(_historia_texto.get_content_height() + 4, alto * 0.52)
+	_mision_o.custom_minimum_size.x = minf(360, get_viewport().get_visible_rect().size.x * 0.5)
+	_mision_s.custom_minimum_size.x = _mision_o.custom_minimum_size.x
 	_dialogo.custom_minimum_size.x = _ancho(640)
 	_dialogo_texto.custom_minimum_size.x = _ancho(640) - 40
 	_aviso.custom_minimum_size.x = _ancho(520)
 
 
-func mostrar_historia(titulo: String, texto: String) -> void:
+## Panel grande con título y texto (admite [b]negrita[/b]). al_cerrar se llama al tocar el botón.
+func mostrar_historia(titulo: String, texto: String, al_cerrar := Callable(), subtitulo := "", boton := "Seguir") -> void:
 	_historia_titulo.text = titulo
+	_historia_sub.text = subtitulo
+	_historia_sub.visible = subtitulo != ""
 	_historia_texto.text = texto
+	_historia_boton.text = boton
+	_historia_scroll.scroll_vertical = 0
+	_al_cerrar = al_cerrar
 	_historia.visible = true
+	_dialogo.visible = false
+
+
+func cerrar_historia() -> void:
+	_historia.visible = false
+	var f := _al_cerrar
+	_al_cerrar = Callable()
+	if f.is_valid():
+		f.call()
+
+
+func mostrar_mision(titulo: String, objetivo: String, extra := "") -> void:
+	_mision_t.text = titulo
+	_mision_o.text = objetivo
+	_mision_s.text = extra
+	_mision_s.visible = extra != ""
+
+
+func mostrar_fichas(n: int, total: int) -> void:
+	_lugares.text = "Fichas de historia: %d / %d" % [n, total]
 
 func mostrar_jugador(nombre: String, rol: String, color: Color) -> void:
 	_quien.text = "%s · %s" % [nombre, rol]
 	_quien.add_theme_color_override("font_color", color.lightened(0.45))
 
-func actualizar_lugares(n: int, total: int) -> void:
-	_lugares.text = "Lugares: %d / %d" % [n, total]
-	if n == total and total > 0:
-		aviso("¡Descubriste todo Santiago!", "Vuelve a la Plaza y cuéntale a Javiera Carrera.")
 
 func aviso(titulo: String, texto: String) -> void:
 	_aviso_titulo.text = titulo
@@ -240,7 +308,8 @@ func mostrar_boton_hablar(si: bool, texto := "Hablar") -> void:
 func dialogo_abierto() -> bool:
 	return _dialogo.visible or _historia.visible
 
-func abrir_dialogo(nombre: String, lineas: Array) -> void:
+func abrir_dialogo(nombre: String, lineas: Array, al_terminar := Callable()) -> void:
+	_al_terminar = al_terminar
 	_lineas = lineas
 	_linea = 0
 	_dialogo_nombre.text = nombre
@@ -249,11 +318,15 @@ func abrir_dialogo(nombre: String, lineas: Array) -> void:
 
 func siguiente_linea() -> void:
 	if _historia.visible:
-		_historia.visible = false
+		cerrar_historia()
 		return
 	_linea += 1
 	if _linea >= _lineas.size():
 		_dialogo.visible = false
+		var f := _al_terminar
+		_al_terminar = Callable()
+		if f.is_valid():
+			f.call()
 	else:
 		_dialogo_texto.text = _lineas[_linea]
 

@@ -76,26 +76,49 @@ static func texto_clase(bando: String, clase: String) -> String:
 
 
 ## Modelo y colores del héroe (igual que heroLook en la versión web).
+## Aspecto del héroe (heroLook en la web), en formato "look" (ver aspecto.gd).
 static func aspecto(bando: String, clase: String, genero: String) -> Dictionary:
 	var f := genero == "f"
-	var col: Color = BANDOS[bando].color.darkened(0.25)
+	var col: String = {"patriotas": "#2650b0", "realistas": "#b3262f", "mapuche": "#23233f"}[bando]
+	var verde := [0.2, 0.56]
+	var morado := [0.62, 0.92]
+	var azul := [0.5, 0.72]
 	if bando == "mapuche":
-		var negro := Color("#23233f")
+		var b := "#dadbe4"
 		if clase == "guerrero":
-			return {"modelo": "Rogue" if f else "Barbarian", "reglas": [[VERDE if f else AZUL, negro]]}
+			return {"model": "Rogue", "rules": [{"h": verde, "to": "#23233f"}], "weapon": "lance", "band": b, "h": 1.72} if f else \
+				{"model": "Barbarian", "rules": [{"h": azul, "to": "#23233f"}], "weapon": "lance", "band": b, "h": 1.82, "noCape": true}
 		if clase == "cazador":
-			return {"modelo": "Rogue" if f else "Rogue_Hooded", "reglas": [[VERDE, Color("#8a2a2a")]]}
-		return {"modelo": "Rogue_Hooded" if f else "Mage", "reglas": [[VERDE if f else MORADO, Color("#3c6a3a")]]}
+			return {"model": "Rogue", "rules": [{"h": verde, "to": "#8a2a2a"}], "band": b, "h": 1.72} if f else \
+				{"model": "Rogue_Hooded", "rules": [{"h": verde, "to": "#8a2a2a"}], "band": b, "h": 1.78, "noCape": true}
+		return {"model": "Rogue_Hooded", "rules": [{"h": verde, "to": "#3c6a3a"}], "weapon": "stick", "band": b, "h": 1.7, "noCape": true} if f else \
+			{"model": "Mage", "rules": [{"h": morado, "to": "#3c6a3a"}], "weapon": "stick", "band": b, "h": 1.78}
+	var escudo = "Round_Shield" if bando == "realistas" else null
 	if clase == "guerrero":
-		if f:
-			return {"modelo": "Rogue", "reglas": [[VERDE, col]]}
-		return {"modelo": "Knight", "reglas": [[[0.93, 1.0], col], [[0.0, 0.04], col]]}
+		return {"model": "Rogue", "rules": [{"h": verde, "to": col}], "weapon": "sword", "shield": escudo, "h": 1.72} if f else \
+			{"model": "Knight", "rules": [{"h": [0.93, 1.0], "to": col}, {"h": [0.0, 0.04], "to": col}], "weapon": "sword", "shield": escudo, "h": 1.8}
 	if clase == "cazador":
-		return {"modelo": "Rogue" if f else "Barbarian", "reglas": [[VERDE if f else AZUL, col]]}
-	var verde_o_morado := Color("#2f7d68") if bando == "patriotas" else Color("#6a3a8c")
-	if f:
-		return {"modelo": "Rogue_Hooded", "reglas": [[VERDE, verde_o_morado]]}
-	return {"modelo": "Mage", "reglas": [[MORADO, verde_o_morado], [[0.9, 1.0], Color("#7a5a3a")]]}
+		return {"model": "Rogue", "rules": [{"h": verde, "to": col}], "weapon": "crossbow", "h": 1.72} if f else \
+			{"model": "Barbarian", "rules": [{"h": azul, "to": col}], "weapon": "crossbow", "h": 1.8}
+	var c2 := "#2f7d68" if bando == "patriotas" else "#6a3a8c"
+	return {"model": "Rogue_Hooded", "rules": [{"h": verde, "to": c2}], "weapon": "staff", "h": 1.72} if f else \
+		{"model": "Mage", "rules": [{"h": morado, "to": c2}, {"h": [0.9, 1.0], "to": "#7a5a3a"}], "weapon": "staff", "h": 1.78}
+
+
+# ---------------------------------------------------------------- datos de la versión web
+## Textos, personajes y posiciones exportados de la web (herramientas/exportar_datos.js -> datos/web.json).
+static var _web := {}
+
+
+static func web() -> Dictionary:
+	if _web.is_empty():
+		_web = JSON.parse_string(FileAccess.get_file_as_string("res://datos/web.json"))
+	return _web
+
+
+## Aspecto de un personaje con nombre (LOOK en la web).
+static func look(clave: String) -> Dictionary:
+	return web().LOOK.get(clave, {"model": "Barbarian"})
 
 
 # ---------------------------------------------------------------- combate (de KIT y LOOK en la versión web)
@@ -108,24 +131,24 @@ const EQUIPO := {
 
 const KITS := {
 	"rodriguez": {"nombre": "Manuel Rodríguez", "vida": 110, "ataque": 14, "alcance": "melee",
-		"habilidad": {"n": "Disfraz", "cd": 9.0, "fn": "humo"}, "especial": {"n": "Montonera", "fn": "giro"},
-		"modelo": "Rogue_Hooded", "reglas": [[VERDE, Color("#7c2727")]]},
+		"habilidad": {"n": "Disfraz", "cd": 9.0, "fn": "humo"}, "especial": {"n": "Montonera", "fn": "giro"}},
 	"javiera": {"nombre": "Javiera Carrera", "vida": 95, "ataque": 10, "alcance": "ranged",
-		"habilidad": {"n": "Ánimo", "cd": 10.0, "fn": "curar"}, "especial": {"n": "Bandera", "fn": "campo"},
-		"modelo": "Mage", "reglas": [[MORADO, Color("#2f7d68")]]},
+		"habilidad": {"n": "Ánimo", "cd": 10.0, "fn": "curar"}, "especial": {"n": "Bandera", "fn": "campo"}},
 	"ruiz": {"nombre": "Sargento Ruiz", "vida": 150, "ataque": 12, "alcance": "melee",
-		"habilidad": {"n": "Molinete", "cd": 8.0, "fn": "molinete"}, "especial": {"n": "Carga de dragones", "fn": "giro"},
-		"modelo": "Barbarian", "reglas": [[AZUL, Color("#b02a33")]]},
+		"habilidad": {"n": "Molinete", "cd": 8.0, "fn": "molinete"}, "especial": {"n": "Carga de dragones", "fn": "giro"}},
 	"josefa": {"nombre": "Doña Josefa", "vida": 95, "ataque": 10, "alcance": "ranged",
-		"habilidad": {"n": "Remedio", "cd": 10.0, "fn": "curar"}, "especial": {"n": "Cuidados", "fn": "campo"},
-		"modelo": "Mage", "reglas": [[MORADO, Color("#6a3a8c")]]},
+		"habilidad": {"n": "Remedio", "cd": 10.0, "fn": "curar"}, "especial": {"n": "Cuidados", "fn": "campo"}},
+	"carrera": {"nombre": "José Miguel Carrera", "vida": 150, "ataque": 16, "alcance": "melee",
+		"habilidad": {"n": "Sablazo de húsar", "cd": 6.0, "fn": "carga"}, "especial": {"n": "Carga de caballería", "fn": "onda"}},
+	"figueroa": {"nombre": "Tomás de Figueroa", "vida": 170, "ataque": 15, "alcance": "melee",
+		"habilidad": {"n": "Muro de escudo", "cd": 7.0, "fn": "escudo"}, "especial": {"n": "Molinete del coronel", "fn": "giro"}},
 }
 
 ## Rivales de cada bando y dónde acampan (se rinden, no hay sangre).
 const RIVALES := {
-	"patriotas": {"nombre": "Alborotador", "modelo": "Barbarian", "reglas": [[AZUL, Color("#7a6a55")]],
+	"patriotas": {"nombre": "Alborotador",
 		"campamentos": [Vector2(-118, 30), Vector2(-60, -195), Vector2(150, 40)]},
-	"realistas": {"nombre": "Salteador", "modelo": "Barbarian", "reglas": [[AZUL, Color("#4d4842")]],
+	"realistas": {"nombre": "Salteador",
 		"campamentos": [Vector2(-102, 225), Vector2(-60, -195), Vector2(150, 40)]},
 }
 
@@ -145,7 +168,14 @@ static func kit_heroe(bando: String, clase: String, genero: String) -> Dictionar
 	else:
 		k.merge({"vida": 105, "ataque": 11, "alcance": "ranged",
 			"habilidad": {"n": "Hierbas curativas", "cd": 9.0, "fn": "curar"}, "especial": {"n": "Jardín de ánimo", "fn": "campo"}})
-	var a := aspecto(bando, clase, genero)
-	k.modelo = a.modelo
-	k.reglas = a.reglas
+	k.look = aspecto(bando, clase, genero)
+	return k
+
+
+## Kit de un miembro del equipo, con su aspecto.
+static func kit(clave: String, bando := "", clase := "", genero := "") -> Dictionary:
+	if clave == "yo":
+		return kit_heroe(bando, clase, genero)
+	var k: Dictionary = KITS[clave].duplicate()
+	k.look = look(clave)
 	return k

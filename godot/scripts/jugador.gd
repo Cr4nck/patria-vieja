@@ -68,11 +68,10 @@ func _ready() -> void:
 
 
 ## Cambia el cuerpo visible (al crear el héroe o al cambiar de compañero).
-func poner_cuerpo(archivo: String, reglas: Array) -> void:
+func poner_cuerpo(look: Dictionary) -> void:
 	for c in modelo.get_children():
 		c.queue_free()
-	anim = get_parent().poner_modelo(modelo, archivo, anim_lib)
-	Recolor.aplicar(modelo, reglas)
+	anim = get_parent().poner_modelo(modelo, look, anim_lib)
 	anim_actual = ""
 	bloqueo = 0.0
 	_tocar("Idle")

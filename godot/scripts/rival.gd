@@ -18,9 +18,11 @@ var cuerpo: Node3D
 var anillo: MeshInstance3D
 var _anim_actual := ""
 var _bloqueo := 0.0
+var mision := false          # rival de la misión principal
+var jefe := false            # jefe de la misión (más grande y fuerte)
 
 
-func preparar(c, n: String, lv: int, modelo: String, reglas: Array, lib: AnimationLibrary) -> void:
+func preparar(c, n: String, lv: int, look: Dictionary, lib: AnimationLibrary) -> void:
 	combate = c
 	nombre = n
 	nivel = lv
@@ -37,8 +39,7 @@ func preparar(c, n: String, lv: int, modelo: String, reglas: Array, lib: Animati
 	collision_mask = 1
 	cuerpo = Node3D.new()
 	add_child(cuerpo)
-	anim = combate.main.poner_modelo(cuerpo, modelo, lib)
-	Recolor.aplicar(cuerpo, reglas)
+	anim = combate.main.poner_modelo(cuerpo, look, lib)
 	_tocar("Idle")
 
 

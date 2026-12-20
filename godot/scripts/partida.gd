@@ -11,6 +11,14 @@ var bando := "patriotas"
 var descubiertos: Array = []
 var faroles: Array = []        # faroles encendidos
 var farol_actual := ""         # donde reaparece al continuar
+# historia (mismos campos que S en la web: stage, deliv, fichas, side, sc, reales, party)
+var etapa := 0
+var entregas: Array = []
+var fichas: Array = []
+var lado := 0
+var recogidos: Array = []
+var reales := 0
+var equipo: Array = []           # compañeros que se unieron (además de ti)
 var sala := ""                 # sala del multijugador ("" = sala pública «santiago»)
 
 
@@ -41,6 +49,7 @@ func guardar() -> void:
 	f.store_string(JSON.stringify({
 		"version": 1, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
 		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual, "sala": sala,
+		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "reales": reales, "equipo": equipo,
 	}))
 
 
@@ -69,6 +78,13 @@ func cargar() -> bool:
 	faroles = d.get("faroles", [])
 	farol_actual = d.get("farol_actual", "")
 	sala = limpiar_sala(str(d.get("sala", "")))
+	etapa = int(d.get("etapa", 0))
+	entregas = d.get("entregas", [])
+	fichas = d.get("fichas", []).map(func(x): return int(x))
+	lado = int(d.get("lado", 0))
+	recogidos = d.get("recogidos", []).map(func(x): return int(x))
+	reales = int(d.get("reales", 0))
+	equipo = d.get("equipo", [])
 	return nombre != "" and Datos.BANDOS.has(bando) and Datos.CLASES.has(clase)
 
 
@@ -92,5 +108,12 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	descubiertos = []
 	faroles = []
 	farol_actual = ""
+	etapa = 0
+	entregas = []
+	fichas = []
+	lado = 0
+	recogidos = []
+	reales = 0
+	equipo = []
 	# la sala se conserva entre partidas
 	guardar()

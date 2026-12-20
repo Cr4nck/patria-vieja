@@ -28,20 +28,83 @@ var _btn_esp: Button
 var _barra_esp: ProgressBar
 
 
+signal rival_rendido(r)
+
+
 func iniciar(m) -> void:
 	main = m
-	for id in Datos.EQUIPO[Partida.bando]:
-		var kit: Dictionary = Datos.kit_heroe(Partida.bando, Partida.clase, Partida.genero) if id == "yo" else Datos.KITS[id]
-		if id == "yo":
-			kit.nombre = Partida.nombre
-		miembros.append({"id": id, "kit": kit, "vida": float(kit.vida), "max": float(kit.vida), "energia": 0.0, "cd": 0.0})
+	# empiezas solo; los compañeros se unen durante la historia (como en la web)
+	for id in ["yo"] + Partida.equipo:
+		_nuevo_miembro(id)
 	_crear_hud()
 	cambiar(0, true)
-	var r: Dictionary = Datos.RIVALES[Partida.bando]
-	for i in r.campamentos.size():
-		var c: Vector2 = r.campamentos[i]
-		campamentos.append({"pos": Vector3(c.x, 0, c.y), "rivales": [], "espera": 0.0, "nivel": 1 + i})
+	# campamentos de rivales en las afueras (CAMPS en la web); el sur todavía no está en Godot
+	var foe: String = Datos.web().FAC[Partida.bando].foe
+	for c in Datos.web().CAMPS:
+		if float(c.z) > 1200.0:
+			continue
+		campamentos.append({"pos": Vector3(c.x, 0, c.z), "rivales": [], "espera": 0.0, "nivel": int(c.lvl), "n": int(c.n), "tipo": c.get("kind", foe)})
 		_poblar(campamentos[-1])
+
+
+func _nuevo_miembro(id: String) -> void:
+	var kit: Dictionary = Datos.kit(id, Partida.bando, Partida.clase, Partida.genero)
+	if id == "yo":
+		kit.nombre = Partida.nombre
+	miembros.append({"id": id, "kit": kit, "vida": float(kit.vida), "max": float(kit.vida), "energia": 0.0, "cd": 0.0})
+
+
+func tiene(id: String) -> bool:
+	return miembros.any(func(m): return m.id == id)
+
+
+## Un personaje de la historia se une al equipo (addMember en la web).
+func agregar_miembro(id: String) -> void:
+	if tiene(id) or miembros.size() >= 4:
+		return
+	_nuevo_miembro(id)
+	if not Partida.equipo.has(id):
+		Partida.equipo.append(id)
+	for c in _retratos:
+		c.queue_free()
+	_retratos.clear()
+	if dibujo.draw.is_connected(_dibujar):
+		dibujo.draw.disconnect(_dibujar)
+	capa.queue_free()
+	_btn_hab = null
+	_btn_esp = null
+	_crear_hud()
+	_refrescar_hud()
+	anillo(main.jugador.global_position, Color(1, 0.88, 0.5), 2.6, 0.6)
+	var n := miembros.size()
+	main.ui.aviso("%s se une a tu equipo" % miembros[-1].kit.nombre, ("Cámbialo con la tecla %d o tocando su retrato." % n) if not main.ui.es_tactil() else "Cámbialo tocando su retrato.")
+
+
+## Todo el equipo recupera su vida (aguatero, fraile).
+func curar_equipo() -> void:
+	for m in miembros:
+		m.vida = m.max
+	anillo(main.jugador.global_position, Color(0.55, 0.95, 0.55), 2.4, 0.6)
+	_refrescar_hud()
+
+
+## Hace aparecer un rival de la historia en (x, z). opciones: mision, jefe, vida, escala, nombre.
+func aparecer(x: float, z: float, nivel: int, tipo: String, opciones := {}):
+	var r = RivalScript.new()
+	main.add_child(r)
+	var look: Dictionary = opciones.get("look", Datos.look(tipo))
+	r.preparar(self, opciones.get("nombre", tipo), nivel, look, main.anim_lib)
+	r.mision = opciones.get("mision", false)
+	r.jefe = opciones.get("jefe", false)
+	if opciones.has("vida"):
+		r.vida_max = float(opciones.vida)
+		r.vida = r.vida_max
+	var p := Vector3(x, 0, z)
+	p.y = main.altura(x, z) + 0.5
+	r.global_position = p
+	r.casa = p
+	rivales.append(r)
+	return r
 
 
 func m_activo() -> Dictionary:
@@ -68,7 +131,7 @@ func cambiar(i: int, forzar := false) -> void:
 	var k: Dictionary = miembros[i].kit
 	var j = main.jugador
 	var mira: float = j.mirada()
-	j.poner_cuerpo(k.modelo, k.reglas)
+	j.poner_cuerpo(k.look)
 	j.modelo.rotation.y = mira
 	if not forzar:
 		anillo(j.global_position, Color(1, 0.9, 0.5), 2.0, 0.4)
@@ -84,7 +147,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		habilidad()
 	elif e.is_action_pressed("especial"):
 		especial()
-	for n in 3:
+	for n in 4:
 		if e.is_action_pressed("miembro%d" % (n + 1)):
 			cambiar(n)
 
@@ -183,6 +246,7 @@ func danar(r, mult: float, aturde := 0.0) -> void:
 
 
 func _rendido(r) -> void:
+	rival_rendido.emit(r)
 	numero(r.global_position + Vector3(0, 2.6, 0), Datos.FRASES_RENDICION[randi() % Datos.FRASES_RENDICION.size()], Color(0.9, 0.95, 1.0), 2.4)
 
 
@@ -393,12 +457,10 @@ func _todos_fuera() -> void:
 # ---------------------------------------------------------------- rivales
 
 func _poblar(c: Dictionary) -> void:
-	var r: Dictionary = Datos.RIVALES[Partida.bando]
-	var cantidad := 3
-	for k in cantidad:
+	for k in c.n:
 		var x = RivalScript.new()
 		main.add_child(x)
-		x.preparar(self, r.nombre, c.nivel, r.modelo, r.reglas, main.anim_lib)
+		x.preparar(self, c.tipo, c.nivel, Datos.look(c.tipo), main.anim_lib)
 		var p: Vector3 = c.pos + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
 		p.y = main.altura(p.x, p.z) + 0.5
 		x.global_position = p
@@ -521,9 +583,12 @@ func _crear_hud() -> void:
 	capa.add_child(dibujo)
 
 	var tactil: bool = main.ui.es_tactil()
-	# retratos del equipo (arriba a la izquierda, bajo el nombre)
+	# retratos del equipo (a la derecha, como en la web)
 	var caja := VBoxContainer.new()
-	caja.position = Vector2(12, 74)
+	caja.anchor_left = 1.0
+	caja.anchor_right = 1.0
+	caja.offset_left = -238
+	caja.offset_top = 64
 	caja.add_theme_constant_override("separation", 6)
 	capa.add_child(caja)
 	for i in miembros.size():
