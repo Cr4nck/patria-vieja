@@ -177,7 +177,17 @@ function refreshPartyHP(){const bars=$('party').querySelectorAll('.pm');S.party.
   const m=activeM();const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;
   if(!paused){for(const p of S.party){if(p!==m&&p.hp>0&&p.hp<maxHp(p))p.hp=Math.min(maxHp(p),p.hp+1);}}}
 function collectFicha(f){S.fichas.push(f.i);scene.remove(f.m);fichaObjs=fichaObjs.filter(o=>o!==f);SFX.pick();burst(f.x,f.m.position.y,f.z,0x9fe3ff,20,3,.9);gainXP(30);refreshQuest();save();
-  const d=FICHAS[f.i];info(d.t,`Ficha de historia ${S.fichas.length} de ${FICHAS.length}`,`<p>${esc(d.d)}</p>`);}
+  const d=FICHAS[f.i];info(d.t,`Ficha de historia ${S.fichas.length} de ${FICHAS.length}`,`<p>${esc(d.d)}</p>`+(d.q?'<p style="opacity:.8">Lee con atención: ahora viene una pregunta. Si aciertas, ganas 20 reales.</p>':''),()=>{if(d.q)trivia(d);});}
+/* Trivia: una pregunta sobre la ficha recién leída, con premio en reales */
+function trivia(d){const [q,ok,...malas]=d.q;const ops=[ok,...malas].sort(()=>rnd()-.5);
+  info('Pregunta de historia',d.t,`<p class="tq">${esc(q)}</p><div class="tops">${ops.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div><p class="tres"></p>`);
+  const okBtn=$('iOk');okBtn.style.display='none';
+  $('iB').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const bien=ops[+b.dataset.o]===ok;
+    $('iB').querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;x.classList.toggle('bien',ops[+x.dataset.o]===ok);});if(!bien)b.classList.add('mal');
+    const premio=bien?20:5;S.reales+=premio;$('reales').textContent=S.reales;save();
+    if(bien){SFX.chest();tone(1046,.12,'triangle',.05);}else tone(330,.15,'triangle',.04);
+    $('iB').querySelector('.tres').innerHTML=bien?`<b style="color:#8fe08f">¡Correcto!</b> Ganaste ${premio} reales.`:`<b style="color:#ffb0a0">¡Casi!</b> La respuesta era: <b>${esc(ok)}</b>. Por intentarlo ganas ${premio} reales.`;
+    okBtn.style.display='';});}
 function collectItem(it){S.sc.push(it.i);scene.remove(it.m);itemObjs=itemObjs.filter(o=>o!==it);SFX.pick();burst(it.x,it.m.position.y,it.z,0x9fe3ff,12,2.5,.7);toast(`${SIDE[S.fac].item}: ${S.sc.length}/5`);refreshQuest();save();}
 
 /* ---------- Inicio ---------- */

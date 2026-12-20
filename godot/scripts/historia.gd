@@ -411,7 +411,10 @@ func _recoger_ficha(f: Dictionary) -> void:
 	refrescar()
 	Partida.guardar()
 	var d: Dictionary = W.FICHAS[f.i]
-	main.ui.mostrar_historia(d.t, d.d, Callable(), "Ficha de historia %d de %d" % [Partida.fichas.size(), W.FICHAS.size()])
+	var texto: String = d.d
+	if d.has("q"):
+		texto += "\n\nLee con atención: ahora viene una pregunta. Si aciertas, ganas 20 reales."
+	main.ui.mostrar_historia(d.t, texto, func(): main.trivia.preguntar(d), "Ficha de historia %d de %d" % [Partida.fichas.size(), W.FICHAS.size()])
 
 
 # ---------------------------------------------------------------- pantallas

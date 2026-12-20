@@ -1631,6 +1631,12 @@
     -7
    ],
    "t": "La Plaza de Armas",
+   "q": [
+    "¿Quién fundó Santiago en 1541?",
+    "Pedro de Valdivia",
+    "Bernardo O'Higgins",
+    "José Miguel Carrera"
+   ],
    "d": "Pedro de Valdivia fundó Santiago el 12 de febrero de 1541. La ciudad se trazó como un tablero de ajedrez alrededor de esta plaza, y así sigue hasta hoy."
   },
   {
@@ -1639,6 +1645,12 @@
     -244
    ],
    "t": "El Puente de Cal y Canto",
+   "q": [
+    "¿Qué río cruzaba el puente de Cal y Canto?",
+    "El Mapocho",
+    "El Maipo",
+    "El Biobío"
+   ],
    "d": "Este puente de piedra sobre el Mapocho se terminó en 1782 y tenía 11 arcos. Unía la ciudad con La Chimba. Fue demolido en 1888."
   },
   {
@@ -1647,6 +1659,12 @@
     92
    ],
    "t": "El cerro Santa Lucía",
+   "q": [
+    "¿Cómo llamaban los pueblos originarios al cerro Santa Lucía?",
+    "Huelén",
+    "Manquehue",
+    "Aconcagua"
+   ],
    "d": "Los pueblos originarios lo llamaban Huelén. A sus pies Pedro de Valdivia fundó Santiago en 1541."
   },
   {
@@ -1655,6 +1673,12 @@
     210
    ],
    "t": "La Real Casa de Moneda",
+   "q": [
+    "¿Qué es hoy la antigua Real Casa de Moneda?",
+    "La casa de gobierno: el Palacio de La Moneda",
+    "Un museo de trenes",
+    "La Catedral de Santiago"
+   ],
    "d": "Aquí se acuñaban las monedas del reino. Se terminó en 1805 y desde 1846 es la casa de gobierno: el Palacio de La Moneda."
   },
   {
@@ -1663,6 +1687,12 @@
     9
    ],
    "t": "La Catedral",
+   "q": [
+    "¿Qué arquitecto trabajó durante años en la Catedral?",
+    "Joaquín Toesca",
+    "Pedro de Valdivia",
+    "Diego Portales"
+   ],
    "d": "En 1810 la Catedral de Santiago todavía se estaba construyendo. El arquitecto Joaquín Toesca trabajó en ella durante años."
   },
   {
@@ -1671,6 +1701,12 @@
     -217
    ],
    "t": "Los tajamares",
+   "q": [
+    "¿Para qué servían los tajamares?",
+    "Para proteger la ciudad de las crecidas del río",
+    "Para guardar el trigo",
+    "Para vigilar los barcos"
+   ],
    "d": "Son murallas de piedra a la orilla del Mapocho, hechas para proteger la ciudad de las crecidas del río."
   },
   {
@@ -1679,6 +1715,12 @@
     2206
    ],
    "t": "El río Biobío",
+   "q": [
+    "Desde 1641, ¿qué separaba el río Biobío?",
+    "El reino de España y el territorio mapuche",
+    "Chile y Argentina",
+    "Santiago y Valparaíso"
+   ],
    "d": "Desde el Parlamento de Quilín, en 1641, este río fue la frontera entre el reino de España y el territorio mapuche. Al norte mandaba el rey; al sur, los lonkos."
   },
   {
@@ -1687,6 +1729,12 @@
     2464
    ],
    "t": "La ruka",
+   "q": [
+    "¿Hacia dónde mira la puerta de la ruka?",
+    "Hacia el oriente, por donde sale el sol",
+    "Hacia el mar",
+    "Hacia el río"
+   ],
    "d": "Es la casa tradicional mapuche, hecha de madera y paja. Su puerta mira hacia el oriente, por donde sale el sol, y en el centro tiene un fogón donde la familia cocina y conversa."
   },
   {
@@ -1695,6 +1743,12 @@
     2415
    ],
    "t": "El rewe y la machi",
+   "q": [
+    "¿Quién sube al rewe en las ceremonias?",
+    "La machi",
+    "El gobernador",
+    "El capitán del fuerte"
+   ],
    "d": "El rewe es un tronco tallado con escalones. La machi, autoridad espiritual y sanadora, sube a él en las ceremonias, rodeada de ramas de canelo, el árbol sagrado."
   },
   {
@@ -1703,6 +1757,12 @@
     2525
    ],
    "t": "El palín",
+   "q": [
+    "¿A qué deporte se parece el palín?",
+    "Al hockey",
+    "Al fútbol",
+    "Al básquetbol"
+   ],
    "d": "Es un deporte mapuche muy antiguo, parecido al hockey: se juega con un palo curvo (wiño) y una pelota pequeña (pali). Servía también para unir a las comunidades."
   },
   {
@@ -1711,6 +1771,12 @@
     2116
    ],
    "t": "Los parlamentos",
+   "q": [
+    "¿Cuál fue el último parlamento de la colonia?",
+    "El Parlamento de Negrete, en 1803",
+    "El Parlamento de Quilín, en 1641",
+    "El cabildo abierto de 1810"
+   ],
    "d": "Eran grandes reuniones entre autoridades españolas y lonkos mapuche para acordar paz, comercio y fronteras. Hubo muchos. El último de la colonia fue el Parlamento de Negrete, en 1803."
   },
   {
@@ -1719,6 +1785,12 @@
     2270
    ],
    "t": "La araucaria",
+   "q": [
+    "¿Qué alimento importante da la araucaria?",
+    "Los piñones",
+    "Las manzanas",
+    "El maíz"
+   ],
    "d": "La araucaria o pehuén puede vivir más de mil años. Sus piñones fueron un alimento muy importante, sobre todo para los pewenche, la «gente del pehuén»."
   },
   {
@@ -1727,6 +1799,12 @@
     2425
    ],
    "t": "La platería mapuche",
+   "q": [
+    "¿Qué es un trarilonko?",
+    "Un cintillo de plata para la cabeza",
+    "Un instrumento musical",
+    "Un tipo de ruka"
+   ],
    "d": "Los rütrafe, orfebres mapuche, hacían joyas de plata como el trarilonko, un cintillo para la cabeza, y el trapelakucha, un adorno para el pecho."
   }
  ],

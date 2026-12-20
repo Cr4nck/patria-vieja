@@ -252,6 +252,7 @@ body>canvas{filter:saturate(1.28) contrast(1.04)}
 .panel .opt{background:#3b6fe0;border:2px solid #9cc4ff;border-bottom-width:4px;font-weight:600}
 .panel .opt:active{background:#46c06a}.panel button.ok{border-bottom:4px solid #c49a2a}
 .it{background:#ffffff1c!important}.stats{background:#0003!important}
+.tq{font-size:19px;font-weight:700;color:#fff4b8}.tops{display:flex;flex-direction:column;gap:8px;margin:10px 0}.tops .opt{text-align:center;font-size:16px;padding:12px}.tops .opt.bien{background:#2fa860!important;border-color:#b8f5c8!important}.tops .opt.mal{background:#c84040!important}.tops .opt[disabled]{cursor:default}.tres{font-size:16px;min-height:22px}
 #pAj{font-size:16px;padding:6px 10px}
 #topr{flex-wrap:wrap;justify-content:flex-end;left:130px}@media (max-width:700px),(max-height:520px){#topr{left:122px;gap:6px}}
 </style>
@@ -1119,19 +1120,19 @@ const NPCS=[
   {id:'centinela2',name:'Centinela',role:'Fuerte de la frontera',pos:[FUERTE.x,FUERTE.z+21],face:0,look:{model:'Knight',show:['Knight_Helmet'],h:1.85},say:'Este es un fuerte de la frontera. Al sur del Biobío está el territorio mapuche. Para cruzar con soldados, primero hay que hacer un parlamento con los lonkos.'}
 ];
 const FICHAS=[
-  {pos:[-7,-7],t:'La Plaza de Armas',d:'Pedro de Valdivia fundó Santiago el 12 de febrero de 1541. La ciudad se trazó como un tablero de ajedrez alrededor de esta plaza, y así sigue hasta hoy.'},
-  {pos:[-30,-244],t:'El Puente de Cal y Canto',d:'Este puente de piedra sobre el Mapocho se terminó en 1782 y tenía 11 arcos. Unía la ciudad con La Chimba. Fue demolido en 1888.'},
-  {pos:[HILL.x,HILL.z],t:'El cerro Santa Lucía',d:'Los pueblos originarios lo llamaban Huelén. A sus pies Pedro de Valdivia fundó Santiago en 1541.'},
-  {pos:[-170,210],t:'La Real Casa de Moneda',d:'Aquí se acuñaban las monedas del reino. Se terminó en 1805 y desde 1846 es la casa de gobierno: el Palacio de La Moneda.'},
-  {pos:[-33,9],t:'La Catedral',d:'En 1810 la Catedral de Santiago todavía se estaba construyendo. El arquitecto Joaquín Toesca trabajó en ella durante años.'},
-  {pos:[60,-217],t:'Los tajamares',d:'Son murallas de piedra a la orilla del Mapocho, hechas para proteger la ciudad de las crecidas del río.'},
-  {pos:[40,SZ-194],t:'El río Biobío',d:'Desde el Parlamento de Quilín, en 1641, este río fue la frontera entre el reino de España y el territorio mapuche. Al norte mandaba el rey; al sur, los lonkos.'},
-  {pos:[LOF.x-16,LOF.z+4],t:'La ruka',d:'Es la casa tradicional mapuche, hecha de madera y paja. Su puerta mira hacia el oriente, por donde sale el sol, y en el centro tiene un fogón donde la familia cocina y conversa.'},
-  {pos:[REWE.x-4,REWE.z-5],t:'El rewe y la machi',d:'El rewe es un tronco tallado con escalones. La machi, autoridad espiritual y sanadora, sube a él en las ceremonias, rodeada de ramas de canelo, el árbol sagrado.'},
-  {pos:[PALIN.x+10,PALIN.z],t:'El palín',d:'Es un deporte mapuche muy antiguo, parecido al hockey: se juega con un palo curvo (wiño) y una pelota pequeña (pali). Servía también para unir a las comunidades.'},
-  {pos:[FUERTE.x+24,FUERTE.z+28],t:'Los parlamentos',d:'Eran grandes reuniones entre autoridades españolas y lonkos mapuche para acordar paz, comercio y fronteras. Hubo muchos. El último de la colonia fue el Parlamento de Negrete, en 1803.'},
-  {pos:[MIRA.x+10,MIRA.z-10],t:'La araucaria',d:'La araucaria o pehuén puede vivir más de mil años. Sus piñones fueron un alimento muy importante, sobre todo para los pewenche, la «gente del pehuén».'},
-  {pos:[TELAR.x-3,TELAR.z-5],t:'La platería mapuche',d:'Los rütrafe, orfebres mapuche, hacían joyas de plata como el trarilonko, un cintillo para la cabeza, y el trapelakucha, un adorno para el pecho.'}
+  {pos:[-7,-7],t:'La Plaza de Armas',q:['¿Quién fundó Santiago en 1541?', 'Pedro de Valdivia', 'Bernardo O\'Higgins', 'José Miguel Carrera'],d:'Pedro de Valdivia fundó Santiago el 12 de febrero de 1541. La ciudad se trazó como un tablero de ajedrez alrededor de esta plaza, y así sigue hasta hoy.'},
+  {pos:[-30,-244],t:'El Puente de Cal y Canto',q:['¿Qué río cruzaba el puente de Cal y Canto?', 'El Mapocho', 'El Maipo', 'El Biobío'],d:'Este puente de piedra sobre el Mapocho se terminó en 1782 y tenía 11 arcos. Unía la ciudad con La Chimba. Fue demolido en 1888.'},
+  {pos:[HILL.x,HILL.z],t:'El cerro Santa Lucía',q:['¿Cómo llamaban los pueblos originarios al cerro Santa Lucía?', 'Huelén', 'Manquehue', 'Aconcagua'],d:'Los pueblos originarios lo llamaban Huelén. A sus pies Pedro de Valdivia fundó Santiago en 1541.'},
+  {pos:[-170,210],t:'La Real Casa de Moneda',q:['¿Qué es hoy la antigua Real Casa de Moneda?', 'La casa de gobierno: el Palacio de La Moneda', 'Un museo de trenes', 'La Catedral de Santiago'],d:'Aquí se acuñaban las monedas del reino. Se terminó en 1805 y desde 1846 es la casa de gobierno: el Palacio de La Moneda.'},
+  {pos:[-33,9],t:'La Catedral',q:['¿Qué arquitecto trabajó durante años en la Catedral?', 'Joaquín Toesca', 'Pedro de Valdivia', 'Diego Portales'],d:'En 1810 la Catedral de Santiago todavía se estaba construyendo. El arquitecto Joaquín Toesca trabajó en ella durante años.'},
+  {pos:[60,-217],t:'Los tajamares',q:['¿Para qué servían los tajamares?', 'Para proteger la ciudad de las crecidas del río', 'Para guardar el trigo', 'Para vigilar los barcos'],d:'Son murallas de piedra a la orilla del Mapocho, hechas para proteger la ciudad de las crecidas del río.'},
+  {pos:[40,SZ-194],t:'El río Biobío',q:['Desde 1641, ¿qué separaba el río Biobío?', 'El reino de España y el territorio mapuche', 'Chile y Argentina', 'Santiago y Valparaíso'],d:'Desde el Parlamento de Quilín, en 1641, este río fue la frontera entre el reino de España y el territorio mapuche. Al norte mandaba el rey; al sur, los lonkos.'},
+  {pos:[LOF.x-16,LOF.z+4],t:'La ruka',q:['¿Hacia dónde mira la puerta de la ruka?', 'Hacia el oriente, por donde sale el sol', 'Hacia el mar', 'Hacia el río'],d:'Es la casa tradicional mapuche, hecha de madera y paja. Su puerta mira hacia el oriente, por donde sale el sol, y en el centro tiene un fogón donde la familia cocina y conversa.'},
+  {pos:[REWE.x-4,REWE.z-5],t:'El rewe y la machi',q:['¿Quién sube al rewe en las ceremonias?', 'La machi', 'El gobernador', 'El capitán del fuerte'],d:'El rewe es un tronco tallado con escalones. La machi, autoridad espiritual y sanadora, sube a él en las ceremonias, rodeada de ramas de canelo, el árbol sagrado.'},
+  {pos:[PALIN.x+10,PALIN.z],t:'El palín',q:['¿A qué deporte se parece el palín?', 'Al hockey', 'Al fútbol', 'Al básquetbol'],d:'Es un deporte mapuche muy antiguo, parecido al hockey: se juega con un palo curvo (wiño) y una pelota pequeña (pali). Servía también para unir a las comunidades.'},
+  {pos:[FUERTE.x+24,FUERTE.z+28],t:'Los parlamentos',q:['¿Cuál fue el último parlamento de la colonia?', 'El Parlamento de Negrete, en 1803', 'El Parlamento de Quilín, en 1641', 'El cabildo abierto de 1810'],d:'Eran grandes reuniones entre autoridades españolas y lonkos mapuche para acordar paz, comercio y fronteras. Hubo muchos. El último de la colonia fue el Parlamento de Negrete, en 1803.'},
+  {pos:[MIRA.x+10,MIRA.z-10],t:'La araucaria',q:['¿Qué alimento importante da la araucaria?', 'Los piñones', 'Las manzanas', 'El maíz'],d:'La araucaria o pehuén puede vivir más de mil años. Sus piñones fueron un alimento muy importante, sobre todo para los pewenche, la «gente del pehuén».'},
+  {pos:[TELAR.x-3,TELAR.z-5],t:'La platería mapuche',q:['¿Qué es un trarilonko?', 'Un cintillo de plata para la cabeza', 'Un instrumento musical', 'Un tipo de ruka'],d:'Los rütrafe, orfebres mapuche, hacían joyas de plata como el trarilonko, un cintillo para la cabeza, y el trapelakucha, un adorno para el pecho.'}
 ];
 const SIDE={
   patriotas:{giver:'nina',title:'Las hojas de Catalina',item:'hojas de cuaderno',
@@ -2010,7 +2011,17 @@ function refreshPartyHP(){const bars=$('party').querySelectorAll('.pm');S.party.
   const m=activeM();const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;
   if(!paused){for(const p of S.party){if(p!==m&&p.hp>0&&p.hp<maxHp(p))p.hp=Math.min(maxHp(p),p.hp+1);}}}
 function collectFicha(f){S.fichas.push(f.i);scene.remove(f.m);fichaObjs=fichaObjs.filter(o=>o!==f);SFX.pick();burst(f.x,f.m.position.y,f.z,0x9fe3ff,20,3,.9);gainXP(30);refreshQuest();save();
-  const d=FICHAS[f.i];info(d.t,`Ficha de historia ${S.fichas.length} de ${FICHAS.length}`,`<p>${esc(d.d)}</p>`);}
+  const d=FICHAS[f.i];info(d.t,`Ficha de historia ${S.fichas.length} de ${FICHAS.length}`,`<p>${esc(d.d)}</p>`+(d.q?'<p style="opacity:.8">Lee con atención: ahora viene una pregunta. Si aciertas, ganas 20 reales.</p>':''),()=>{if(d.q)trivia(d);});}
+/* Trivia: una pregunta sobre la ficha recién leída, con premio en reales */
+function trivia(d){const [q,ok,...malas]=d.q;const ops=[ok,...malas].sort(()=>rnd()-.5);
+  info('Pregunta de historia',d.t,`<p class="tq">${esc(q)}</p><div class="tops">${ops.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div><p class="tres"></p>`);
+  const okBtn=$('iOk');okBtn.style.display='none';
+  $('iB').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const bien=ops[+b.dataset.o]===ok;
+    $('iB').querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;x.classList.toggle('bien',ops[+x.dataset.o]===ok);});if(!bien)b.classList.add('mal');
+    const premio=bien?20:5;S.reales+=premio;$('reales').textContent=S.reales;save();
+    if(bien){SFX.chest();tone(1046,.12,'triangle',.05);}else tone(330,.15,'triangle',.04);
+    $('iB').querySelector('.tres').innerHTML=bien?`<b style="color:#8fe08f">¡Correcto!</b> Ganaste ${premio} reales.`:`<b style="color:#ffb0a0">¡Casi!</b> La respuesta era: <b>${esc(ok)}</b>. Por intentarlo ganas ${premio} reales.`;
+    okBtn.style.display='';});}
 function collectItem(it){S.sc.push(it.i);scene.remove(it.m);itemObjs=itemObjs.filter(o=>o!==it);SFX.pick();burst(it.x,it.m.position.y,it.z,0x9fe3ff,12,2.5,.7);toast(`${SIDE[S.fac].item}: ${S.sc.length}/5`);refreshQuest();save();}
 
 /* ---------- Inicio ---------- */

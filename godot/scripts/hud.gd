@@ -92,7 +92,7 @@ func _esconder_viejo() -> void:
 
 func _modal() -> bool:
 	return main.ui.dialogo_abierto() or main.menu._panel.visible or main.menu._album.visible or main.mapa.grande.visible \
-		or main.extras.abierta() or main.arbol.abierto() or (main.ajustes and main.ajustes.abierto()) or get_tree().paused
+		or main.extras.abierta() or main.arbol.abierto() or (main.ajustes and main.ajustes.abierto()) or (main.trivia and main.trivia.abierto()) or get_tree().paused
 
 
 func _process(dt: float) -> void:

@@ -42,6 +42,7 @@ var mapa
 var menu
 var extras
 var ajustes
+var trivia
 var arbol
 var sonido
 var sol: DirectionalLight3D
@@ -131,6 +132,9 @@ func _comenzar(continuar: bool) -> void:
 	ajustes = preload("res://scripts/ajustes.gd").new()
 	add_child(ajustes)
 	ajustes.iniciar(self)
+	trivia = preload("res://scripts/trivia.gd").new()
+	add_child(trivia)
+	trivia.iniciar(self)
 	red = preload("res://scripts/multijugador.gd").new()
 	add_child(red)
 	red.iniciar(self)
