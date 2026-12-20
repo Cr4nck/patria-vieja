@@ -135,6 +135,18 @@ func _portada() -> void:
 	var nueva := _boton("Nueva partida")
 	nueva.pressed.connect(_elegir_bando)
 	_caja.add_child(nueva)
+	_caja.add_child(HSeparator.new())
+	_texto("Jugar con amigos: escriban el mismo código de sala. Vacío = sala pública.", 17, Color(0.85, 0.85, 0.85))
+	var sala := LineEdit.new()
+	sala.placeholder_text = "Código de sala (opcional)"
+	sala.text = Partida.sala
+	sala.max_length = 24
+	sala.add_theme_font_size_override("font_size", 22)
+	sala.custom_minimum_size.y = 52
+	sala.text_changed.connect(func(t):
+		Partida.sala = Partida.limpiar_sala(t)
+		Partida.guardar_ajustes())
+	_caja.add_child(sala)
 
 
 # ---------------------------------------------------------------- 2. dónde partir

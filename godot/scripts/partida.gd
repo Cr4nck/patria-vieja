@@ -11,6 +11,7 @@ var bando := "patriotas"
 var descubiertos: Array = []
 var faroles: Array = []        # faroles encendidos
 var farol_actual := ""         # donde reaparece al continuar
+var sala := ""                 # sala del multijugador ("" = sala pública «santiago»)
 
 
 func _ready() -> void:
@@ -39,8 +40,19 @@ func guardar() -> void:
 		return
 	f.store_string(JSON.stringify({
 		"version": 1, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
-		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
+		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual, "sala": sala,
 	}))
+
+
+## Guarda solo la sala si todavía no hay partida (para recordarla).
+func guardar_ajustes() -> void:
+	if hay_guardada():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO))
+		if typeof(d) == TYPE_DICTIONARY:
+			d["sala"] = sala
+			var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
+			if f:
+				f.store_string(JSON.stringify(d))
 
 
 func cargar() -> bool:
@@ -56,7 +68,20 @@ func cargar() -> bool:
 	descubiertos = d.get("descubiertos", [])
 	faroles = d.get("faroles", [])
 	farol_actual = d.get("farol_actual", "")
+	sala = limpiar_sala(str(d.get("sala", "")))
 	return nombre != "" and Datos.BANDOS.has(bando) and Datos.CLASES.has(clase)
+
+
+## Deja el código de sala en minúsculas, sin espacios ni tildes (a-z, 0-9 y guion).
+static func limpiar_sala(t: String) -> String:
+	t = t.strip_edges().to_lower()
+	for par in [["á", "a"], ["é", "e"], ["í", "i"], ["ó", "o"], ["ú", "u"], ["ñ", "n"], [" ", "-"]]:
+		t = t.replace(par[0], par[1])
+	var r := ""
+	for ch in t:
+		if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") or ch == "-":
+			r += ch
+	return r.left(24)
 
 
 func nueva(n: String, g: String, c: String, b: String) -> void:
@@ -67,4 +92,5 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	descubiertos = []
 	faroles = []
 	farol_actual = ""
+	# la sala se conserva entre partidas
 	guardar()

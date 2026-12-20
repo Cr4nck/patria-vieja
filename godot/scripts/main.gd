@@ -98,6 +98,9 @@ func _comenzar(continuar: bool) -> void:
 	combate = preload("res://scripts/combate.gd").new()
 	add_child(combate)
 	combate.iniciar(self)
+	var red = preload("res://scripts/multijugador.gd").new()
+	add_child(red)
+	red.iniciar(self)
 	jugador.modelo.rotation.y = mira
 
 	ui.visible = true

@@ -1,0 +1,215 @@
+extends Node
+## Multijugador: se conecta al servidor de salas en Cloudflare y muestra a los demás jugadores.
+## Solo se comparten nombre, bando, clase, posición y animación. No hay chat libre.
+## La dirección del servidor viene en res://servidor.cfg (la escribe GitHub Actions al publicar).
+
+const ANIMS := ["Idle", "Walking_A", "Running_A", "Jump_Idle", "Hit_A", "Block", "Throw", "Spellcast_Shoot",
+	"Spellcast_Raise", "Spellcast_Long", "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal",
+	"1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab", "2H_Melee_Attack_Spin", "Sit_Floor_Down", "Sit_Floor_Idle"]
+const UNA_VEZ := ["Hit_A", "Block", "Throw", "Spellcast_Shoot", "Spellcast_Raise", "Spellcast_Long", "1H_Melee_Attack_Chop",
+	"1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab", "2H_Melee_Attack_Spin", "Sit_Floor_Down"]
+
+var main
+var url := ""
+var ws := WebSocketPeer.new()
+var conectado := false
+var mi_id := ""
+var otros := {}              # id -> {nodo, cuerpo, anim, etiqueta, aspecto, pos, rot, anim_nombre}
+var _envio := 0.0
+var _reintento := 0.0
+var _espera := 3.0
+var _estado_lbl: Label
+
+
+func iniciar(m) -> void:
+	main = m
+	var cfg := ConfigFile.new()
+	if cfg.load("res://servidor.cfg") == OK:
+		url = str(cfg.get_value("red", "url", "")).strip_edges()
+	_estado_lbl = Label.new()
+	_estado_lbl.add_theme_font_size_override("font_size", 17)
+	_estado_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_estado_lbl.add_theme_constant_override("outline_size", 5)
+	_estado_lbl.anchor_left = 1.0
+	_estado_lbl.anchor_right = 1.0
+	_estado_lbl.offset_left = -260
+	_estado_lbl.offset_right = -12
+	_estado_lbl.offset_top = 10
+	_estado_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	main.ui.get_child(0).add_child(_estado_lbl)
+	if url == "":
+		_estado_lbl.text = "Modo un jugador"
+		return
+	_conectar()
+
+
+func _conectar() -> void:
+	ws = WebSocketPeer.new()
+	var sala := Partida.sala if Partida.sala != "" else "santiago"
+	var err := ws.connect_to_url("%s/sala/godot-%s" % [url.trim_suffix("/"), sala])
+	_estado_lbl.text = "Conectando a la sala «%s»…" % sala
+	if err != OK:
+		_reintento = _espera
+
+
+func _process(dt: float) -> void:
+	if url == "" or main == null or main.jugador == null:
+		return
+	ws.poll()
+	var st := ws.get_ready_state()
+	if st == WebSocketPeer.STATE_OPEN:
+		while ws.get_available_packet_count() > 0:
+			_recibir(ws.get_packet().get_string_from_utf8())
+		_envio -= dt
+		if _envio <= 0 and conectado:
+			_envio = 0.1
+			_enviar_estado()
+	elif st == WebSocketPeer.STATE_CLOSED:
+		if conectado:
+			conectado = false
+			_limpiar_otros()
+			main.ui.aviso("Te desconectaste del servidor", "Intentando volver a entrar…")
+		_reintento -= dt
+		if _reintento <= 0:
+			_reintento = _espera
+			_espera = minf(60.0, _espera * 2.0)
+			_conectar()
+		else:
+			_estado_lbl.text = "Sin conexión. Reintento en %d s" % ceili(_reintento)
+	_mover_otros(dt)
+
+
+func _enviar_estado() -> void:
+	var j = main.jugador
+	var p: Vector3 = j.global_position
+	var d := {
+		"n": Partida.nombre, "b": Partida.bando, "c": Partida.clase, "g": Partida.genero,
+		"k": main.combate.m_activo().id if main.combate else "yo",
+		"x": snappedf(p.x, 0.01), "y": snappedf(p.y, 0.01), "z": snappedf(p.z, 0.01),
+		"r": snappedf(j.mirada(), 0.01), "a": j.anim_actual,
+	}
+	ws.send_text(JSON.stringify({"t": "estado", "d": d}))
+
+
+func _recibir(txt: String) -> void:
+	var m = JSON.parse_string(txt)
+	if typeof(m) != TYPE_DICTIONARY:
+		return
+	match str(m.get("t", "")):
+		"bienvenida":
+			conectado = true
+			_espera = 3.0
+			mi_id = str(m.get("id", ""))
+			for o in m.get("otros", []):
+				if typeof(o) == TYPE_DICTIONARY:
+					_estado_otro(str(o.get("id", "")), o.get("d"), false)
+			_actualizar_lbl()
+		"estado":
+			_estado_otro(str(m.get("id", "")), m.get("d"), true)
+		"chao":
+			var id := str(m.get("id", ""))
+			if otros.has(id):
+				main.ui.aviso("%s salió del juego" % otros[id].nombre, "")
+				otros[id].nodo.queue_free()
+				otros.erase(id)
+				_actualizar_lbl()
+
+
+## Valida lo que manda otro jugador antes de usarlo (puede venir cualquier cosa).
+func _validar(d) -> Dictionary:
+	if typeof(d) != TYPE_DICTIONARY:
+		return {}
+	var b := str(d.get("b", ""))
+	var c := str(d.get("c", ""))
+	if not Datos.EQUIPO.has(b) or not Datos.CLASES.has(c):
+		return {}
+	var k := str(d.get("k", "yo"))
+	if k != "yo" and not Datos.KITS.has(k):
+		k = "yo"
+	var nums := []
+	for clave in ["x", "y", "z", "r"]:
+		var v = d.get(clave, 0.0)
+		if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
+			return {}
+		nums.append(clampf(float(v), -1000.0, 1000.0))
+	var a := str(d.get("a", "Idle"))
+	return {
+		"n": str(d.get("n", "Jugador")).strip_edges().left(16), "b": b, "c": c,
+		"g": "f" if str(d.get("g", "m")) == "f" else "m", "k": k,
+		"pos": Vector3(nums[0], nums[1], nums[2]), "r": nums[3], "a": a if a in ANIMS else "Idle",
+	}
+
+
+func _estado_otro(id: String, datos, avisar: bool) -> void:
+	if id == "" or id == mi_id:
+		return
+	var d := _validar(datos)
+	if d.is_empty():
+		return
+	var aspecto := "%s|%s|%s|%s" % [d.b, d.c, d.g, d.k]
+	var o = otros.get(id)
+	if o != null and o.aspecto != aspecto:
+		o.nodo.queue_free()
+		otros.erase(id)
+		o = null
+	if o == null:
+		o = _crear_otro(d, aspecto)
+		otros[id] = o
+		if avisar:
+			main.ui.aviso("%s entró al juego" % d.n, Datos.BANDOS[d.b].nombre)
+		_actualizar_lbl()
+	o.nombre = d.n
+	o.etiqueta.text = "%s\n%s" % [d.n, Datos.rol_completo(d.b, d.c, d.g)]
+	o.pos = d.pos
+	o.rot = d.r
+	if d.a != o.anim_nombre:
+		o.anim_nombre = d.a
+		if o.anim.has_animation(d.a):
+			o.anim.play(d.a, 0.15)
+
+
+func _crear_otro(d: Dictionary, aspecto: String) -> Dictionary:
+	var nodo := Node3D.new()
+	main.add_child(nodo)
+	nodo.global_position = d.pos
+	var cuerpo := Node3D.new()
+	nodo.add_child(cuerpo)
+	var kit: Dictionary = Datos.kit_heroe(d.b, d.c, d.g) if d.k == "yo" else Datos.KITS[d.k]
+	var ap: AnimationPlayer = main.poner_modelo(cuerpo, kit.modelo, main.anim_lib)
+	Recolor.aplicar(cuerpo, kit.reglas)
+	ap.play("Idle")
+	var et := Label3D.new()
+	et.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	et.font_size = 40
+	et.outline_size = 10
+	et.pixel_size = 0.006
+	et.position.y = 2.5
+	et.modulate = Datos.BANDOS[d.b].color.lightened(0.35)
+	et.no_depth_test = true
+	nodo.add_child(et)
+	return {"nodo": nodo, "cuerpo": cuerpo, "anim": ap, "etiqueta": et, "aspecto": aspecto,
+		"pos": d.pos, "rot": d.r, "anim_nombre": "", "nombre": d.n}
+
+
+func _mover_otros(dt: float) -> void:
+	for id in otros:
+		var o: Dictionary = otros[id]
+		var n: Node3D = o.nodo
+		if n.global_position.distance_to(o.pos) > 25.0:
+			n.global_position = o.pos   # salto grande (por ejemplo, viajó a un farol)
+		else:
+			n.global_position = n.global_position.lerp(o.pos, minf(1.0, dt * 10.0))
+		o.cuerpo.rotation.y = lerp_angle(o.cuerpo.rotation.y, o.rot, minf(1.0, dt * 12.0))
+
+
+func _limpiar_otros() -> void:
+	for id in otros:
+		otros[id].nodo.queue_free()
+	otros.clear()
+	_actualizar_lbl()
+
+
+func _actualizar_lbl() -> void:
+	var sala := Partida.sala if Partida.sala != "" else "santiago"
+	if conectado:
+		_estado_lbl.text = "Sala «%s» · %d jugador%s" % [sala, otros.size() + 1, "" if otros.size() == 0 else "es"]

@@ -21,7 +21,36 @@ env:
   GODOT_VERSION: "4.8"
 
 jobs:
+  # Publica el servidor de salas en Cloudflare (solo si están los secretos
+  # CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID en Settings > Secrets and variables > Actions).
+  servidor:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publicar en Cloudflare
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Sin secretos de Cloudflare: el juego se publica sin multijugador."
+            exit 0
+          fi
+          cd servidor
+          npm install --no-audit --no-fund
+          npx wrangler deploy | tee salida.txt
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' salida.txt | head -1)
+          echo "Servidor: $URL"
+          echo "url=${URL/https:/wss:}" >> "$GITHUB_OUTPUT"
+
   construir:
+    needs: servidor
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +80,9 @@ jobs:
 
       - name: Exportar versión Godot a web
         run: |
+          if [ -n "${{ needs.servidor.outputs.url }}" ]; then
+            printf '[red]\nurl="%s"\n' "${{ needs.servidor.outputs.url }}" > godot/servidor.cfg
+          fi
           mkdir -p build/godot
           cd godot
           ~/godot/godot --headless --import --path . || true
@@ -60,6 +92,7 @@ jobs:
       - name: Copiar versión web actual
         run: |
           cp -r web/index.html web/m web/portada.jpg build/
+          sed -i "s#__PV_SERVIDOR__#${{ needs.servidor.outputs.url }}#" build/index.html
           touch build/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
