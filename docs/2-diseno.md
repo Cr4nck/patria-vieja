@@ -1,0 +1,72 @@
+# 2. Diseño: colores, letras y piezas
+
+Es un juego para niños: **vivo, alegre y fácil de leer**. Cuando haya que elegir entre «serio» y «con color», gana el color. (Josi pidió más color cuando Godot se veía muy serio.)
+
+## Estilo general
+
+- 3D caricaturesco, colorido, con luz de día y cielo claro. Casas coloniales en tonos pastel.
+- Personajes cabezones y amables (modelos KayKit Adventurers, licencia CC0), recoloreados por bando.
+- Nada de sangre. Los golpes se muestran con destellos, números y animación, no con heridas.
+- Ambientación de época: adobe, tejas, faroles, ponchos, rukas, carretas. Nada moderno a la vista.
+
+## Colores
+
+### Bandos
+
+| Bando | Color de interfaz | Color de ropa (3D) |
+|---|---|---|
+| Patriotas | `#3a6ee8` azul | `0x2650b0` |
+| Realistas | `#d8343f` rojo | `0xb3262f` |
+| Pueblo mapuche | `#8a5ad8` morado | `0x23233f` |
+
+Estos valores viven en `FAC` y `FCOL` de `web/parts/d_data.js`. Si cambian, se cambian ahí y se vuelven a exportar a Godot.
+
+### Interfaz
+
+| Uso | Color |
+|---|---|
+| Fondo de pantallas (carga, portada) | `#0d1322`, `#0b1020` |
+| Dorado de títulos, bordes y barras de progreso | `#f6d98a` (principal), `#fff3c8`, `#ffd25a` |
+| Botón normal (Godot) | `#3b6fe0` con borde `#9cc4ff` |
+| Botón apretado / bien | `#46c06a` verde |
+| Botón apagado | `#5a6488` |
+| Agua y cielo en detalles | `#9fe3ff`, `#8ad0ff` |
+| Vida baja / peligro | `#ff8080`, `#ff8a7a` |
+
+Regla: el texto siempre debe leerse bien sobre su fondo. Texto blanco con sombra u orilla oscura sobre el 3D.
+
+## Letras
+
+- **Títulos e historia:** Georgia (serif), con sombra. Da el aire de época («Patria Vieja», nombres de misión, fichas).
+- **Todo lo demás:** letra del sistema (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`).
+- En la web la clase `.serif` aplica Georgia.
+- **Sin emojis** en Godot (su fuente no los tiene). En la web se usan pocos y solo como ícono, nunca como única explicación.
+- Tamaños grandes: en celular los botones y textos deben poder leerse y tocarse con el dedo (botones de al menos 44 px).
+
+## Piezas de la interfaz
+
+Las dos versiones usan las mismas piezas, en el mismo lugar:
+
+- **Arriba:** botones Solo tú / en línea, Frases, Menú, Reales, Fichas, Mapa y «?».
+- **Arriba a la izquierda:** minimapa redondo con el nombre de la calle y la lupa.
+- **Misión activa** con distancia, y rayo de luz dorada hacia el objetivo.
+- **Derecha:** retratos del equipo (hasta 4).
+- **Abajo:** vida y experiencia; casillas de habilidades 1-4 y de mitos Z y X (con candado si no se han ganado).
+- **Celular:** joystick a la izquierda; botones redondos Atacar, Bloquear, Saltar, Correr y Hablar a la derecha.
+- **Inventario:** una sola mochila; se arrastra el arma o la armadura a su casilla.
+- **Ajustes:** engranaje con música, sonidos, vibración, calidad, dificultad y teclas.
+- **Tarjetas:** fondo oscuro semitransparente, esquinas redondeadas (10 a 14 px) y una franja de color arriba (`--c`) con el color del bando.
+- **Marcas sobre personajes:** «!» dorado = tiene misión; estrella = encargo «Se busca».
+
+## Textos
+
+- Español de Chile, simple, para un niño de 12 años. Frases cortas.
+- Tratar de «tú».
+- Términos mapudungun bien escritos (lof, ruka, rewe, lonko, werken, lawen, kultrun, trutruka, palín, mari mari) y explicados la primera vez.
+- Los datos históricos deben ser correctos. Si algo es inventado para el juego, se dice en «Lo que pasó de verdad».
+
+## Sonido
+
+- Música sintetizada en el mismo juego (sin archivos de audio): guitarra en Santiago, kultrun y trutruka en el Wallmapu.
+- Ambiente: río, viento, pájaros. Efectos cortos y suaves.
+- Todo se puede apagar en Ajustes.

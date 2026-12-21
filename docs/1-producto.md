@@ -1,0 +1,58 @@
+# 1. Producto: qué es Patria Vieja
+
+## En una frase
+
+Un juego de aventura 3D, gratis y en el navegador, donde niños y niñas recorren el Chile de 1810, conocen a sus personajes y aprenden lo que pasó de verdad, jugando solos o con amigos.
+
+## Para quién es
+
+- **Jugador principal:** niños y niñas de unos **12 años** (el primero es Agustín). Juegan Roblox, Minecraft, League of Legends y FIFA, así que esperan colores vivos, acción, subir de nivel y jugar con amigos.
+- **También:** familias, cursos de colegio y cualquier persona que quiera conocer la historia de Chile de forma entretenida.
+- **Aparatos:** celular (sobre todo acostado), tablet y computador. Debe andar bien en un celular común, no solo en uno caro.
+
+## Qué es lo más importante
+
+1. **Aprender historia.** Para Josi esto es lo principal. Cada misión, ficha y personaje tiene que enseñar algo real. Al final de cada historia está la pantalla «Lo que pasó de verdad».
+2. **Que sea entretenido.** Si es aburrido, no se juega y no se aprende. Debe tener desafío (Agustín dijo que era muy fácil y lineal: por eso existen las armas, armaduras, encargos «Se busca», mitos como jefes y la dificultad).
+3. **Gratis y sin cuentas.** Se abre un link y se juega. Nadie paga ni se registra.
+4. **Jugar con amigos.** Salas en línea por link (`?sala=codigo`).
+
+## Qué tiene hoy (versión web, la completa)
+
+- Tres lugares: **Santiago 1810**, el **Wallmapu** (territorio mapuche al sur del Biobío) y **Valparaíso**, el puerto del reino.
+- Tres bandos, que se eligen según dónde parte el personaje: **patriotas** (Plaza de Armas), **realistas** (Real Audiencia) y **pueblo mapuche** (lof del sur). Ningún bando es «el malo».
+- Creación de personaje: nombre, hombre o mujer, y clase con nombre de época (Granadero, Dragón, Weychafe; Cazador, Werken; Hierbatero, Lawentuchefe).
+- Historia principal de 8 etapas por bando, misiones secundarias, campeón y jefe final, personajes históricos que se unen al equipo (hasta 4).
+- Fichas de historia (20) con trivia al recogerlas.
+- Combate **sin sangre**: los rivales se rinden, no mueren.
+- Niveles, experiencia, árbol de habilidades, armas y armaduras, cofres con reales, tienda, encargos «Se busca», maestros de entrenamiento.
+- **Mitos y leyendas de Chile** como jefes de mundo (La Calchona, El Cuero, Kai Kai Filu, El Cherufe).
+- Música y sonidos propios (guitarra en Santiago, kultrun y trutruka en el sur).
+- 3 ranuras de guardado, dificultad, calidad de imagen, controles de PC y de celular.
+- Multijugador: verse con otros jugadores y saludarse con frases rápidas.
+
+## Las dos versiones
+
+| Versión | Estado | Regla |
+|---|---|---|
+| **Web** (`web/`, Three.js) | Completa. Es la que se juega. | Lo nuevo se hace **primero aquí**. |
+| **Godot** (`godot/`, Godot 4.8) | Va detrás de la web. | Se iguala después, copiando a la web lo más fiel posible. |
+
+## Qué queda fuera (por ahora)
+
+- **Cuentas, contraseñas, correos o datos personales.** No se piden nunca.
+- **Chat libre.** Solo frases rápidas ya escritas, para cuidar a los niños.
+- **Pagos, tienda con dinero real, publicidad o «cajas de botín».**
+- **Sangre, muertes explícitas o violencia realista.**
+- **Guardar partidas en un servidor.** La partida vive en el aparato del jugador.
+- **Combate entre jugadores (JcJ).** En línea, los jugadores se ven y se saludan, pero no pelean entre sí.
+- **Otras eras de la historia** (Conquista, República, siglo XX). Están pensadas, pero la primera era es la **Patria Vieja (1810-1814)**. El siglo XX reciente, si se hace, será un modo museo sin combate.
+- **Personajes con nombres inventados que se hagan pasar por históricos.** Si no se sabe el nombre real, se usa el rol (lonko, weychafe, werken, lawentuchefe).
+- **Copiar juegos existentes** (personajes, mapas, música o arte de otros juegos). Se puede inspirar en géneros, no recrear.
+
+## Cómo sabemos que va bien
+
+- Agustín y sus amigos lo juegan por su cuenta y vuelven a jugarlo.
+- Después de jugar pueden contar algo real que aprendieron (por ejemplo, qué pasó el 18 de septiembre de 1810).
+- Anda fluido en un celular común.
+- Dos personas en aparatos distintos se encuentran en la misma sala.

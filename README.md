@@ -15,6 +15,10 @@ Cada cambio que se sube a `main` se publica solo (ver *Acciones* en GitHub).
 |---|---|
 | `web/` | El juego 3D actual, completo: bandos, clases, misiones, jefes, Wallmapu. `parts/*.js` son las piezas; `build.sh` las une en `index.html`. `m/*.json` son los personajes. |
 | `godot/` | El mismo juego rehecho en **Godot 4.8**. Ábrelo con Godot (botón *Importar* → elige `godot/project.godot`). |
+| `servidor/` | Servidor de salas para jugar en línea (Cloudflare, gratis). |
+| `herramientas/` | `exportar_datos.js`: copia los datos de la web a Godot. |
+| `docs/` | Documentos guía: producto, diseño, arquitectura, datos, seguridad, estilo de código y pruebas. |
+| `AGENTS.md` | Cómo debe trabajar la IA en este proyecto. |
 | `.github/workflows/publicar.yml` | Exporta Godot a web y publica todo en GitHub Pages. |
 
 ## Versión Godot: qué tiene hoy
