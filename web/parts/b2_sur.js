@@ -78,7 +78,7 @@ const weaveTex=canvasTex(128,160,(g,w,h)=>{const C=['#7a1a1a','#f2ead8','#1a1a2a
 
 /* ---------- Rukas ---------- */
 const RUKAS=[];
-for(let k=0;k<7;k++){const a=k/7*6.28+.4,d=30+(k%3)*9;RUKAS.push({x:LOF.x+Math.cos(a)*d,z:LOF.z+Math.sin(a)*d,r:4.2+rnd()*1.2,ry:0});}
+for(let k=0;k<7;k++){const a=k/7*6.28+.4,d=k===6?44:30+(k%3)*9;RUKAS.push({x:LOF.x+Math.cos(a)*d,z:LOF.z+Math.sin(a)*d,r:4.2+rnd()*1.2,ry:0});}
 RUKAS.push({x:LOF.x-8,z:LOF.z-2,r:5.8,ry:0});  // ruka del lonko, al centro
 const SMOKES=[],HORSES=[];
 (function buildRukas(){const dome=new THREE.SphereGeometry(1,22,12,0,Math.PI*2,0,Math.PI/2);
@@ -162,35 +162,7 @@ const STREES=[];
   for(let i=0;i<10;i++){const a=rnd()*6.28;STREES.push({x:LAGUNA.x+Math.cos(a)*(LAGUNA.r+7),z:LAGUNA.z+Math.sin(a)*(LAGUNA.r+7),kind:rnd()<.5?'canelo':'coigue',s:1+rnd()*.3});}
   for(let i=0;i<8;i++){const a=i/8*6.28;STREES.push({x:MIRA.x+Math.cos(a)*14,z:MIRA.z+Math.sin(a)*14,kind:'araucaria',s:1.1+rnd()*.3});}
 })();
-(function buildSurTrees(){
-  const K={araucaria:{tr:[.45,13],col:0x3e6a34},coigue:{tr:[.5,7],col:0x2f5a2a},canelo:{tr:[.3,3.2],col:0x6f9e48},maqui:{tr:[.2,1.4],col:0x4a7a36}};
-  const tg=new THREE.CylinderGeometry(.6,1,1,6);tg.translate(0,.5,0);
-  const cg=new THREE.IcosahedronGeometry(1,1);{const p=cg.attributes.position;for(let i=0;i<p.count;i++){const v=new THREE.Vector3().fromBufferAttribute(p,i);const n=1+.18*(vnoise(v.x*2.3+5,v.y*2.3+v.z*1.7)-.5)*2;p.setXYZ(i,v.x*n,v.y*n,v.z*n);}cg.computeVertexNormals();}
-  const o=new THREE.Object3D(),c=new THREE.Color();const L=STREES.length;
-  const tm=new THREE.InstancedMesh(tg,new THREE.MeshStandardMaterial({color:0x5e4634,roughness:.9}),L);
-  const cm=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85}),L*3);let ci=0;
-  const put=(x,y,z,sx,sy,sz,col)=>{o.position.set(x,y,z);o.rotation.set(0,rnd()*6,0);o.scale.set(sx,sy,sz);o.updateMatrix();cm.setMatrixAt(ci,o.matrix);cm.setColorAt(ci++,c.set(col).offsetHSL((rnd()-.5)*.04,0,(rnd()-.5)*.08));};
-  STREES.forEach((t,k)=>{const q=K[t.kind],y=surH(t.x,t.z)-.2,s=t.s;o.position.set(t.x,y,t.z);o.rotation.set(0,rnd()*6,0);o.scale.set(q.tr[0]*s,q.tr[1]*s,q.tr[0]*s);o.updateMatrix();tm.setMatrixAt(k,o.matrix);
-    if(t.kind==='araucaria'){put(t.x,y+q.tr[1]*s,t.z,4.6*s,1.3*s,4.6*s,q.col);put(t.x,y+q.tr[1]*s-1.6*s,t.z,3.4*s,.8*s,3.4*s,q.col);}
-    else if(t.kind==='coigue'){put(t.x,y+7.6*s,t.z,4*s,3.6*s,4*s,q.col);put(t.x+1.4*s,y+5.6*s,t.z-.8*s,3*s,2.6*s,3*s,q.col);put(t.x-1.2*s,y+9.6*s,t.z+.6*s,2.6*s,2.2*s,2.6*s,q.col);}
-    else if(t.kind==='canelo'){put(t.x,y+4.4*s,t.z,1.9*s,3*s,1.9*s,q.col);}
-    else put(t.x,y+1.6*s,t.z,1.6*s,1.2*s,1.6*s,q.col);
-    if(t.kind!=='maqui')sAdd(t.x,t.z,q.tr[0]*s*1.1);});
-  cm.count=ci;for(const m of [tm,cm]){m.castShadow=true;m.receiveShadow=true;scene.add(m);}
-})();
-/* pasto del sur */
-(function surGrass(){const N=LOW?12000:36000;const bg=new THREE.BufferGeometry();
-  bg.setAttribute('position',new THREE.Float32BufferAttribute([-.12,0,0,.12,0,0,.03,.55,0, 0,0,-.12,0,0,.12,0,.55,.03, -.09,0,-.09,.09,0,.09,-.02,.46,.02],3));bg.computeVertexNormals();
-  const mat=new THREE.MeshStandardMaterial({color:0xffffff,side:THREE.DoubleSide,roughness:1});
-  mat.onBeforeCompile=s=>{s.uniforms.t=WIND;s.vertexShader='uniform float t;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-    vec4 wp=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(t*1.8+wp.x*.15+wp.z*.1)*.5+sin(t*3.1+wp.x*.4)*.2;transformed.x+=sw*position.y*.5;transformed.z+=sw*position.y*.25;`);
-    s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);');};
-  const im=new THREE.InstancedMesh(bg,mat,N);const o=new THREE.Object3D(),c=new THREE.Color();let k=0,tries=0;
-  while(k<N&&tries<N*5){tries++;const x=-300+rnd()*560,z=SZ-200+rnd()*440;const y=surH(x,z);if(y<-.25||y>20)continue;
-    if(Math.hypot(x-LOF.x,z-LOF.z)<50&&rnd()<.8)continue;if(Math.abs(x-PALIN.x)<PALIN.w/2&&Math.abs(z-PALIN.z)<PALIN.d/2)continue;
-    o.position.set(x,y,z);o.rotation.set(0,rnd()*3,0);const s=.45+rnd()*.6;o.scale.set(s,s*(.8+rnd()*.7),s);o.updateMatrix();im.setMatrixAt(k,o.matrix);
-    c.setHSL(.24+rnd()*.07,.5+rnd()*.2,.36+rnd()*.14);if(rnd()<.04)c.set([0xf2d04a,0xf4f0f0,0xd8506a,0x9a6ad8][(rnd()*4)|0]);im.setColorAt(k,c);k++;}
-  im.count=k;im.userData.grass=k;im.receiveShadow=true;scene.add(im);})();
+for(const t of STREES)if(t.kind!=='maqui')sAdd(t.x,t.z,{araucaria:.45,coigue:.5,canelo:.3}[t.kind]*t.s*1.1);   // se dibujan en b4_entorno.js
 /* carretas para viajar entre Santiago y el sur */
 function carreta(x,z,ry){const g=new THREE.Group();g.position.set(x,H(x,z),z);g.rotation.y=ry;scene.add(g);
   box(2.4,.9,3.6,M.wood,0,1.1,0,g);gable(2.6,1.4,3.8,MS.straw,0,2,0,g);
