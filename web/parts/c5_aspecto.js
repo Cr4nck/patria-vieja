@@ -133,7 +133,9 @@ function conAspecto(L,fac,gen,ap){if(!ap)return L;ap=limpiaAp(ap);const C=CUERPO
   const suelto=PEINADOS[ap.h][0];
   if(C.det&&M){/* este modelo trae el trarilonko tejido pintado sobre el pelo */if(suelto!=='propio'){t.cinta='piel';if(!de)r.gorro='trarilonko';if(L.rules&&L.rules[0])t.manta=L.rules[0].to;}else if(de==='nada'||de==='trariplata')t.cinta='pelo';else r.gorro=undefined;}
   if(r.gorro==='trarilonko'&&/corto|lado|rulos|melena/.test(suelto))r.ancho={lado:1.1,melena:1.07}[suelto]||1.15;
-  if(ap.p)t.piel=PIELES[ap.p];if(ap.c)t.pelo=PELOS[ap.c];if(ap.o)t.ojos=OJOS[ap.o];if(Object.keys(t).length)L.tinte=t;
+  if(ap.p)t.piel=PIELES[ap.p];if(ap.c)t.pelo=PELOS[ap.c];if(ap.o)t.ojos=OJOS[ap.o];const F={};for(const k of RASGOS)F[k]=ap[k];
+  if(hayRostro(F)){L.rostro=F;Object.defineProperty(r,'rostro',{value:F});/* no enumerable: no cambia la clave de la ropa */if(C.det&&(F.j||F.q||F.m||F.d))t.rostro={...F,r:0,n:0};}
+  if(Object.keys(t).length)L.tinte=t;
   if(suelto!=='propio')L.peinado=suelto;L.colorPelo=ap.c?PELOS[ap.c]:C.nat.pelo;
   if(C.det&&gen!=='f'&&ap.b){r.barba=new THREE.Color(L.colorPelo).multiplyScalar(.85).getHex();if(BARBAS[ap.b][0]==='chiva')r.chiva=1;}
   L.h*=ESTATURA[ap.e];return L;}

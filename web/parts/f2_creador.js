@@ -25,7 +25,8 @@ function vistaTick(dt){const c=VISTA.ch;if(!c)return;VISTA.t+=dt;if(VISTA.on!=='
 function girable(el){el.addEventListener('pointerdown',e=>{if(e.target!==el&&!e.target.classList.contains('libre'))return;let x=e.clientX;el.setPointerCapture(e.pointerId);const mv=ev=>{VISTA.giro+=(ev.clientX-x)*.011;x=ev.clientX;},up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);};
   el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});}
 /* Probar muchos colores crea muchas texturas: al cerrar se borran las que nadie usa. */
-function soltarTintes(){const uso=new Set();scene.traverse(o=>{if(o.isMesh)uso.add(o.material);});for(const k in MATC)if(k.includes('"piel"')||k.includes('"pelo"')||k.includes('"ojos"')||k.includes('"cinta"')){const m=MATC[k];if(!uso.has(m)){m.map&&m.map.dispose();m.dispose();delete MATC[k];}}}
+function soltarTintes(){const uso=new Set();scene.traverse(o=>{if(o.isMesh)uso.add(o.material);});for(const k in MATC)if(k.includes('"piel"')||k.includes('"pelo"')||k.includes('"ojos"')||k.includes('"cinta"')||k.includes('"rostro"')){const m=MATC[k];if(!uso.has(m)){m.map&&m.map.dispose();m.dispose();delete MATC[k];}}
+  const geo=new Set();scene.traverse(o=>{if(o.isMesh)geo.add(o.geometry);});for(const k in ROSTRO_GEO)if(!geo.has(ROSTRO_GEO[k])){ROSTRO_GEO[k].dispose();delete ROSTRO_GEO[k];}}
 
 /* ---------- Aspecto completo del jugador ---------- */
 const aspectoYo=()=>conAspecto(gearLook(S.fac,S.cls,S.gen),S.fac,S.gen,S.ap);
@@ -34,14 +35,16 @@ const aspectoDe=d=>conEq({w:d.eq&&WEAPONS[d.eq.w]?d.eq.w:startW(d.cls,d.fac)[0],
 
 /* ---------- Creación ---------- */
 const CR={fac:null,gen:'m',cls:'guerrero',w:'',ap:limpiaAp(),tab:'clase',editar:false};
-const CR_TABS=[['clase','Clase'],['pelo','Pelo'],['cara','Cara'],['ropa','Ropa']];
+const CR_TABS=[['clase','Clase'],['cara','Cara'],['pelo','Pelo'],['cuerpo','Cuerpo'],['ropa','Ropa']];
 const crDef=()=>CR.editar?conAspecto(gearLook(S.fac,S.cls,S.gen),S.fac,S.gen,CR.ap):aspectoDe({fac:CR.fac,cls:CR.cls,gen:CR.gen,ap:CR.ap,eq:{w:CR.w,a:'ropa'}});
 function openCreate(fac){Object.assign(CR,{fac,w:startW(CR.cls,fac)[0],ap:limpiaAp(),tab:'clase',editar:false});VISTA.giro=.25;VISTA.cerca=VISTA.k=0;
   $('create').classList.remove('hide','editar');$('title').classList.add('hide');$('cGo').textContent='Comenzar';drawCreate();verVista('crear',fac,crDef(),$('cBox'));}
 /* desde el inventario: cambiar cara, pelo y ropa sin tocar la clase */
-function openAspecto(){Object.assign(CR,{fac:S.fac,cls:S.cls,gen:S.gen,w:S.eq.w,ap:limpiaAp(S.ap),tab:'pelo',editar:true});$('perfP').classList.add('hide');$('create').classList.remove('hide');$('create').classList.add('editar');$('cGo').textContent='Guardar';VISTA.cerca=1;VISTA.panel=$('cBox');const c=VISTA.ch;c.lock=0;c.play(c.base,{fade:.2});drawCreate();}
+function openAspecto(){Object.assign(CR,{fac:S.fac,cls:S.cls,gen:S.gen,w:S.eq.w,ap:limpiaAp(S.ap),tab:'cara',editar:true});$('perfP').classList.add('hide');$('create').classList.remove('hide');$('create').classList.add('editar');$('cGo').textContent='Guardar';VISTA.cerca=1;VISTA.panel=$('cBox');const c=VISTA.ch;c.lock=0;c.play(c.base,{fade:.2});drawCreate();}
 let CR_MINI={k:'',f:{}};
 function minisPelo(){const k=CR.fac+CR.gen+CR.cls;if(CR_MINI.k!==k){const base=Object.assign({},heroLook(CR.fac,CR.cls,CR.gen),{weapon:null,shield:null});base.ropa=undefined;const D={};PEINADOS.forEach(([n],i)=>{const L=conAspecto(base,CR.fac,CR.gen,{h:i,g:1});L.ropa=undefined;L.h=CUERPOS[L.model].det?1.62:1.05;D[n]=L;});CR_MINI={k,f:portraits(D)};}return CR_MINI.f;}
+let CR_CARA={k:'',f:{}};
+function minisCara(){const k=CR.fac+CR.gen+CR.cls;if(CR_CARA.k!==k){const base=Object.assign({},heroLook(CR.fac,CR.cls,CR.gen),{weapon:null,shield:null});base.ropa=undefined;const D={};CARAS.forEach(([,F],i)=>{const L=conAspecto(base,CR.fac,CR.gen,F);L.ropa=undefined;L.h=CUERPOS[L.model].det?2.1:1.15;D['c'+i]=L;});CR_CARA={k,f:portraits(D)};}return CR_CARA.f;}
 function drawCreate(){const F=FAC[CR.fac],C=CLASSES[CR.cls],L=heroLook(CR.fac,CR.cls,CR.gen),K=CUERPOS[L.model],ap=CR.ap,md=CR.fac==='mapuche',hex=n=>'#'+n.toString(16).padStart(6,'0');
   if(!startW(CR.cls,CR.fac).includes(CR.w)&&!CR.editar)CR.w=startW(CR.cls,CR.fac)[0];
   $('cSub').textContent=CR.editar?S.name:F.name;$('cT').textContent=CR.editar?'Tu aspecto':'Crea tu personaje';
@@ -53,16 +56,21 @@ function drawCreate(){const F=FAC[CR.fac],C=CLASSES[CR.cls],L=heroLook(CR.fac,CR
     +lab('Clase')+`<div class="cl3">${Object.entries(CLASSES).map(([k,c])=>`<button class="cl${CR.cls===k?' on':''}" data-c="${k}"><span class="ci">${c.ic}</span><b>${esc(c.n[CR.fac][CR.gen==='f'?1:0])}</b></button>`).join('')}</div><p class="ex">${esc(md&&C.dm?C.dm:C.d)}</p>`
     +lab('Arma')+`<div class="cl3">${startW(CR.cls,CR.fac).map(k=>`<button class="cl${CR.w===k?' on':''}" data-w="${k}"><img src="${fotoArma(k)}" alt=""><b>${esc(wName(k,CR.fac))}</b></button>`).join('')}</div><p class="ex">${esc(WEAPONS[CR.w].d)}</p>`;}
   else if(CR.tab==='pelo'){const M=minisPelo();h=lab('Peinado')+`<div class="pei">${PEINADOS.map(([n,t],i)=>`<button class="cl${ap.h===i?' on':''}" data-ap="h:${i}" aria-pressed="${ap.h===i}"><img src="${M[n]||''}" alt=""><b>${t}</b></button>`).join('')}</div>`+lab('Color del pelo')+cols('c',PELOS,K.nat.pelo,'Pelo')+(K.det&&CR.gen==='m'?lab('Barba')+ops('b',BARBAS):'');}
-  else if(CR.tab==='cara')h=lab('Piel')+cols('p',PIELES,K.nat.piel,'Piel')+lab('Ojos')+cols('o',OJOS,K.nat.ojos,'Ojos')+lab('Estatura')+ops('e',ESTATURAS.map(t=>['',t]))+(K.det?'<p class="ex">Modelo 3D creado con Meshy (CC BY 4.0).</p>':'');
+  else if(CR.tab==='cara'){const M=minisCara(),piel=ap.p?PIELES[ap.p]:K.nat.piel,pelo=ap.c?PELOS[ap.c]:K.nat.pelo,oj=ap.o?OJOS[ap.o]:K.nat.ojos,F0={};for(const k of RASGOS)F0[k]=ap[k];const act=claveRostro(F0);
+    const ras=(t,k,L)=>lab(t)+`<div class="ras">${L.map((n,i)=>`<button class="cl${ap[k]===i?' on':''}" data-ap="${k}:${i}" aria-pressed="${ap[k]===i}">${dibujoCara({...F0,[k]:i},piel,pelo,oj)}<b>${n}</b></button>`).join('')}</div>`;
+    h=lab('Caras listas')+`<div class="pei">${CARAS.map(([n,F],i)=>`<button class="cl${act===RASGOS.map(k=>F[k]||0).join('')?' on':''}" data-cara="${i}"><img src="${M['c'+i]||''}" alt=""><b>${n}</b></button>`).join('')}</div><p class="ex">Elige una y cámbiale lo que quieras aquí abajo.</p>`
+      +ras('Forma de la cara','r',FORMAS)+ras('Ojos','j',OJOS_F)+lab('Color de ojos')+cols('o',OJOS,K.nat.ojos,'Ojos')+ras('Cejas','q',CEJAS)+ras('Nariz','n',NARICES)+ras('Boca','m',BOCAS)+ras('Detalles','d',DETALLES);}
+  else if(CR.tab==='cuerpo')h=lab('Piel')+cols('p',PIELES,K.nat.piel,'Piel')+lab('Estatura')+ops('e',ESTATURAS.map(t=>['',t]))+(K.det?'<p class="ex">Modelo 3D creado con Meshy (CC BY 4.0).</p>':'');
   else h=lab(md?'Trarilonko':'Gorro')+ops('g',md?GORRAS.mapuche:GORRAS.criollo)+lab(md?'Color de la manta':K.det?'Color de la faja y el gorro':'Color de la ropa')+cols('t',TELAS,md?(L.rules[0].to):FCOL[CR.fac],'Tela')+'<p class="ex">Cuando consigas armaduras, tu ropa va a cambiar con ellas.</p>';
   const B=$('cB'),st=B.dataset.t===CR.tab?B.scrollTop:0;B.dataset.t=CR.tab;B.innerHTML=h;B.scrollTop=st;
   const cambio=()=>{drawCreate();if(CR.editar)vestirVista();else ponerVista(crDef());};
   $('cTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{CR.tab=b.dataset.tab;VISTA.cerca=/pelo|cara/.test(CR.tab)?1:0;tone(620,.05,'triangle',.03);drawCreate();});
+  B.querySelectorAll('[data-cara]').forEach(b=>b.onclick=()=>{const F=CARAS[+b.dataset.cara][1];for(const k of RASGOS)CR.ap[k]=F[k]||0;tone(700,.06,'triangle',.03);cambio();});
   B.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{CR.gen=b.dataset.g;if(CR.gen==='f')CR.ap.b=0;cambio();});
   B.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CR.cls=b.dataset.c;cambio();});
   B.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{CR.w=b.dataset.w;cambio();});
   B.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.ap.split(':');CR.ap[k]=+i;tone(560+i*30,.05,'triangle',.03);cambio();});}
-$('cDado').onclick=()=>{const az=n=>Math.floor(Math.random()*n),a=CR.ap;a.h=az(PEINADOS.length);a.c=az(PELOS.length);a.p=az(PIELES.length);a.o=az(OJOS.length);a.t=az(TELAS.length);a.g=az(4);a.e=az(3);
+$('cDado').onclick=()=>{const az=n=>Math.floor(Math.random()*n),a=CR.ap;a.h=az(PEINADOS.length);a.c=az(PELOS.length);a.p=az(PIELES.length);a.o=az(OJOS.length);a.t=az(TELAS.length);a.g=az(4);a.e=az(3);for(const k of RASGOS)a[k]=az(AP_MAX[k]);if(az(2))a.d=0;
   a.b=CR.gen==='m'&&az(3)===0?1+az(2):0;tone(700,.06);setTimeout(()=>tone(930,.08),70);drawCreate();if(CR.editar)vestirVista();else ponerVista(crDef());};
 $('cBack').onclick=()=>{$('create').classList.add('hide');if(CR.editar){VISTA.cerca=0;vestirVista(aspectoYo());drawPerfil();$('perfP').classList.remove('hide');VISTA.panel=$('perfB');return;}cerrarVista();setZone('stgo');$('title').classList.remove('hide');showNew(true);};
 $('cGo').onclick=()=>{if(CR.editar){S.ap=limpiaAp(CR.ap);save();buildHero();tone(880,.1);$('cBack').onclick();return;}

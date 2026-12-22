@@ -146,7 +146,7 @@ function colgarDetalle(b,k,arma){if(!ROPA_GEO[k]){const P=[];arma(P);ROPA_GEO[k]
 function vestirDetallado(root,r,model){const b=root.getObjectByName('head');if(!b)return;
   if(GORROS_DET[r.gorro])colgarDetalle(b,'det'+JSON.stringify(r),P=>GORROS_DET[r.gorro](P,r));
   vestirTorso(root,r,model);if(r.espalda==='canasto')canastoDetallado(root);
-  if(r.barba)colgarDetalle(b,'barba'+model+r.barba+(r.chiva||''),P=>barba(P,r.barba,model,r.chiva)).userData.sinBorde=true;}
+  if(r.barba)colgarDetalle(b,'barba'+model+r.barba+(r.chiva||'')+(r.rostro?r.rostro.r:''),P=>{barba(P,r.barba,model,r.chiva);barbaRostro(P,model,r.rostro);}).userData.sinBorde=true;}
 /* En prueba: los mismos gorros en los personajes comunes, agrandados a su cabeza. */
 const gorroNuevo=r=>VER_DETALLADOS&&!!GORROS_DET[r.gorro];
 function gorroGrande(b,r){const m=colgarDetalle(b,'det'+JSON.stringify(r),P=>GORROS_DET[r.gorro](P,r));m.scale.setScalar(1.95);m.position.y=.7-.35*1.95;}

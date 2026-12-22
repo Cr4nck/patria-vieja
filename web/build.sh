@@ -9,7 +9,7 @@ cat <<'X'
 X
 cat parts/a_world.js
 echo "await new Promise(r=>setTimeout(r,60));"
-cat parts/b_build.js parts/c_chars.js parts/c2_armas.js parts/c3_ropa.js parts/c4_ia.js parts/c5_aspecto.js parts/b2_sur.js parts/b3_valpo.js parts/d_data.js parts/d2_gear.js parts/d3_extra.js parts/b4_entorno.js parts/e_game.js parts/f_ui.js parts/f2_creador.js parts/g_multi.js parts/h_jefes.js
+cat parts/b_build.js parts/c_chars.js parts/c2_armas.js parts/c3_ropa.js parts/c4_ia.js parts/c5_aspecto.js parts/c6_rostro.js parts/b2_sur.js parts/b3_valpo.js parts/d_data.js parts/d2_gear.js parts/d3_extra.js parts/b4_entorno.js parts/e_game.js parts/f_ui.js parts/f2_creador.js parts/g_multi.js parts/h_jefes.js
 echo "</script>"
 echo "</body></html>"
 } > index.html
