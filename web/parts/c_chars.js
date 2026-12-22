@@ -18,15 +18,15 @@ OUTLINE.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
   vec3 nv=normalize(normalMatrix*oN);float dz=clamp(-mvPosition.z*.0018,0.,.05);mvPosition.xyz+=nv*(0.022+dz);mvPosition.z-=.015;gl_Position=projectionMatrix*mvPosition;`);};
 const TEXC={},MATC={};
 function rgb2hsl(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0;const l=(mx+mn)/2;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}return[h,s,l];}
-function recolor(model,rules){const key=model+JSON.stringify(rules||[]);if(MATC[key])return MATC[key];
+function recolor(model,rules,tinte){const key=model+JSON.stringify(rules||[])+(tinte?JSON.stringify(tinte):'');if(MATC[key])return MATC[key];
   let base=null;MODELS[model].scene.traverse(o=>{if(o.isMesh&&o.material.map&&!base)base=o.material.map;});
   let tex=base;
-  if(rules&&rules.length){const S=DETALLADOS.includes(model)?(LOW?512:1024):256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(base.image,0,0,S,S);
-    const id=g.getImageData(0,0,S,S),d=id.data,tc=new THREE.Color();
+  if(rules&&rules.length||tinte){rules=rules||[];const S=DETALLADOS.includes(model)?(LOW?512:1024):256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(base.image,0,0,S,S);
+    const id=g.getImageData(0,0,S,S),d=id.data,tc=new THREE.Color(),orig=tinte&&d.slice();
     const R=rules.map(r=>{tc.set(r.to);return{h0:r.h[0],h1:r.h[1],sMin:r.sMin??.18,hsl:tc.getHSL({}),l:r.l??.1,lMax:r.lMax??1,sMax:r.sMax??1,no:r.no,solo:r.solo}});
     for(let i=0;i<d.length;i+=4){const [h,s,l]=rgb2hsl(d[i]/255,d[i+1]/255,d[i+2]/255);
       for(const r of R){if(r.no||r.solo){const x=(i/4%S)/S,y=(i/4/S|0)/S;if(r.solo&&(y<r.solo[0]||y>r.solo[1]))continue;if(r.no&&x>r.no[0]&&y>r.no[1]&&x<r.no[2]&&y<r.no[3])continue;}if(s>=r.sMin&&s<=r.sMax&&h>=r.h0&&h<=r.h1&&l<=r.lMax){tc.setHSL(r.hsl.h,Math.min(1,r.hsl.s*(.6+s*.6)),clamp(r.hsl.l+(l-.42)*.85+r.l,0,1));d[i]=tc.r*255;d[i+1]=tc.g*255;d[i+2]=tc.b*255;break;}}}
-    g.putImageData(id,0,0);tex=new THREE.CanvasTexture(c);tex.flipY=base.flipY;tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.LinearFilter;}
+    if(tinte)tintar(orig,d,S,model,tinte);g.putImageData(id,0,0);tex=new THREE.CanvasTexture(c);tex.flipY=base.flipY;tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.LinearFilter;}
   return MATC[key]=toon(tex);}
 const ROG=['Knife_Offhand','1H_Crossbow','2H_Crossbow','Knife','Throwable'];
 const ACC={Knight:['1H_Sword_Offhand','Badge_Shield','Rectangle_Shield','Round_Shield','Spike_Shield','1H_Sword','2H_Sword','Knight_Helmet'],Barbarian:['1H_Axe_Offhand','Barbarian_Round_Shield','1H_Axe','2H_Axe','Mug','Barbarian_Hat'],Mage:['Spellbook','Spellbook_open','1H_Wand','2H_Staff','Mage_Hat'],Rogue:ROG,Rogue_Hooded:ROG};
@@ -41,8 +41,8 @@ function stickFrom(len=1.05,col=0x7a5232){const sw=weaponFrom('Knight','1H_Sword
 const masGrande=(o,k)=>{o.scale.multiplyScalar(k);o.position.multiplyScalar(k);return o;};
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
-    const mat=recolor(def.model,def.rules);const show=new Set(def.show||[]);
-    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa)vestir(root,def.ropa,def.model);
+    const mat=recolor(def.model,def.rules,def.tinte);const show=new Set(def.show||[]);
+    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa)vestir(root,def.ropa,def.model);if(def.peinado)peinar(root,def);
     for(const n of ACC[def.model]){if(!show.has(n)){const o=root.getObjectByName(n);if(o)o.visible=false;}}
     if(def.noCape){root.traverse(o=>{if(/_Cape$/.test(o.name))o.visible=false;});}
     const hr=root.getObjectByName('handslotr'),hl=root.getObjectByName('handslotl');

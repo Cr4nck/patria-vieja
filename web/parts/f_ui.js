@@ -132,7 +132,7 @@ function exitToTitle(){playing=false;paused=false;
   for(const k in partyChars){partyChars[k].dispose();delete partyChars[k];}
   for(const o of fichaObjs)scene.remove(o.m);fichaObjs=[];for(const o of itemObjs)scene.remove(o.m);itemObjs=[];
   for(const o of chestObjs)scene.remove(o.g);chestObjs=[];for(const o of farolObjs)scene.remove(o.g);farolObjs=[];
-  for(const f of pl.fields)scene.remove(f.flag);pl.fields=[];for(const s of shots)scene.remove(s.m);shots.length=0;for(const s of fshots)scene.remove(s.m);fshots.length=0;$('shopP').classList.add('hide');
+  for(const f of pl.fields)scene.remove(f.flag);pl.fields=[];for(const s of shots)scene.remove(s.m);shots.length=0;for(const s of fshots)scene.remove(s.m);fshots.length=0;$('shopP').classList.add('hide');$('perfP').classList.add('hide');
   for(const e of dmgEls)e.el.remove();dmgEls.length=0;$('labels').querySelectorAll(':scope>:not(.mp)').forEach(e=>e.remove());$('sayBox').classList.add('hide');
   beam.visible=false;glider.visible=false;pl.glide=false;$('bossbar').classList.add('hide');$('lock').classList.add('hide');$('hud').classList.add('hide');
   setZone('stgo');
@@ -163,8 +163,8 @@ function updCamera(dt){const tx=pl.x,ty=pl.y+1.45,tz=pl.z;camTgt.lerp(_p.set(tx,
   camera.position.copy(camTgt).addScaledVector(dir,d);const gh=H(camera.position.x,camera.position.z)+.5;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(camTgt);}
 let titleA=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-(loop.last||now))/1000);loop.last=now;T+=dt;WIND.value=T;
-  if(!playing){entornoTick(dt,0,0);audioTick(dt,'stgo',0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
-    for(const n of npcs)n.c.update(dt);sun.position.set(camera.position.x+SUN.x*120,SUN.y*120,camera.position.z+SUN.z*120);sun.target.position.set(camera.position.x,0,camera.position.z);composer.render();return;}
+  if(!playing){entornoTick(dt,VISTA.on?VISTA.x:0,VISTA.on?VISTA.z:0);if(ZONE==='sur')surTick(dt);audioTick(dt,ZONE,0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
+    for(const n of npcs)n.c.update(dt);sun.position.set(camera.position.x+SUN.x*120,SUN.y*120,camera.position.z+SUN.z*120);sun.target.position.set(camera.position.x,0,camera.position.z);if(VISTA.on)vistaTick(dt);composer.render();return;}
   setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);
   adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
   if(!paused){updPlayer(dt);mythTick(dt);}updBlock(dt);
@@ -177,7 +177,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-(loop.
   for(const f of fichaObjs){f.m.position.y=H(f.x,f.z)+1.4+Math.sin(T*2+f.i)*.18;f.m.rotation.y+=dt*1.5;if(Math.hypot(f.x-pl.x,f.z-pl.z)<1.8&&Math.abs(pl.y+1-f.m.position.y)<2.5){collectFicha(f);break;}}
   for(const it of itemObjs){it.m.rotation.y+=dt*2;it.m.position.y=H(it.x,it.z)+1+Math.sin(T*3+it.i)*.12;if(Math.hypot(it.x-pl.x,it.z-pl.z)<1.6){collectItem(it);break;}}
   const q=questTarget();if(q&&S.stage<8){beam.visible=Math.hypot(q.x-pl.x,q.z-pl.z)>12;beam.position.set(q.x,H(q.x,q.z)+30,q.z);beam.material.opacity=.16+Math.sin(T*3)*.05;}else beam.visible=false;
-  updCamera(dt);sky.position.copy(camera.position);
+  if(VISTA.on)vistaTick(dt);else updCamera(dt);sky.position.copy(camera.position);
   sun.position.set(pl.x+SUN.x*120,SUN.y*120,pl.z+SUN.z*120);sun.target.position.set(pl.x,pl.y,pl.z);
   updLabels(dt);updStam(dt);
   hudT-=dt;if(hudT<=0){hudT=.12;drawMini();updPrompt();updSkillBtns();updSbar();const pn=placeName(pl.x,pl.z);$('place').textContent=pn;
@@ -227,31 +227,6 @@ function startGame(fac,keep,opt){if(!keep){S=fresh(fac);Object.assign(S,opt);}S.
   zonaDetallados();save();}
 $('cards').innerHTML=Object.entries(FAC).map(([k,f])=>`<button class="card" data-f="${k}" style="--c:${f.color}"><span class="y">${esc(f.year)}</span><b>${esc(f.place)}</b><span><strong>${esc(f.name)}.</strong> ${esc(f.blurb)}</span></button>`).join('');
 $('cards').querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{tone(523,.1);openCreate(b.dataset.f);});
-const CR={fac:null,gen:'m',cls:'guerrero',w:''};
-function openCreate(fac){CR.fac=fac;CR.w='';$('create').classList.remove('hide');drawCreate();setTimeout(()=>{if(!isTouch)$('cName').focus();},50);}
-/* En prueba: cada clase muestra a su personaje de cuerpo entero */
-const CR_FOTO={};
-function fotosCreate(){if(!VER_DETALLADOS)return null;const k=CR.fac+CR.gen;return CR_FOTO[k]||(CR_FOTO[k]=portraits(Object.fromEntries(Object.keys(CLASSES).map(c=>[c,heroLook(CR.fac,c,CR.gen)])),true));}
-function drawCreate(){const FO=fotosCreate();const F=FAC[CR.fac];$('cSub').textContent=F.name+' · '+F.place+', 1810';const md=CR.fac==='mapuche';
-  $('cGen').innerHTML=[['m','Hombre'],['f','Mujer']].map(([k,t])=>`<button class="opt${CR.gen===k?' on':''}" data-g="${k}">${t}</button>`).join('');
-  $('cCls').innerHTML=Object.entries(CLASSES).map(([k,c])=>`<button class="cls${CR.cls===k?' on':''}" data-c="${k}">${FO&&FO[k]?`<img class="cf" src="${FO[k]}" alt="">`:`<span class="ci">${c.ic}</span>`}<b>${esc(c.n[CR.fac][CR.gen==='f'?1:0])}</b><span>${esc(md&&c.dm?c.dm:c.d)}</span></button>`).join('');
-  if(!startW(CR.cls,CR.fac).includes(CR.w))CR.w=startW(CR.cls,CR.fac)[0];
-  $('cWpn').innerHTML=startW(CR.cls,CR.fac).map(k=>{const w=WEAPONS[k];return `<button class="cls${CR.w===k?' on':''}" data-w="${k}"><b>${esc(wName(k,CR.fac))}</b><span>${esc(w.d)}</span></button>`;}).join('');
-  $('cWpn').querySelectorAll('button').forEach(b=>b.onclick=()=>{CR.w=b.dataset.w;drawCreate();});
-  $('cGen').querySelectorAll('button').forEach(b=>b.onclick=()=>{CR.gen=b.dataset.g;drawCreate();});
-  $('cCls').querySelectorAll('button').forEach(b=>b.onclick=()=>{CR.cls=b.dataset.c;drawCreate();});}
-$('cBack').onclick=()=>$('create').classList.add('hide');
-$('cGo').onclick=()=>{let n=$('cName').value.trim().slice(0,18);if(!n)n=CLASSES[CR.cls].n[CR.fac][CR.gen==='f'?1:0];tone(659,.12);startGame(CR.fac,false,{name:n,gen:CR.gen,cls:CR.cls,eq:{w:CR.w,a:'ropa'},inv:[CR.w,'ropa']});};
-$('cName').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('cGo').click();});
-function showNew(v){$('title').classList.toggle('choosing',v);$('newWrap').classList.toggle('hide',!v);$('newNote').classList.add('hide');$('newBack').classList.toggle('hide',!v||!anySlot());$('cont').classList.toggle('hide',v);}
-$('newBack').onclick=()=>showNew(false);
-function showContinue(){const el=$('cont');const slots=[1,2,3].map(loadSlot);
-  if(!slots.some(Boolean)){SLOT=1;el.classList.add('hide');showNew(true);return;}showNew(false);
-  el.innerHTML='<div class="slots">'+slots.map((d,i)=>d?`<button class="card slot" data-s="${i+1}" style="--c:#f6d98a"><span class="y">Partida ${i+1}</span><b>Continuar con ${esc(d.name||'tu personaje')}</b><span>${esc(FAC[d.fac].name)} · ${esc(CLASSES[d.cls].n[d.fac][d.gen==='f'?1:0])} · Nivel ${d.party[0].lvl}</span><span class="del" data-d="${i+1}">Borrar</span></button>`
-    :`<button class="card slot empty" data-n="${i+1}" style="--c:#8a9ab8"><span class="y">Partida ${i+1}</span><b>Ranura vacía</b><span>+ Nueva partida</span></button>`).join('')+'</div>';
-  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=e=>{const n=+b.dataset.s;if(e.target.classList.contains('del')){e.stopPropagation();const x=e.target;if(x.dataset.arm){try{localStorage.removeItem('pv3d-save-'+n);}catch(er){}showContinue();}else{x.dataset.arm=1;x.textContent='¿Seguro? Toca otra vez para borrar';}return;}
-    const d=loadSlot(n);if(!d)return;SLOT=n;tone(659,.1);S=Object.assign(fresh(d.fac),d);startGame(d.fac,true);});
-  el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{SLOT=+b.dataset.n;tone(523,.1);showNew(true);});}
 $('thelp').textContent=isTouch?'Joystick para moverte, arrastra para mirar. Recomendado: celular en horizontal.':'WASD para moverte, mouse para mirar, clic para atacar, E y Q para habilidades.';
 async function boot(saved){
   const names=['Knight','Barbarian','Mage','Rogue','Rogue_Hooded',...(VER_DETALLADOS?DETALLADOS:[])];let done=0;
@@ -278,10 +253,10 @@ go();
 /* ---------- Equipo: armería y encargos ---------- */
 function buildHero(){KIT.yo=heroKit(S.fac,S.cls,S.gen);const w=wpn();if(S.cls==='cazador'){KIT.yo.bolas=w.bolas?1:0;KIT.yo.sling=w.sling?1:0;}
   KIT.yo.skill=Object.assign({},KIT.yo.skill);
-  LOOK.yo=gearLook(S.fac,S.cls,S.gen);const was=partyChars.yo&&partyChars.yo.g.visible;if(partyChars.yo){partyChars.yo.dispose();delete partyChars.yo;}Object.assign(PORT,portraits({yo:LOOK.yo}));
+  LOOK.yo=aspectoYo();const was=partyChars.yo&&partyChars.yo.g.visible;if(partyChars.yo){partyChars.yo.dispose();delete partyChars.yo;}Object.assign(PORT,portraits({yo:LOOK.yo}));
   if(playing){ensurePartyChars();const c=partyChars.yo;c.visible=!!was;if(was){c.g.position.set(pl.x,pl.y,pl.z);c.g.rotation.y=pl.face;}refreshParty();refreshSkills();}}
 let shopNPC=null;
-function openShop(d){shopNPC=d;paused=true;if(document.pointerLockElement)document.exitPointerLock();drawShop();$('shopP').classList.remove('hide');}
+function openShop(d){if(!d)return openPerfil();shopNPC=d;paused=true;if(document.pointerLockElement)document.exitPointerLock();drawShop();$('shopP').classList.remove('hide');}
 function closeShop(){$('shopP').classList.add('hide');paused=false;}
 $('shX').onclick=closeShop;
 let shopTab='w';

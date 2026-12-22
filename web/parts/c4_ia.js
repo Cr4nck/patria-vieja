@@ -136,7 +136,7 @@ function radioCara(model){if(CARA[model])return CARA[model];let m;const s=MODELS
   for(let i=0;i<ix.count;i+=3){const t=[v(i),v(i+1),v(i+2)];if(t.every(q=>q.y>-.08&&q.y<.32&&Math.abs(q.x)<.32&&q.length()<.5))T.push(t);}
   const R=new THREE.Ray(),q=new THREE.Vector3();
   return CARA[model]=(a,y)=>{R.origin.set(0,y,0);R.direction.set(Math.sin(a),0,Math.cos(a));let d=0;for(const t of T)if(R.intersectTriangle(t[0],t[1],t[2],false,q))d=Math.max(d,q.distanceTo(R.origin));return d||.2;};}
-function barba(P,col,model){const cara=radioCara(model),c=new THREE.Color(col),o=new THREE.Color(),nu=44,nv=15,A=1.62;
+function barba(P,col,model,chiva){const cara=radioCara(model),c=new THREE.Color(col),o=new THREE.Color(),nu=44,nv=15,A=chiva?.5:1.62;
   const arriba=a=>{const s=Math.abs(a);return s<.32?.142-.03*s:s<.95?.132-.045*Math.sin((s-.32)/.63*1.5708)+.0*s:.087+.125*Math.min(1,(s-.95)/.5);};
   const g=sup(nu,nv,(u,v,w)=>{const a=(u-.5)*2*A,y1=arriba(a),y0=-.055*Math.max(0,Math.cos(a*.9))+.01,y=y0+(y1-y0)*v,r=cara(a,Math.max(y,.028));
     const orilla=Math.min(v*6,(1-v)*5,(1-Math.abs(u*2-1))*9,1),bx=Math.sin(a)*r,boca=Math.hypot(bx/.062,(y-.098)/.019)-1,m=Math.min(orilla,clamp(boca*1.6,-.6,1));
@@ -146,7 +146,7 @@ function colgarDetalle(b,k,arma){if(!ROPA_GEO[k]){const P=[];arma(P);ROPA_GEO[k]
 function vestirDetallado(root,r,model){const b=root.getObjectByName('head');if(!b)return;
   if(GORROS_DET[r.gorro])colgarDetalle(b,'det'+JSON.stringify(r),P=>GORROS_DET[r.gorro](P,r));
   vestirTorso(root,r,model);if(r.espalda==='canasto')canastoDetallado(root);
-  if(r.barba)colgarDetalle(b,'barba'+model+r.barba,P=>barba(P,r.barba,model)).userData.sinBorde=true;}
+  if(r.barba)colgarDetalle(b,'barba'+model+r.barba+(r.chiva||''),P=>barba(P,r.barba,model,r.chiva)).userData.sinBorde=true;}
 /* En prueba: los mismos gorros en los personajes comunes, agrandados a su cabeza. */
 const gorroNuevo=r=>VER_DETALLADOS&&!!GORROS_DET[r.gorro];
 function gorroGrande(b,r){const m=colgarDetalle(b,'det'+JSON.stringify(r),P=>GORROS_DET[r.gorro](P,r));m.scale.setScalar(1.95);m.position.y=.7-.35*1.95;}

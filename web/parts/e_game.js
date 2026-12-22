@@ -128,6 +128,8 @@ addEventListener('keydown',e=>{const mv=['up','down','left','right'].some(a=>BIN
   if(!$('keysP').classList.contains('hide')){if(e.code==='Escape')closeKeys();return;}
   if(!$('treeP').classList.contains('hide')){if(['Escape',BIND.tree].includes(e.code))closeTree();return;}
   if(!$('ajP').classList.contains('hide')){if(e.code==='Escape')closeAj();return;}
+  if(!$('create').classList.contains('hide')){if(e.code==='Escape'&&playing)$('cBack').onclick();return;}
+  if(!$('perfP').classList.contains('hide')){if(['Escape','KeyI'].includes(e.code))closePerfil();return;}
   if(!$('shopP').classList.contains('hide')){if(e.code==='Escape')closeShop();return;}
   if(e.code===BIND.map){toggleMap();return;}
   if(!$('map').classList.contains('hide')){if(e.code==='Escape')toggleMap(false);return;}
