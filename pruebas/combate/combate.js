@@ -34,13 +34,16 @@ if(isTouch)document.body.classList.add('touch');
 {const d=document.createElement('div');d.id='duR';$('hud').append(d);const m=document.createElement('div');m.id='duM';m.className='hide';document.body.append(m);}
 
 /* ---------- Apariencia de los rivales ---------- */
+const cara_=(p,...a)=>caraL([0xf0c09c,0xe4ae84,0xd69a6c][p],0x4a2a16,...a),corto_=c=>({estilo:'corto',color:c}),ROJO_=0xc22f3a,AMA_=0xf0c04a;
+/* el jugador, con el mismo aspecto liso del juego */
+const heroe=k=>elegible(heroLook('patriotas',k,'m'),'patriotas',k,'m','ropa');
 Object.assign(LOOK,{
-  du_sable:{model:'Barbarian',rules:[{h:BL,to:0x7a4a2a}],ropa:{gorro:'panuelo',c:0xc9962e,c2:0x6a4a1c},noCape:true,weapon:'sword',h:1.76},
-  du_escudo:{model:'Knight',rules:[{h:[.93,1],to:0x4a5a7a},{h:[0,.04],to:0x4a5a7a}],weapon:'sword',shield:'Rectangle_Shield',h:1.9},
-  du_toro:{model:'Barbarian',rules:[{h:BL,to:0xa8481e}],weapon:'lance',h:2},
-  du_cura:{model:'Rogue_Hooded',rules:[{h:GR,to:0x2f8a4a}],weapon:'staff',h:1.76},
-  du_fusilero:{model:'Barbarian',rules:[{h:BL,to:0xb3262f}],ropa:{gorro:'chaco',c:0x2a2a34,c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},noCape:true,fusil:1,h:1.76},
-  du_maestro:{model:'Knight',rules:[{h:[.93,1],to:0x8a2a5a},{h:[0,.04],to:0x8a2a5a}],show:['2H_Sword'],h:2.7}
+  du_sable:vecinoL({weapon:'sword',h:1.76},{c:0xb58a2e,c2:0x6a4a1c,cara:cara_(1,2,3,4,1,2,1),pelo:0x33261e,gorro:{gorro:'panuelo',c:0xc9962e,c2:0x6a4a1c}}),
+  du_escudo:vecinoL({weapon:'sword',shield:'Rectangle_Shield',h:1.9},{c:0x4a5a7a,c2:0xc8d0e0,ancho:1.16,cara:cara_(0,3,0,1,2,2,0,'barba'),pelo:0x2a2020,bota:1}),
+  du_toro:vecinoL({weapon:'lance',h:2},{c:0xa8481e,c2:0x5a2a1e,poncho:0xe8c890,ancho:1.16,cara:cara_(2,3,0,1,2,1,0,'bigote'),pelo:0x2a2020,gorro:{gorro:'bonete',c:0x8a3626,c2:0xe8c890}}),
+  du_cura:vecinoL({weapon:'stick',h:1.76},{c:0x2f8a4a,c2:0xe8dcc0,delantal:0xd8e4c0,edad:'viejo',cara:cara_(0,1,4,2,2,1,4),pelo:0xb8b2aa}),
+  du_fusilero:soldadoL({fusil:1,h:1.76},{c:ROJO_,vivos:AMA_,solapa:0x2b4690,cara:cara_(1,1,0,1,0,2),pelo:corto_(0x2a2020),gorro:{gorro:'chaco',c:0x2a2a34,c2:ORO,esc:ESC.realistas,pluma:AMA_}}),
+  du_maestro:{...lisos().N.maestro,h:2.7,cal:.8}
 });
 /* vida, velocidad, daño y tiempo de aviso de cada papel */
 const ROL={
@@ -72,7 +75,7 @@ function updAvisos(dt){for(let i=AV.length-1;i>=0;i--){const v=AV[i];v.t+=dt;con
 /* ---------- Arena ---------- */
 const dentro=(x,z,r=.5)=>x>ARENA.x0+r&&x<ARENA.x1-r&&z>ARENA.z0+r&&z<ARENA.z1-r;
 const tryMoveBase=tryMove;
-tryMove=function(dx,dz,r){tryMoveBase(dx,dz,r);pl.x=clamp(pl.x,ARENA.x0+.6,ARENA.x1-.6);pl.z=clamp(pl.z,ARENA.z0+.6,ARENA.z1-.6);};
+tryMove=function(dx,dz,r){const muro=tryMoveBase(dx,dz,r);pl.x=clamp(pl.x,ARENA.x0+.6,ARENA.x1-.6);pl.z=clamp(pl.z,ARENA.z0+.6,ARENA.z1-.6);return muro;};
 /* ---------- Apuntar ---------- */
 /* PC: se apunta hacia donde mira la cámara. Celular: se arrastra el botón; un toque corto apunta al más cercano. */
 const APU={hab:null,ang:0,dist:6,tactil:false,cancela:false,m:null};

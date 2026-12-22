@@ -34,7 +34,7 @@ function fin(){if(document.pointerLockElement){paused=true;document.exitPointerL
 /* ---------- Entrada ---------- */
 let RET=null;
 function menuDuelo(){playing=false;DU.activa=false;limpia();$('hud').classList.add('hide');$('title').classList.add('hide');
-  const defs={guerrero:'patriotas',cazador:'patriotas',hierbatero:'patriotas'};if(!RET)RET=portraits(Object.fromEntries(Object.keys(defs).map(k=>[k,heroLook(defs[k],k,'m')])));
+  const defs={guerrero:'patriotas',cazador:'patriotas',hierbatero:'patriotas'};if(!RET)RET=portraits(Object.fromEntries(Object.keys(defs).map(k=>[k,heroe(k)])));
   const m=$('duM');m.classList.remove('hide');m.innerHTML=`<div class="box"><h1>Duelo con el maestro de armas</h1><p>Tres rondas de entrenamiento en la Plaza de Armas. ${isTouch?'<b>Arrastra</b> Atacar o una habilidad para apuntar. Un toque corto apunta al más cercano.':'Apuntas con el <b>mouse</b>. <b>Clic</b> ataca, <b>Q</b> y <b>E</b> son tus habilidades (mantén para apuntar), <b>Shift</b> esquiva, <b>Espacio</b> salta y <b>clic derecho</b> bloquea.'}</p>
     <div class="cs">${Object.keys(defs).map(k=>`<button type="button" data-c="${k}"><img src="${RET[k]||''}" alt=""><b>${esc(CLASSES[k].n.patriotas[0])}</b><span>${HAB[k].map(h=>`<b style="font:700 13px system-ui">${esc(h.n)}.</b> ${esc(h.d)}`).join('<br>')}</span></button>`).join('')}</div></div>`;
   m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{m.classList.add('hide');tone(659,.12);captura();empieza(b.dataset.c);});}

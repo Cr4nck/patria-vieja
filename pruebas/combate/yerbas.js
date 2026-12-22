@@ -24,6 +24,7 @@ const _H=H,_bl=blocked,_sz=setZone,_pn=placeName,_at=audioTick;
 H=function(x,z){return enYB(x)?0:_H(x,z);};
 blocked=function(x,z,r){if(!enYB(x))return _bl(x,z,r);if(x>CASA[0]-r&&x<CASA[2]+r&&z>CASA[1]-r&&z<CASA[3]+r)return true;if(r<=.1)return false;/* la cámara pasa sobre las cosas bajas */
   for(const o of OB)if(Math.hypot(x-o[0],z-o[1])<o[2]+r)return true;return false;};
+const _ch=choque;choque=function(x,z,y,r){return enYB(x)?blocked(x,z,r):_ch(x,z,y,r);};
 setZone=function(z){_sz(enYB(pl.x)?'yb':z);};placeName=function(x,z){return enYB(x)?'Yerbas Buenas':_pn(x,z);};
 const _et=entornoTick;entornoTick=function(dt,x,z){if(!enYB(x)){aireLugar='';return _et(dt,x,z);}for(const l of LOTES)l.m.visible=false;hemi.groundColor.setHex(0x33402e);};/* aquí la luz la pone luz() */
 audioTick=function(dt,z,x,y){AMB.bell=99;_at(dt,z==='yb'?'stgo':z,x,y);};
@@ -79,28 +80,29 @@ function luz(dt){YB.luz+=clamp(YB.luzA-YB.luz,-dt*.35,dt*.35);const k=YB.luz;cie
   for(const f of FUEGOS){const s=1+Math.sin(T*9+f.ph)*.14;f.f.scale.set(s,1.1+Math.sin(T*13+f.ph)*.2,s);f.f2.scale.y=1+Math.sin(T*17+f.ph)*.25;}}
 
 /* ---------- Soldados del campamento ---------- */
+const RE_=ESC.realistas,azul_=(o,x)=>soldadoL({weapon:'sword',h:1.86,cal:.8,...o},{c:0x2b4690,vivos:0xcf3036,solapa:0xcf3036,pelo:corto_(0x3a2a22),gorro:bicornioL(ESC.patriotas,0x4a86ea),...x});
 Object.assign(LOOK,{
-  du_sable:{model:'Barbarian',rules:[{h:BL,to:0xb3262f}],weapon:'sword',h:1.78,noCape:true},
-  du_escudo:{model:'Knight',rules:[{h:[.93,1],to:0xb3262f},{h:[0,.04],to:0xb3262f}],weapon:'sword',shield:'Round_Shield',h:1.88},
-  du_toro:{model:'Barbarian',rules:[{h:BL,to:0x7a1c22}],weapon:'lance',h:1.98},
-  du_cura:{model:'Rogue_Hooded',rules:[{h:GR,to:0xe8e2d2}],weapon:'stick',h:1.76},
-  yb_capitan:{model:'Barbarian',rules:[{h:BL,to:0xd02a34}],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},weapon:'sword',h:2.6},
-  yb_puga:{model:'Knight',rules:[{h:[.93,1],to:0x2650b0},{h:[0,.04],to:0x2650b0}],weapon:'sword',h:1.85},
-  yb_bueras:{model:'Barbarian',rules:[{h:BL,to:0x2650b0}],weapon:'sword',h:1.88}
+  du_sable:lisos().L['Dragón'],
+  du_escudo:soldadoL({weapon:'sword',shield:'Round_Shield',h:1.9},{c:ROJO_,vivos:AMA_,solapa:0x2b4690,ancho:1.18,cara:cara_(2,3,0,1,2,2,0,'barba'),pelo:corto_(0x2a2020),gorro:{gorro:'chaco',c:0xb02a33,c2:ORO,esc:RE_,pluma:AMA_}}),
+  du_toro:vecinoL({weapon:'lance',h:1.98},{c:0x7a1c22,c2:0xf0c04a,poncho:0xe8c890,ancho:1.16,bota:1,cara:cara_(2,3,0,1,2,1,0,'bigote'),pelo:0x2a2020,gorro:{gorro:'bonete',c:0x7a1c22,c2:0xe8c890}}),
+  du_cura:vecinoL({weapon:'stick',h:1.76},{c:0xe8e2d2,c2:0x8a2430,delantal:0xfaf5ea,edad:'viejo',cara:cara_(0,1,3,2,2,1,4),pelo:0xb8b2aa}),
+  yb_capitan:{...lisos().L.boss_patriotas,h:2.6},
+  yb_puga:azul_({},{edad:'viejo',hombreras:1,cara:cara_(0,3,0,1,3,1,0,'patillas'),pelo:corto_(0xb8b2aa),faja:{c:0xf4c93a,c2:0xf6f0e0}}),
+  yb_bueras:azul_({h:1.9},{ancho:1.14,cara:cara_(1,3,3,4,2,2,0,'barba')})
 });
 ROL.sable.n='Soldado';ROL.escudo.n='Guardia';ROL.toro.n='Lancero';ROL.cura.n='Cirujano';ROL.maestro.n='El capitán de la guardia';ROL.maestro.hp=1700;
 const amigos=[];
 function amigo(id,name,role,x,z,face){const c=new Char(LOOK[id]);c.g.position.set(AX+x,0,z);c.g.rotation.y=face;const el=document.createElement('div');el.className='lbl';el.innerHTML=`<span class="mk"></span>${esc(name)}<em>${esc(role)}</em>`;$('labels').append(el);const n={d:{id,name,role,look:LOOK[id]},c,x:AX+x,z,el,mk:el.querySelector('.mk')};npcs.push(n);amigos.push(n);return n;}
 function sinAmigos(){for(const n of amigos){n.c.dispose();n.el.remove();}amigos.length=0;npcs=[];}
 /* centinela: pasea con su luz; si te mira un momento seguido, da la alarma */
-const VISTA=8.5,ANCHO=.55;
-function centinela(ruta){const f=pon('sable',AX+ruta[0][0],ruta[0][1]);f.vigia={ruta,k:1,ve:0,luz:forma(conoGeo(ANCHO),matVista,f.x,f.z,0,.25)};f.vigia.luz.scale.set(VISTA,1,VISTA);f.name='Centinela';f.el.querySelector('span').textContent='Centinela';f.state='ronda';f.t=0;return f;}
+const VISTAC=8.5,ANCHO=.55;
+function centinela(ruta){const f=pon('sable',AX+ruta[0][0],ruta[0][1]);f.vigia={ruta,k:1,ve:0,luz:forma(conoGeo(ANCHO),matVista,f.x,f.z,0,.25)};f.vigia.luz.scale.set(VISTAC,1,VISTAC);f.name='Centinela';f.el.querySelector('span').textContent='Centinela';f.state='ronda';f.t=0;return f;}
 function sinVigia(f){if(f.vigia){scene.remove(f.vigia.luz);f.vigia=null;}}
 function alarma(f){if(!f.vigia)return;sinVigia(f);f.state='chase';f.t=.6;YB.alarma++;popNum(f.x,2.7,f.z,'¡Alto ahí!','p');tone(880,.12,'square',.05);setTimeout(()=>tone(880,.2,'square',.05),160);for(const o of foes)if(o.vigia&&Math.hypot(o.x-f.x,o.z-f.z)<11)alarma(o);}
 ESTADO.ronda=function(f,R,d,a,dt){const v=f.vigia;if(!v){f.state='chase';return;}const [x,z]=v.ruta[v.k],dx=AX+x-f.x,dz=z-f.z,l=Math.hypot(dx,dz);
   if(f.t>0){f.face+=Math.sin(T*1.5+f.hx)*dt*.9;if(f.c.lock<=0)f.c.play('Idle');}else if(l<.4){v.k=(v.k+1)%v.ruta.length;f.t=1.5;}
   else{const r=Math.atan2(dx,dz);if(gira(f,r,2.4,dt)<.3){f.x+=dx/l*1.7*dt;f.z+=dz/l*1.7*dt;if(f.c.lock<=0)f.c.play('Walking_A');}}
-  v.luz.position.set(f.x,.25,f.z);v.luz.rotation.y=f.face;let ve=enCono(f,VISTA,ANCHO)||d<1.3;
+  v.luz.position.set(f.x,.25,f.z);v.luz.rotation.y=f.face;let ve=enCono(f,VISTAC,ANCHO)||d<1.3;
   if(ve)for(let k=1;k<d;k+=.6)if(tapa(f.x+Math.sin(a)*k,f.z+Math.cos(a)*k)){ve=false;break;}
   v.ve=clamp(v.ve+(ve?dt/.6:-dt*.8),0,1);f.name='Centinela';const s=v.ve>.05?'¿Quién anda?':'Centinela';if(f.txt!==s){f.txt=s;f.el.querySelector('span').textContent=s;}if(v.ve>=1)alarma(f);};
 /* el capitán ordena una descarga: tres franjas, con hueco para meterse */
@@ -124,7 +126,7 @@ function meta(x,z){YB.meta={x:AX+x,z,name:''};}
 questTarget=function(){return YB.meta||null;};
 /* empieza un tramo; con reinicio, vuelve al principio de ese tramo con todo sano */
 function tramo(n,reinicio){YB.n=n;YB.libre=false;DU.activa=true;const t=TR[n],m=S.party[0];m.hp=maxHp(m);
-  if(reinicio){DU.vez=(DU.vez||0)+1;for(const f of foes)sinVigia(f);limpia();m.cd=0;const z=n===4?143:t.z0+3.5;Object.assign(pl,{x:AX,z,y:0,vy:0,face:n===4?Math.PI:0,ground:true,glide:false,dash:0,skillDash:false,inv:0,stam:100,combo:0});camS.yaw=n===4?0:Math.PI;camS.pitch=.42;camS.dist=9;camTgt.set(pl.x,1.45,pl.z);paused=false;}
+  if(reinicio){DU.vez=(DU.vez||0)+1;for(const f of foes)sinVigia(f);limpia();m.cd=0;const z=n===4?143:t.z0+3.5;Object.assign(pl,{x:AX,z,y:0,vy:0,mx:0,mz:0,face:n===4?Math.PI:0,ground:true,glide:false,dash:0,skillDash:false,inv:0,stam:100,combo:0});camS.yaw=n===4?0:Math.PI;camS.pitch=.42;camS.dist=9;camTgt.set(pl.x,1.45,pl.z);paused=false;}
   limites(n);DU.guia=null;YB.meta=null;pared(t.z1);letrero();flashBanner(t.t,n===4?'¡A correr!':`Parte ${n+1} de 5`);YB.luzA=n<3?0:n===3?.22:1;
   if(n===0)meta(0,45);
   if(n===2){for(const c of YB.can){c.k=0;c.zona.visible=true;c.barra.scale.setScalar(.01);}meta(-9,97);YB.refuerzo=0;}
@@ -170,7 +172,7 @@ const reloj=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`
 /* ---------- Entrada ---------- */
 let RET=null;
 function menuYB(){playing=false;DU.activa=false;DU.vez=(DU.vez||0)+1;for(const f of foes)sinVigia(f);limpia();$('hud').classList.add('hide');$('title').classList.add('hide');const ks=['guerrero','cazador','hierbatero'];
-  if(!RET)RET=portraits(Object.fromEntries(ks.map(k=>[k,heroLook('patriotas',k,'m')])));const sg=guardado(),m=$('duM');m.classList.remove('hide');m.style.background='linear-gradient(#0b1430,#26406e 70%,#1c3322)';
+  if(!RET)RET=portraits(Object.fromEntries(ks.map(k=>[k,heroe(k)])));const sg=guardado(),m=$('duM');m.classList.remove('hide');m.style.background='linear-gradient(#0b1430,#26406e 70%,#1c3322)';
   m.innerHTML=`<div class="box"><h1>La sorpresa de Yerbas Buenas</h1><p>27 de abril de 1813, de madrugada. Un campamento realista duerme en la neblina. ${isTouch?'<b>Arrastra</b> Atacar o una habilidad para apuntar. Un toque corto apunta al más cercano.':'Apuntas con el <b>mouse</b>. <b>Clic</b> ataca, <b>Q</b> y <b>E</b> son tus habilidades (mantén para apuntar), <b>Shift</b> esquiva y corre, <b>Espacio</b> salta y <b>clic derecho</b> bloquea.'}</p>
     ${sg?`<button type="button" class="opt" id="ybSigue" style="font-size:17px;margin:0 0 12px"><b>Seguir en la parte ${sg.n+1}: ${esc(TR[sg.n].t)}</b></button>`:''}
     <div class="cs">${ks.map(k=>`<button type="button" data-c="${k}"><img src="${RET[k]||''}" alt=""><b>${esc(CLASSES[k].n.patriotas[0])}</b><span>${HAB[k].map(h=>`<b style="font:700 13px system-ui">${esc(h.n)}.</b> ${esc(h.d)}`).join('<br>')}</span></button>`).join('')}</div></div>`;

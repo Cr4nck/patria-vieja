@@ -83,7 +83,7 @@ function copia(k){const n=nu(k.n,0,TR.length-1)|0,z=nu(k.z,0,1e6)|0;
   const vistos=new Set();
   for(const q of Array.isArray(k.f)?k.f.slice(0,24):[]){if(!Array.isArray(q))continue;const id=nu(q[0],0,1e9)|0,rol=ROLES[q[1]];if(!rol)continue;vistos.add(id);if(RED.idos.has(id))continue;
     let f=foes.find(f=>f.id===id);const x=AX+nu(q[2],-40,40),z=nu(q[3],-10,170),b=q[8]|0;
-    if(!f){if(b&16)continue;f=ponBase(rol,x,z,rol==='maestro'?'yb_capitan':undefined);f.id=id;f.face=nu(q[4],-4,4);if(b&8){f.vigia={ruta:[[x-AX,z],[x-AX+2,z]],k:0,ve:0,luz:forma(conoGeo(ANCHO),matVista,x,z,0,.25)};f.vigia.luz.scale.set(VISTA,1,VISTA);f.el.querySelector('span').textContent='Centinela';}}
+    if(!f){if(b&16)continue;f=ponBase(rol,x,z,rol==='maestro'?'yb_capitan':undefined);f.id=id;f.face=nu(q[4],-4,4);if(b&8){f.vigia={ruta:[[x-AX,z],[x-AX+2,z]],k:0,ve:0,luz:forma(conoGeo(ANCHO),matVista,x,z,0,.25)};f.vigia.luz.scale.set(VISTAC,1,VISTAC);f.el.querySelector('span').textContent='Centinela';}}
     f.mx=x;f.mz=z;f.mf=nu(q[4],-4,4);f.hp=nu(q[5],0,1e5);f.max=nu(q[6],1,1e5,1);f.ma=ANIM[q[7]]||'Idle';f.alto=nu(q[9],0,8);
     f.stun=b&1?Math.max(f.stun,.25):0;f.abre=b&2?.3:0;f.sana=b&4?.3:0;if(f.vigia&&!(b&8)){sinVigia(f);if(!(b&16))popNum(f.x,2.7,f.z,'¡Alto ahí!','p');}
     if(b&16&&f.state!=='down')rinde(f);}
@@ -184,7 +184,7 @@ const matAyuda=matAviso(0x4af07a,.35);
 function sinCuerpo(o){if(o.c){o.c.dispose();o.c=null;}if(o.el){o.el.remove();o.el=null;}if(o.aro){scene.remove(o.aro);o.aro=null;}}
 function updAmigos(dt){for(const o of RED.otros.values()){const d=o.d,ve=RED.juego&&d.g===1&&reloj0()-o.visto<4;
     if(!ve){sinCuerpo(o);continue;}
-    if(!o.c||o.cc!==d.c){sinCuerpo(o);o.cc=d.c;o.c=new Char(heroLook('patriotas',d.c,'m'));o.x=d.x;o.z=d.z;o.y=d.y;o.r=d.r;o.anim='';o.el=document.createElement('div');o.el.className='lbl ami';o.el.innerHTML='<span class="mk"></span><b></b><i><u></u></i>';$('labels').append(o.el);o.aro=forma(geoCirc,matAyuda,o.x,o.z,0,.25);o.aro.visible=false;if(playing)toast(`${d.n||'Un amigo'} se unió`);}
+    if(!o.c||o.cc!==d.c){sinCuerpo(o);o.cc=d.c;o.c=new Char(heroe(d.c));o.x=d.x;o.z=d.z;o.y=d.y;o.r=d.r;o.anim='';o.el=document.createElement('div');o.el.className='lbl ami';o.el.innerHTML='<span class="mk"></span><b></b><i><u></u></i>';$('labels').append(o.el);o.aro=forma(geoCirc,matAyuda,o.x,o.z,0,.25);o.aro.visible=false;if(playing)toast(`${d.n||'Un amigo'} se unió`);}
     if(Math.hypot(d.x-o.x,d.z-o.z)>12){o.x=d.x;o.z=d.z;}const k=Math.min(1,dt*11);o.x+=(d.x-o.x)*k;o.z+=(d.z-o.z)*k;o.y+=(d.y-o.y)*k;const dr=d.r-o.r;o.r+=Math.atan2(Math.sin(dr),Math.cos(dr))*k;
     o.c.g.position.set(o.x,o.y,o.z);o.c.g.rotation.y=o.r;if(d.a!==o.anim){o.anim=d.a;o.c.play(d.a,SIGUE.has(d.a)?{}:{once:true,speed:1.4});}o.c.update(dt);
     const lev=d.d?(RED.lev&&RED.lev.u===d.u?RED.lev.k:(jugando().find(p=>p.d.l&&p.d.l[0]===d.u)?.d.l[1]||0)):0;o.aro.visible=d.d;if(d.d){o.aro.position.set(o.x,.25,o.z);o.aro.scale.setScalar(Math.max(.15,2.6*(lev||1)));}
@@ -234,7 +234,7 @@ const PALABRAS=['copihue','condor','pudu','huemul','boldo','canelo','peumo','zor
 const codigoNuevo=()=>PALABRAS[Math.random()*PALABRAS.length|0]+'-'+(10+Math.random()*90|0);
 const recuerda=()=>{try{return JSON.parse(localStorage.getItem('pv3d-yb-sala')||'{}');}catch(e){return{};}};
 menuYB=function(){playing=false;paused=false;DU.activa=false;DU.vez=(DU.vez||0)+1;SUB=null;$('duS').classList.add('hide');RED.juego=0;RED.caido=false;RED.llego=false;ESPEJO=false;for(const f of foes)sinVigia(f);limpia();for(const o of RED.otros.values())sinCuerpo(o);$('hud').classList.add('hide');$('title').classList.add('hide');
-  const m=$('duM');m.classList.remove('hide');m.style.background='linear-gradient(#0b1430,#26406e 70%,#1c3322)';if(!RET)RET=portraits(Object.fromEntries(Object.keys(PAPEL).map(k=>[k,heroLook('patriotas',k,'m')])));
+  const m=$('duM');m.classList.remove('hide');m.style.background='linear-gradient(#0b1430,#26406e 70%,#1c3322)';if(!RET)RET=portraits(Object.fromEntries(Object.keys(PAPEL).map(k=>[k,heroe(k)])));
   if(RED.canal){envia();salaEspera();}else puerta();};
 function puerta(msg){const r=recuerda(),q=limpiaSala(new URLSearchParams(location.search).get('sala')||'').slice(0,20),m=$('duM');
   m.innerHTML=`<div class="box"><h1>Yerbas Buenas con amigos</h1><p>De 2 a 4 jugadores, cada uno en su aparato. Todos escriben el <b>mismo código</b> para encontrarse.</p><div class="fila"><label>Código de la sala<input id="amC" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Tu apodo<input id="amN" maxlength="12" autocomplete="off" placeholder="No uses tu nombre real"></label></div><button type="button" class="ir" id="amE">Entrar a la sala</button><p class="es" id="amS"></p></div>`;
