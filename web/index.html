@@ -715,9 +715,9 @@ function recolor(model,rules){const key=model+JSON.stringify(rules||[]);if(MATC[
   let tex=base;
   if(rules&&rules.length){const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(base.image,0,0,S,S);
     const id=g.getImageData(0,0,S,S),d=id.data,tc=new THREE.Color();
-    const R=rules.map(r=>{tc.set(r.to);return{h0:r.h[0],h1:r.h[1],sMin:r.sMin??.18,hsl:tc.getHSL({}),l:r.l??.1}});
+    const R=rules.map(r=>{tc.set(r.to);return{h0:r.h[0],h1:r.h[1],sMin:r.sMin??.18,hsl:tc.getHSL({}),l:r.l??.1,lMax:r.lMax??1}});
     for(let i=0;i<d.length;i+=4){const [h,s,l]=rgb2hsl(d[i]/255,d[i+1]/255,d[i+2]/255);
-      for(const r of R){if(s>=r.sMin&&h>=r.h0&&h<=r.h1){tc.setHSL(r.hsl.h,Math.min(1,r.hsl.s*(.6+s*.6)),clamp(r.hsl.l+(l-.42)*.85+r.l,0,1));d[i]=tc.r*255;d[i+1]=tc.g*255;d[i+2]=tc.b*255;break;}}}
+      for(const r of R){if(s>=r.sMin&&h>=r.h0&&h<=r.h1&&l<=r.lMax){tc.setHSL(r.hsl.h,Math.min(1,r.hsl.s*(.6+s*.6)),clamp(r.hsl.l+(l-.42)*.85+r.l,0,1));d[i]=tc.r*255;d[i+1]=tc.g*255;d[i+2]=tc.b*255;break;}}}
     g.putImageData(id,0,0);tex=new THREE.CanvasTexture(c);tex.flipY=base.flipY;tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.LinearFilter;}
   return MATC[key]=toon(tex);}
 const ROG=['Knife_Offhand','1H_Crossbow','2H_Crossbow','Knife','Throwable'];
@@ -734,7 +734,7 @@ const masGrande=(o,k)=>{o.scale.multiplyScalar(k);o.position.multiplyScalar(k);r
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
     const mat=recolor(def.model,def.rules);const show=new Set(def.show||[]);
-    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});
+    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa)vestir(root,def.ropa);
     for(const n of ACC[def.model]){if(!show.has(n)){const o=root.getObjectByName(n);if(o)o.visible=false;}}
     if(def.noCape){root.traverse(o=>{if(/_Cape$/.test(o.name))o.visible=false;});}
     const hr=root.getObjectByName('handslotr'),hl=root.getObjectByName('handslotl');
@@ -775,7 +775,7 @@ function portraits(defs){const out={};try{const r=new THREE.WebGLRenderer({alpha
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x8899aa,2.2));const dl=new THREE.DirectionalLight(0xfff2dd,2);dl.position.set(1,2,3);sc.add(dl);
   const cam=new THREE.PerspectiveCamera(30,1,.1,20);
   for(const [k,def] of Object.entries(defs)){const c=new Char(def);scene.remove(c.g);sc.add(c.g);c.mixer.update(.5);c.g.updateMatrixWorld(true);
-    const hd=c.root.getObjectByName('head');const p=new THREE.Vector3();hd.getWorldPosition(p);p.y+=(def.h||1.75)*.1;cam.position.set(p.x+.25,p.y+.05,p.z+1.25);cam.lookAt(p);
+    const hd=c.root.getObjectByName('head');const p=new THREE.Vector3();hd.getWorldPosition(p);const lejos=def.ropa?2.5:1.25;/* con gorro se aleja para que se vea entero */p.y+=(def.h||1.75)*(def.ropa?.19:.1);cam.position.set(p.x+.2*lejos,p.y+.05,p.z+lejos);cam.lookAt(p);
     r.render(sc,cam);out[k]=r.domElement.toDataURL();sc.remove(c.g);}
   r.dispose();r.forceContextLoss();}catch(e){console.warn(e);}return out;}
 
@@ -926,6 +926,88 @@ const pl0=c=>c.dir||(c.dir={x:Math.sin(pl.face),z:Math.cos(pl.face)});
 /* golpe: destello en estrella donde pega */
 const CHISPA=(()=>{const s=new THREE.Shape();for(let i=0;i<16;i++){const a=i/16*6.283,r=i%2?.2:(i%4?.62:1);i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(r,0);}return new THREE.ShapeGeometry(s);})();
 function destello(x,y,z,crit){const m=new THREE.Mesh(CHISPA,glowMat(crit?0xffb52e:0xfff0c0));const d=tv_a.set(camera.position.x-x,0,camera.position.z-z).normalize();m.position.set(x+d.x*.7,y,z+d.z*.7);m.quaternion.copy(camera.quaternion);m.rotateZ(rnd()*1.5);m.scale.setScalar(.3);scene.add(m);FX.push({m,pop:crit?1.7:1.1,life:.2,t:0});}
+
+/* =========================================================
+   ROPA DE ÉPOCA: gorros, mantas, correajes y canastos hechos aquí, colgados de los huesos.
+   Regla: el personaje del jugador usa los cuerpos Mage y Rogue; ningún rival los usa (ver LOOK en d_data).
+   def.ropa={gorro,torso,espalda,joya,c,c2}. Medidas en unidades del modelo KayKit (cabeza: 1,2 a 2,2 de alto).
+   ========================================================= */
+const ROPA_MAT=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD,side:THREE.DoubleSide});
+const ORO=0xe8b63a,PLATA=0xd4dae2,BLANCO=0xf2ede0,NEGRO=0x25222b;
+const rp_pinta=(geo,col)=>{const g=geo.index?geo.toNonIndexed():geo,n=g.attributes.position.count,a=new Float32Array(n*3),c=new THREE.Color();
+  for(let i=0;i<n;i+=3){c.set(typeof col==='function'?col(g.attributes.position,i):col);for(let k=0;k<3;k++)c.toArray(a,(i+k)*3);}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g;};
+function rp_junta(P){const G=new THREE.BufferGeometry();for(const [k,s] of [['position',3],['normal',3],['color',3]]){let n=0;for(const g of P)n+=g.attributes[k].array.length;const a=new Float32Array(n);n=0;for(const g of P){a.set(g.attributes[k].array,n);n+=g.attributes[k].array.length;}G.setAttribute(k,new THREE.BufferAttribute(a,s));}return G;}
+const cil=(r1,r2,h,y,n=20,abierto=false)=>new THREE.CylinderGeometry(r1,r2,h,n,1,abierto).translate(0,y,0);
+const caja=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z);
+const bola=(r,x,y,z,sx=1,sy=1,sz=1)=>new THREE.SphereGeometry(r,10,7).scale(sx,sy,sz).translate(x,y,z);
+/* escarapela: tricolor de 1812 (azul, blanco y amarillo) para patriotas, roja para realistas */
+function escarapela(P,cols,x,y,z,r=.13){cols.forEach((c,i)=>P.push(rp_pinta(new THREE.CylinderGeometry(r*(1-i*.32),r*(1-i*.32),.04,14).rotateX(Math.PI/2).translate(x,y,z+i*.022),c)));}
+
+const GORROS={
+  chaco(P,o){ // chacó de infantería, con pompón y escarapela
+    P.push(rp_pinta(cil(.59,.55,.42,2.16),o.c),rp_pinta(cil(.615,.605,.07,2.38),o.c2),rp_pinta(cil(.575,.565,.09,1.97),o.c2));
+    P.push(rp_pinta(new THREE.CylinderGeometry(.66,.66,.05,20,1,false,-1.05,2.1).scale(1,1,1.18).rotateX(.16).translate(0,2.03,.02),NEGRO));
+    escarapela(P,o.esc,0,2.2,.58);
+    P.push(rp_pinta(bola(.12,0,2.46,.5),o.pluma),rp_pinta(bola(.1,0,2.62,.49,1,1.5,1),o.pluma2));},
+  birretina(P,o){ // gorra alta de granadero: el batallón de Granaderos de Chile (1810) la usaba en vez del morrión
+    const f=(k,z,d,c)=>{const s=new THREE.Shape();s.moveTo(-.5*k,0);s.quadraticCurveTo(-.5*k,.45*k,0,.92*k);s.quadraticCurveTo(.5*k,.45*k,.5*k,0);s.lineTo(-.5*k,0);
+      P.push(rp_pinta(new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:10}).rotateX(-.14).translate(0,1.93,z),c));};
+    f(1.12,.47,.05,ORO);f(.98,.5,.05,o.c);f(.98,.44,.05,o.c);
+    P.push(rp_pinta(new THREE.ConeGeometry(.56,.8,18,1,true).scale(1,1,.95).rotateX(-.05).translate(0,2.3,0),o.c),rp_pinta(new THREE.TorusGeometry(.555,.07,6,24).rotateX(Math.PI/2).translate(0,1.95,0),o.c2));
+    escarapela(P,o.esc,0,2.24,.545,.15);P.push(rp_pinta(bola(.1,0,2.88,.36),o.pluma),rp_pinta(bola(.08,0,3.0,.35),o.pluma2));},
+  bonete(P,o){ // bonete arribano: gorro de paño en punta, rojo o azul, de los campesinos del Maule al sur
+    const n=6,g=new THREE.CylinderGeometry(.12,.57,.66,18,n,true).translate(0,2.27,0),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const k=Math.max(0,(p.getY(i)-1.94)/.66);p.setZ(i,p.getZ(i)-k*k*.34);p.setY(i,p.getY(i)-k*k*.08);}g.computeVertexNormals();
+    P.push(rp_pinta(g,(q,i)=>{const f=n-1-((i/6|0)%n);return f===2?o.c2:f===3?BLANCO:o.c;}));
+    P.push(rp_pinta(new THREE.TorusGeometry(.56,.075,7,24).rotateX(Math.PI/2).translate(0,1.95,0),o.c2),rp_pinta(bola(.13,0,2.52,-.36),o.c2));},
+  bicornio(P,o){ // sombrero de dos picos de los oficiales
+    const s=new THREE.Shape();s.moveTo(-.95,-.02);s.quadraticCurveTo(-.55,.12,-.42,.42);s.quadraticCurveTo(0,.78,.42,.42);s.quadraticCurveTo(.55,.12,.95,-.02);s.quadraticCurveTo(0,-.2,-.95,-.02);
+    const e=(d,z,k,c)=>P.push(rp_pinta(new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:8}).scale(k,k,1).translate(0,2.02,z),c));
+    e(.1,.42,1,NEGRO);e(.1,-.52,1,NEGRO);e(.04,.4,1.05,o.c2);P.push(rp_pinta(bola(.56,0,2,0,1,.8,.95),NEGRO));escarapela(P,o.esc,.3,2.3,.53,.14);
+    P.push(rp_pinta(bola(.1,.3,2.62,.48,1,2,1),o.pluma));},
+  panuelo(P,o){ // pañuelo amarrado atrás, con lunares
+    P.push(rp_pinta(new THREE.SphereGeometry(.575,20,9,0,6.284,0,1.62).scale(1,.9,1).rotateX(-.3).translate(0,1.72,-.02),o.c));
+    P.push(rp_pinta(new THREE.TorusGeometry(.572,.03,5,24).rotateX(Math.PI/2-.3).translate(0,1.71,-.02),o.c2));
+    for(const [t,f] of [[.75,0],[.75,.9],[.75,-.9],[1.15,.42],[1.15,-.42],[1.15,1.3],[1.15,-1.3],[.8,2.2],[.8,-2.2],[1.15,3.1],[1.2,2.4],[1.2,-2.4]])P.push(rp_pinta(new THREE.CircleGeometry(.05,8).rotateX(-Math.PI/2).translate(0,.582,0).rotateX(t).rotateY(f).scale(1,.9,1).rotateX(-.3).translate(0,1.72,-.02),BLANCO));
+    P.push(rp_pinta(bola(.1,0,1.53,-.6),o.c));for(const s of [-1,1])P.push(rp_pinta(new THREE.ConeGeometry(.12,.42,6).scale(1,1,.4).rotateZ(s*.5).translate(s*.13,1.34,-.62),o.c));},
+  flores(P,o){ // pañuelo con flores de copihue
+    GORROS.panuelo(P,o);for(let i=0;i<5;i++){const a=-.9+i*.45;P.push(rp_pinta(new THREE.ConeGeometry(.085,.19,7).rotateX(Math.PI-.25).rotateY(a).translate(Math.sin(a)*.56,1.95-Math.abs(a)*.05,Math.cos(a)*.56),i%2?0xf4f0f0:0xe0365a));}},
+  trarilonko(P,o){ // cintillo mapuche: tejido, o de plata con colgantes
+    const hw=new THREE.CylinderGeometry(.585,.585,.13,28,1,true).translate(0,1.94,0);let k=0;P.push(rp_pinta(hw,()=>o.plata?PLATA:(k++>>1)%4<2?o.c2:BLANCO));
+    if(o.plata)for(let i=0;i<7;i++){const a=-1.2+i*.4;P.push(rp_pinta(new THREE.CylinderGeometry(.06,.06,.025,10).rotateX(Math.PI/2).rotateY(a).translate(Math.sin(a)*.6,1.83,Math.cos(a)*.6),PLATA));}
+    else for(const s of [0,1])P.push(rp_pinta(caja(.07,.4,.03,.05+s*.11,1.72-s*.05,-.6),s?BLANCO:o.c2));}
+};
+/* poncho grueso (el que se compra): lana color tierra con flecos */
+function flecos(P,o,y,r){for(let i=0;i<26;i++){const a=i/26*6.283;P.push(rp_pinta(new THREE.ConeGeometry(.045,.17,4).rotateX(Math.PI).translate(Math.sin(a)*r,y-.08,Math.cos(a)*r*.92),i%2?o.c2:BLANCO));}}
+const TORSOS={
+  correaje(P,o){for(const s of [-1,1])P.push(rp_pinta(new THREE.TorusGeometry(1,.075,4,28).scale(.47,.445,.62).rotateY(Math.PI/2).rotateZ(s*.6).translate(0,.93,0),BLANCO));
+    P.push(rp_pinta(caja(.15,.15,.05,0,.95,.44),ORO));TORSOS.charreteras(P,o);},
+  charreteras(P,o){for(const s of [-1,1]){P.push(rp_pinta(new THREE.CylinderGeometry(.15,.15,.06,14).translate(s*.36,1.27,0),ORO));for(let i=0;i<6;i++){const a=i/5*3.14-1.57;P.push(rp_pinta(new THREE.CylinderGeometry(.026,.026,.13,5).translate(s*(.36+Math.cos(a)*.14),1.18,Math.sin(a)*.14),ORO));}}},
+  manta(P,o){ // manta corta con listas de colores
+    P.push(rp_pinta(new THREE.CylinderGeometry(.27,.58,.62,18,7,true).scale(1,1,.92).translate(0,.99,0),(p,i)=>{const y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,f=Math.min(6,Math.floor((y-.68)/.62*7));return f===1?o.c2:f===2?BLANCO:f===3?o.c2:o.grueso?0x9a4a2a:o.c;}));if(o.grueso)flecos(P,o,.7,.57);
+    P.push(rp_pinta(new THREE.TorusGeometry(.28,.055,6,16).rotateX(Math.PI/2).translate(0,1.28,0),o.c2));},
+  makun(P,o){ // makuñ: manta mapuche con dibujos escalonados
+    P.push(rp_pinta(new THREE.CylinderGeometry(.27,.6,.68,24,8,true).scale(1,1,.92).translate(0,.96,0),(p,i)=>{const y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,x=Math.atan2(p.getX(i)+p.getX(i+1)+p.getX(i+2),p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/6.2832+.5;
+      const f=Math.min(7,Math.floor((y-.62)/.68*8)),q=Math.floor(x*24+.001)%6,d=Math.abs(q-2.5);return f===0?o.c2:f>=1&&f<=5&&d+Math.abs(f-3)<2.6?(f===3&&d<1?o.c2:BLANCO):o.grueso?0x6a3428:o.c;}));if(o.grueso)flecos(P,o,.64,.59);
+    P.push(rp_pinta(new THREE.TorusGeometry(.28,.05,6,16).rotateX(Math.PI/2).translate(0,1.28,0),o.c2));},
+  coleto(P,o){P.push(rp_pinta(new THREE.CylinderGeometry(.33,.47,.66,16,1,true).scale(1,1,.95).translate(0,.94,0),0x7a4c2a),rp_pinta(new THREE.TorusGeometry(.46,.05,5,20).scale(1,.94,1).rotateX(Math.PI/2).translate(0,.63,0),0x54321c));
+    for(let i=0;i<4;i++)P.push(rp_pinta(bola(.036,0,1.17-i*.14,.35+i*.036),ORO));},
+  coraza(P,o){const c=o.cuero?0x5a3a24:0xaab4c0,b=o.cuero?PLATA:ORO;P.push(rp_pinta(new THREE.SphereGeometry(.5,18,10).scale(.95,.82,.92).translate(0,.92,0),c),rp_pinta(new THREE.TorusGeometry(.47,.045,6,22).scale(1,.94,1).rotateX(Math.PI/2).translate(0,.7,0),b));
+    for(const s of [-1,1]){P.push(rp_pinta(bola(.045,s*.2,1.14,.36),b));P.push(rp_pinta(bola(.18,s*.36,1.2,0,1,.7,1),c));}}
+};
+const ESPALDAS={
+  canasto(P,o){P.push(rp_pinta(new THREE.CylinderGeometry(.3,.22,.46,12,3).translate(0,.98,-.58),(p,i)=>Math.floor(p.getY(i)*9)%2?0xc08a4a:0x9a6a34),rp_pinta(new THREE.TorusGeometry(.3,.04,5,14).rotateX(Math.PI/2).translate(0,1.21,-.58),0x7a4c24));
+    for(let i=0;i<7;i++){const a=i*.9;P.push(rp_pinta(new THREE.ConeGeometry(.1,.36,5).rotateZ(Math.cos(a)*.5).rotateX(Math.sin(a)*.5).translate(Math.cos(a)*.16,1.36,-.58+Math.sin(a)*.14),[0x5fae4a,0x3f8a3c,0x86c65a][i%3]));}
+    for(let i=0;i<3;i++)P.push(rp_pinta(bola(.055,Math.cos(i*2.1)*.17,1.52,-.58+Math.sin(i*2.1)*.12),[0xf4d04a,0xe0365a,0xf4f0f0][i]));}
+};
+const JOYAS={trapelacucha(P){ // joya de plata del pecho
+  P.push(rp_pinta(caja(.26,.05,.03,0,1.15,.37),PLATA),rp_pinta(new THREE.CylinderGeometry(.09,.09,.03,14).rotateX(Math.PI/2-.4).translate(0,.93,.47),PLATA));for(const s of [-1,0,1])P.push(rp_pinta(new THREE.BoxGeometry(.03,.18,.02).rotateX(-.4).translate(s*.08,1.05,.42),PLATA),rp_pinta(bola(.032,s*.07,.81,.52),PLATA));}};
+const ROPA_GEO={};
+function vestir(root,r){root.updateMatrixWorld(true);
+  const pon=(hueso,lista,tipo,d)=>{const b=root.getObjectByName(hueso);if(!b||!lista[tipo])return;const k=hueso+tipo+JSON.stringify(r);
+    if(!ROPA_GEO[k]){const P=[];lista[tipo](P,r);ROPA_GEO[k]=rp_junta(P).translate(0,-d,0);}
+    const m=new THREE.Mesh(ROPA_GEO[k],ROPA_MAT);m.name='ropa_'+tipo;m.userData.ropa=true;b.add(m);};
+  pon('head',GORROS,r.gorro,1.242);pon('chest',TORSOS,r.torso,.973);pon('chest',ESPALDAS,r.espalda,.973);pon('chest',JOYAS,r.joya,.973);}
 /* =========================================================
    EXPANSIÓN: WALLMAPU, AL SUR DEL BIOBÍO
    ========================================================= */
@@ -1265,7 +1347,8 @@ showZone('stgo');
 
 /* ---------- Datos del juego ---------- */
 const GR=[.2,.56],PU=[.62,.92],BL=[.5,.72];
-const LOOK={
+const ESC={patriotas:[0xf4c93a,0xf6f2ea,0x2f62c8],realistas:[0xd22c34,0xf0c04a]};
+const LOOK={/* Rivales: solo cuerpos Barbarian, Rogue_Hooded y Knight. Los del jugador son Mage y Rogue (ver heroLook). */
   rodriguez:{model:'Rogue_Hooded',rules:[{h:GR,to:0x7c2727}],weapon:'stick',h:1.78},
   javiera:{model:'Mage',rules:[{h:PU,to:0x2f7d68}],h:1.66},
   josefa:{model:'Mage',rules:[{h:PU,to:0x6a3a8c}],h:1.66},
@@ -1273,18 +1356,18 @@ const LOOK={
   Alborotador:{model:'Barbarian',rules:[{h:BL,to:0x7a6a55}],weapon:'stick',h:1.76,noCape:true},
   Salteador:{model:'Barbarian',rules:[{h:BL,to:0x4d4842}],weapon:'stick',h:1.76},
   carrera:{model:'Knight',rules:[{h:[.93,1],to:0x2650b0},{h:[0,.04],to:0x2650b0}],weapon:'sword',h:1.85},
-  figueroa:{model:'Knight',show:['Knight_Helmet','1H_Sword','Round_Shield'],h:1.9},
-  boss_patriotas:{model:'Knight',show:['Knight_Helmet','2H_Sword'],h:3.1},
-  boss_realistas:{model:'Barbarian',rules:[{h:BL,to:0x2650b0}],weapon:'halberd',h:3.1,show:['Barbarian_Hat']},
-  jefe:{model:'Barbarian',rules:[{h:BL,to:0x5a2a2a}],weapon:'stick',h:2.0,show:['Barbarian_Hat']},
+  figueroa:{model:'Knight',show:['1H_Sword','Round_Shield'],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xd22c34},h:1.9},
+  boss_patriotas:{model:'Knight',show:['2H_Sword'],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xd22c34},h:3.1},
+  boss_realistas:{model:'Barbarian',rules:[{h:BL,to:0x2650b0}],weapon:'halberd',h:3.1,ropa:{gorro:'bicornio',c2:ORO,esc:ESC.patriotas,pluma:0x4a86ea}},
+  jefe:{model:'Barbarian',rules:[{h:BL,to:0x5a2a2a}],weapon:'stick',h:2.0,ropa:{gorro:'panuelo',c:0x8a2430,c2:0x2a2226}},
   weychafe:{model:'Barbarian',rules:[{h:BL,to:0x23233f}],weapon:'lance',band:0xdadbe4,h:1.84,noCape:true},
   lawentuchefe:{model:'Rogue_Hooded',rules:[{h:GR,to:0x3c6a3a}],weapon:'stick',band:0xdadbe4,h:1.66,noCape:true},
   toki:{model:'Barbarian',rules:[{h:BL,to:0x7a1c22}],weapon:'lance',band:0xe8e8f0,h:1.95},
   Cuatrero:{model:'Rogue_Hooded',rules:[{h:GR,to:0x5a4a3a}],weapon:'stick',h:1.76},
-  Hondero:{model:'Rogue',rules:[{h:GR,to:0x6a5a3a}],h:1.7},
+  Hondero:{model:'Barbarian',rules:[{h:BL,to:0x8a6a2e}],ropa:{gorro:'panuelo',c:0xc9962e,c2:0x6a4a1c},h:1.7,noCape:true},
   Contrabandista:{model:'Rogue_Hooded',rules:[{h:GR,to:0x2a4a5a}],weapon:'stick',h:1.76},
-  'Dragón':{model:'Knight',rules:[{h:[.93,1],to:0x2a4a9a},{h:[0,.04],to:0x2a4a9a}],show:['Knight_Helmet'],weapon:'sword',h:1.82},
-  boss_mapuche:{model:'Knight',rules:[{h:[.93,1],to:0x2a4a9a},{h:[0,.04],to:0x2a4a9a}],show:['Knight_Helmet','Badge_Shield'],weapon:'sword',h:3.1},
+  'Dragón':{model:'Knight',rules:[{h:[.93,1],to:0x2a4a9a},{h:[0,.04],to:0x2a4a9a}],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},weapon:'sword',h:1.82},
+  boss_mapuche:{model:'Knight',rules:[{h:[.93,1],to:0x2a4a9a},{h:[0,.04],to:0x2a4a9a}],show:['Badge_Shield'],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xd22c34},weapon:'sword',h:3.1},
 };
 const KIT={
   rodriguez:{name:'Manuel Rodríguez',role:'Joven abogado patriota',hp:110,atk:14,range:'melee',skill:{n:'Disfraz',cd:9,fn:'smoke'},burst:{n:'Montonera',fn:'spin'}},
@@ -1353,7 +1436,7 @@ const NPCS=[
   {id:'carrera',only:'patriotas',name:'José Miguel Carrera',role:'El mejor soldado patriota',pos:[60,222],look:LOOK.carrera,join:1,champ:1,say:'¿Figueroa quiere derribar la Junta? Entonces vamos juntos, {n}. ¡A la Plaza de Armas!',wait:'Soy José Miguel Carrera, soldado. Si algún día la Patria me necesita, aquí estaré.'},
   {id:'figueroa',only:'realistas',name:'Tomás de Figueroa',role:'El mejor soldado del rey',pos:[-22,-208],look:LOOK.figueroa,join:1,champ:1,say:'El oidor te manda, ¿eh? Bien, {n}. Marchemos a la Plaza de Armas. ¡Por el rey!',wait:'Soy el coronel Tomás de Figueroa. Vigilo el puente por orden del rey.'},
   {id:'nina',name:'Catalina',role:'Niña de Santiago',pos:[-9,11],look:{model:'Rogue',rules:[{h:GR,to:0xd0607a}],h:1.3},say:'¿Sabías que en las tertulias la gente conversa de política hasta tarde? Mi mamá dice que antes eso no pasaba.'},
-  {id:'centinela',name:'Centinela',role:'Dragón de la guardia',pos:[-168,212],look:{model:'Knight',show:['Knight_Helmet'],h:1.85},say:'Esta es la Real Casa de Moneda. La diseñó el arquitecto Joaquín Toesca y se terminó en 1805.'},
+  {id:'centinela',name:'Centinela',role:'Dragón de la guardia',pos:[-168,212],look:{model:'Knight',ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},h:1.85},say:'Esta es la Real Casa de Moneda. La diseñó el arquitecto Joaquín Toesca y se terminó en 1805.'},
   {id:'aguatero',name:'El aguatero',role:'Vende agua',pos:[6,6],heal:1,look:{model:'Barbarian',rules:[{h:BL,to:0xb08a5a}],h:1.75,noCape:true},say:'¡Agua fresquita de la pila! Tome, que el día está caluroso. (Tu equipo recupera toda la vida.)'},
   {id:'vendedora',name:'La vendedora',role:'Mercado de la Plaza',pos:[-3,13.6],look:{model:'Rogue',rules:[{h:GR,to:0xd89a40}],h:1.62},say:'En la Plaza de Armas se hace el mercado: hay frutas, verduras, pan y mote con huesillo. ¡Pase, vea!'},
   {id:'lavandera',name:'Lavandera',role:'Orilla del Mapocho',pos:[-90,-214],look:{model:'Rogue',rules:[{h:GR,to:0x4a6a8a}],h:1.62},say:'Lavamos la ropa en el Mapocho. Cuando llueve mucho, el río crece, y por eso construyeron los tajamares.'},
@@ -1367,7 +1450,7 @@ const NPCS=[
     wait:'¿Encontraste las cajas de letras? Sin ellas la imprenta no sirve.',done:['¡Están todas! Con estas letras se va a imprimir el primer periódico de Chile. Toma, 80 reales por tu ayuda.'],after:'Pronto llevaremos la imprenta a Santiago. ¡Las noticias van a viajar más rápido que nunca!'},
   {id:'capitan',name:'El capitán del puerto',role:'Vigila la bahía',board:1,pos:[ADUANA.x-4,ADUANA.z-10],face:0,look:{model:'Knight',rules:[{h:BL,to:0x24406a}],h:1.85,noCape:true},say:'Hasta 1811 solo se podía comerciar con barcos españoles, así que muchos traían mercaderías a escondidas: eran contrabandistas. Algunos todavía se esconden en la caleta. ¡Se buscan!'},
   {id:'pescadora',name:'La pescadora',role:'Caleta de pescadores',pos:[CALETA.x+6,shoreZ(CALETA.x+6-VX)+9],face:0,heal:1,look:{model:'Rogue',rules:[{h:GR,to:0x2a7a8a}],h:1.62},say:'Mucho antes de los españoles, los changos pescaban en esta costa en balsas hechas de cueros de lobo marino inflados. Tome un caldito de pescado. (Tu equipo recupera toda la vida.)'},
-  {id:'artillero',name:'El artillero',role:'Castillo San José',pos:[CASTILLO.x+2,CASTILLO.z-6],face:Math.PI,look:{model:'Knight',show:['Knight_Helmet'],h:1.85},say:'Este castillo se construyó en 1692 para defender el puerto de piratas y corsarios. Desde aquí los cañones vigilan toda la bahía.'},
+  {id:'artillero',name:'El artillero',role:'Castillo San José',pos:[CASTILLO.x+2,CASTILLO.z-6],face:Math.PI,look:{model:'Knight',ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},h:1.85},say:'Este castillo se construyó en 1692 para defender el puerto de piratas y corsarios. Desde aquí los cañones vigilan toda la bahía.'},
   {id:'nino_puerto',name:'Tomasito',role:'Niño del puerto',pos:[VPLAZA.x+6,VPLAZA.z+4],face:0,look:{model:'Rogue',rules:[{h:GR,to:0xe0a030}],h:1.3},say:'¡Mira los barcos! Mi papá dice que traen telas, herramientas y libros, y que se llevan trigo de Chile hasta el puerto del Callao, en Lima.'},
   {id:'armero2',name:'La armera del puerto',role:'Armas y armaduras',shop:1,pos:[VPLAZA.x-8,VPLAZA.z-6],face:Math.PI/2,look:{model:'Barbarian',rules:[{h:BL,to:0x2a4a6a}],h:1.75,noCape:true},say:'¡Bienvenido al puerto! Aquí llegan armas de todas partes. ¿Qué necesitas?'},
   {id:'carretero',name:'Carretero',role:'Viaja al sur del Biobío',pos:[-104,237],face:Math.PI,travel:'sur',look:{model:'Barbarian',rules:[{h:BL,to:0x8a6a3a}],h:1.8,noCape:true},say:'Mi carreta va por el camino real hasta la frontera del Biobío. Es un viaje largo, pero aquí lo hacemos en un ratito. ¿Subes?'},
@@ -1386,7 +1469,7 @@ const NPCS=[
   {id:'rutrafe',name:'El rütrafe',role:'Platero y armero del lof',shop:1,pos:[LOF.x+14,LOF.z-16],face:Math.PI,look:{model:'Barbarian',rules:[{h:BL,to:0x3a2a3a}],band:0xe8e8f0,h:1.8,noCape:true},say:'Mari mari. Hago joyas de plata, lanzas y corazas de cuero. ¿Qué necesitas?'},
   {id:'kimche',name:'El kimche',role:'Sabio y maestro del lof',train:1,pos:[LOF.x-16,LOF.z-14],face:Math.PI*.75,look:{model:'Mage',rules:[{h:PU,to:0x3a2a22}],band:0xd8d8e0,h:1.75},say:'Mari mari. El que sabe escuchar y practicar se vuelve fuerte. ¿Entrenamos?',say2:'Te traigo un compañero de práctica de tu nivel. Si ganas, aprendes el doble. También puedo ayudarte a ordenar tus habilidades.'},
   {id:'werken2',name:'El werken',role:'Encargos «Se busca»',board:1,pos:[LOF.x+20,LOF.z+2],face:-Math.PI/2,look:{model:'Rogue',rules:[{h:GR,to:0x2a2a44}],band:0xd8d8e0,h:1.75},say:'Traigo noticias de todo el territorio: hay bandidos que nadie ha podido detener.'},
-  {id:'centinela2',name:'Centinela',role:'Fuerte de la frontera',pos:[FUERTE.x,FUERTE.z+21],face:0,look:{model:'Knight',show:['Knight_Helmet'],h:1.85},say:'Este es un fuerte de la frontera. Al sur del Biobío está el territorio mapuche. Para cruzar con soldados, primero hay que hacer un parlamento con los lonkos.'}
+  {id:'centinela2',name:'Centinela',role:'Fuerte de la frontera',pos:[FUERTE.x,FUERTE.z+21],face:0,look:{model:'Knight',ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},h:1.85},say:'Este es un fuerte de la frontera. Al sur del Biobío está el territorio mapuche. Para cruzar con soldados, primero hay que hacer un parlamento con los lonkos.'}
 ];
 const FICHAS=[
   {pos:[-7,-7],t:'La Plaza de Armas',q:['¿Quién fundó Santiago en 1541?', 'Pedro de Valdivia', 'Bernardo O\'Higgins', 'José Miguel Carrera'],d:'Pedro de Valdivia fundó Santiago el 12 de febrero de 1541. La ciudad se trazó como un tablero de ajedrez alrededor de esta plaza, y así sigue hasta hoy.'},
@@ -1442,14 +1525,17 @@ const CLASSES={
   hierbatero:{n:{patriotas:['Hierbatero','Hierbatera'],realistas:['Hierbatero','Hierbatera'],mapuche:['Lawentuchefe','Lawentuchefe']},d:'Cura al equipo y lanza chispas de ánimo con su bastón de hierbas.',dm:'Conoce el lawen, las hierbas que curan. Cuida al equipo.',ic:'✿'}
 };
 const FCOL={patriotas:0x2650b0,realistas:0xb3262f,mapuche:0x23233f};
-function heroLook(fac,cls,gen){const col=FCOL[fac];const f=gen==='f';
-  if(fac==='mapuche'){const B=0xdadbe4;
-    if(cls==='guerrero')return f?{model:'Rogue',rules:[{h:GR,to:0x23233f}],weapon:'lance',band:B,h:1.72}:{model:'Barbarian',rules:[{h:BL,to:0x23233f}],weapon:'lance',band:B,h:1.82,noCape:true};
-    if(cls==='cazador')return f?{model:'Rogue',rules:[{h:GR,to:0x8a2a2a}],weapon:'bolas',band:B,h:1.72}:{model:'Rogue_Hooded',rules:[{h:GR,to:0x8a2a2a}],weapon:'bolas',band:B,h:1.78,noCape:true};
-    return f?{model:'Rogue_Hooded',rules:[{h:GR,to:0x3c6a3a}],weapon:'stick',band:B,h:1.7,noCape:true}:{model:'Mage',rules:[{h:PU,to:0x3c6a3a}],weapon:'stick',band:B,h:1.78};}
-  if(cls==='guerrero')return f?{model:'Rogue',rules:[{h:GR,to:col}],weapon:'sword',shield:fac==='realistas'?'Round_Shield':null,h:1.72}:{model:'Knight',rules:[{h:[.93,1],to:col},{h:[0,.04],to:col}],weapon:'sword',shield:fac==='realistas'?'Round_Shield':null,h:1.8};
-  if(cls==='cazador')return f?{model:'Rogue',rules:[{h:GR,to:col}],weapon:'bow',h:1.72}:{model:'Barbarian',rules:[{h:BL,to:col}],weapon:'bow',h:1.8};
-  return f?{model:'Rogue_Hooded',rules:[{h:GR,to:fac==='patriotas'?0x2f7d68:0x6a3a8c}],weapon:'staff',h:1.72}:{model:'Mage',rules:[{h:PU,to:fac==='patriotas'?0x2f7d68:0x6a3a8c},{h:[.9,1],to:0x7a5a3a}],weapon:'staff',h:1.78};}
+/* pelo y cuero castaño oscuro: la melena colorada queda para otros personajes */
+const PELO={h:[0,.075],to:0x4a2c1c,sMin:.3,lMax:.66,l:.02};
+/* El jugador solo usa los cuerpos Mage y Rogue, que ningún rival usa, y siempre lleva ropa propia (c3_ropa.js). */
+function heroLook(fac,cls,gen){const f=gen==='f',M=fac==='mapuche',R=fac==='realistas';
+  const base=(col,l)=>f?{model:'Rogue',rules:[{h:GR,to:col,l},PELO],h:1.74,noCape:true}:{model:'Mage',rules:[{h:PU,to:col,l}],h:2.06,noCape:true};
+  if(M){const c={guerrero:0x2b2f5e,cazador:0xa8322c,hierbatero:0x2f7a4a}[cls],c2={guerrero:0xd8432f,cazador:0x26233a,hierbatero:0xe2b23c}[cls];
+    return Object.assign(base(c),{weapon:{guerrero:'lance',cazador:'bolas',hierbatero:'stick'}[cls],ropa:{gorro:'trarilonko',plata:f?1:0,torso:'makun',espalda:cls==='hierbatero'?'canasto':undefined,joya:f?'trapelacucha':undefined,c,c2}});}
+  const c=FCOL[fac],c2=R?0xf0c04a:0xf4c93a;
+  if(cls==='guerrero')return Object.assign(base(c),{weapon:'sword',shield:R?'Round_Shield':null,ropa:{gorro:R?'chaco':'birretina',torso:'correaje',c,c2:ORO,esc:ESC[fac],pluma:R?0xf0c04a:0xf6f2ea,pluma2:R?0xd22c34:0x4a86ea}});
+  if(cls==='cazador')return Object.assign(base(0x6a4a32),{weapon:'bow',ropa:{gorro:'bonete',torso:'manta',c,c2}});
+  const h=R?0x7a48a8:0x2f8d6c;return Object.assign(base(0xe6dcc4),{weapon:'staff',ropa:{gorro:f?'flores':'panuelo',torso:'manta',espalda:'canasto',c:h,c2}});}
 function heroKit(fac,cls,gen){const role=CLASSES[cls].n[fac][gen==='f'?1:0];const base={name:role,role:role+({patriotas:' patriota',realistas:' realista',mapuche:' mapuche'})[fac]};
   if(fac==='mapuche'){if(cls==='guerrero')return Object.assign(base,{hp:140,atk:14,range:'melee',skill:{n:'Carga de lanza',cd:7,fn:'dash'},burst:{n:'Fuerza del lof',fn:'wave'}});
     if(cls==='cazador')return Object.assign(base,{hp:110,atk:13,range:'bolt',bolas:1,skill:{n:'Lluvia de boleadoras',cd:8,fn:'volley'},burst:{n:'Tiro certero',fn:'snipe'}});
@@ -1487,20 +1573,19 @@ function startW(cls,fac){return (fac==='mapuche'?START_WM:START_W)[cls];}
 function wName(k,fac){return k==='lanza'&&fac==='mapuche'?'Lanza de colihue':WEAPONS[k].n;}
 const ARMORS={
   ropa:{n:'Ropa de diario',def:0,price:0,d:'Sin protección.'},
-  poncho:{n:'Poncho grueso de lana',nm:'Makuñ grueso de lana',def:.1,price:80,lvl:1,tint:0x8a3a2a,d:'Abriga y protege un poco.'},
-  cuero:{n:'Coleto de cuero',def:.18,price:170,lvl:3,tint:0x6a4428,d:'Chaqueta gruesa de cuero.'},
-  casaca:{n:'Casaca reforzada y rodela',nm:'Coraza de cuero de lobo marino y rodela',def:.27,price:320,lvl:5,tint:'fac',shield:'Round_Shield',d:'Con escudo redondo si eres guerrero.'},
-  coraza:{n:'Coraza de acero y casco',nm:'Coraza doble de cuero y escudo',def:.36,price:540,lvl:7,tint:0x8a9098,tintm:0x4a3222,shield:'Badge_Shield',helmet:1,d:'La mejor protección del juego.'}
+  poncho:{n:'Poncho grueso de lana',nm:'Makuñ grueso de lana',def:.1,price:80,lvl:1,ve:'manta',d:'Abriga y protege un poco.'},
+  cuero:{n:'Coleto de cuero',def:.18,price:170,lvl:3,ve:'coleto',d:'Chaqueta gruesa de cuero.'},
+  casaca:{n:'Casaca reforzada y rodela',nm:'Coraza de cuero de lobo marino y rodela',def:.27,price:320,lvl:5,ve:'charreteras',shield:'Round_Shield',d:'Con escudo redondo si eres guerrero.'},
+  coraza:{n:'Coraza de acero',nm:'Coraza doble de cuero y escudo',def:.36,price:540,lvl:7,ve:'coraza',shield:'Badge_Shield',d:'La mejor protección del juego.'}
 };
 const armorName=(id,fac)=>fac==='mapuche'&&ARMORS[id].nm||ARMORS[id].n;
 function ensureGear(){S.eq=S.eq||{};S.inv=S.inv||[];if(!S.eq.w||!WEAPONS[S.eq.w]||WEAPONS[S.eq.w].cls!==S.cls)S.eq.w=startW(S.cls,S.fac)[0];if(!S.eq.a||!ARMORS[S.eq.a])S.eq.a='ropa';
   for(const k of [S.eq.w,S.eq.a])if(!S.inv.includes(k))S.inv.push(k);if(!S.inv.includes('ropa'))S.inv.push('ropa');}
 function gearLook(fac,cls,gen){const L=Object.assign({},heroLook(fac,cls,gen));const w=WEAPONS[S.eq.w],a=ARMORS[S.eq.a];
   if(w){L.weapon=w.vis;L.fino=w.fino;}
-  if(a&&a.tint){const col=a.tint==='fac'?new THREE.Color(FCOL[fac]).multiplyScalar(.7).getHex():(fac==='mapuche'&&a.tintm?a.tintm:a.tint);L.rules=(L.rules||[]).map((r,i)=>i===0?Object.assign({},r,{to:col}):r);
-    if(fac!=='mapuche'&&!L.band)L.band=FCOL[fac];}
+  /* la armadura se ve encima, sin quitar el gorro ni los colores propios del personaje */
+  if(a&&a.ve){const r=L.ropa=Object.assign({},L.ropa);if(a.ve==='manta'){r.torso=fac==='mapuche'?'makun':'manta';r.grueso=1;}else if(!(a.ve==='charreteras'&&r.torso==='correaje'))r.torso=a.ve;if(fac==='mapuche'){r.cuero=1;if(a.ve==='charreteras')r.torso='coleto';}}
   if(a&&a.shield&&cls==='guerrero')L.shield=a.shield;
-  if(a&&a.helmet&&L.model==='Knight')L.show=['Knight_Helmet'];
   return L;}
 const wpn=()=>WEAPONS[S.eq&&S.eq.w]||WEAPONS.sable;
 const armorDef=()=>(ARMORS[S.eq&&S.eq.a]||ARMORS.ropa).def;
@@ -1685,7 +1770,7 @@ function mythDefeated(w){S.myths=S.myths||[];if(S.myths.includes(w.myth))return 
   setTimeout(()=>info('Mito de Chile: '+w.name,'Venciste a una leyenda · Nuevo poder',w.story.map(t=>`<p>${t}</p>`).join('')+
     `<div class="bty"><b>${P.ic} Nuevo poder: ${esc(P.n)}</b><p>${esc(P.d)} ${free!==null?'Quedó en la casilla '+(free+3)+' (tecla '+esc(keyName(BIND['s'+(free+3)]))+').':'Cámbialo en el árbol de habilidades.'}</p></div>`,()=>drawSbar()),2600);
   return true;}
-function tintBoss(f,w){f.c.root.scale.multiplyScalar(w.scale/1.3);f.c.g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color&&o.material.color.lerp(new THREE.Color(w.tint),.75);if('emissive' in o.material){o.material.emissive=new THREE.Color(w.glow);o.material.emissiveIntensity=.18;}}});
+function tintBoss(f,w){f.c.root.scale.multiplyScalar(w.scale/1.3);f.c.g.traverse(o=>{if(o.userData.ropa)o.visible=false;/* los mitos no llevan gorro */if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color&&o.material.color.lerp(new THREE.Color(w.tint),.75);if('emissive' in o.material){o.material.emissive=new THREE.Color(w.glow);o.material.emissiveIntensity=.18;}}});
   const r=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:w.glow,transparent:true,opacity:.45,depthWrite:false,blending:THREE.AdditiveBlending}));r.scale.set(3,1,3);r.position.y=.12;f.c.g.add(r);}
 /* Barra de habilidades 1-2-3-4: teclas en el PC y casillas en el celular */
 function drawSbar(){let el=$('sbar');if(!el){el=document.createElement('div');el.id='sbar';$('hud').append(el);}

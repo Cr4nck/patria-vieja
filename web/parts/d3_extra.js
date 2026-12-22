@@ -163,7 +163,7 @@ function mythDefeated(w){S.myths=S.myths||[];if(S.myths.includes(w.myth))return 
   setTimeout(()=>info('Mito de Chile: '+w.name,'Venciste a una leyenda · Nuevo poder',w.story.map(t=>`<p>${t}</p>`).join('')+
     `<div class="bty"><b>${P.ic} Nuevo poder: ${esc(P.n)}</b><p>${esc(P.d)} ${free!==null?'Quedó en la casilla '+(free+3)+' (tecla '+esc(keyName(BIND['s'+(free+3)]))+').':'Cámbialo en el árbol de habilidades.'}</p></div>`,()=>drawSbar()),2600);
   return true;}
-function tintBoss(f,w){f.c.root.scale.multiplyScalar(w.scale/1.3);f.c.g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color&&o.material.color.lerp(new THREE.Color(w.tint),.75);if('emissive' in o.material){o.material.emissive=new THREE.Color(w.glow);o.material.emissiveIntensity=.18;}}});
+function tintBoss(f,w){f.c.root.scale.multiplyScalar(w.scale/1.3);f.c.g.traverse(o=>{if(o.userData.ropa)o.visible=false;/* los mitos no llevan gorro */if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color&&o.material.color.lerp(new THREE.Color(w.tint),.75);if('emissive' in o.material){o.material.emissive=new THREE.Color(w.glow);o.material.emissiveIntensity=.18;}}});
   const r=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:w.glow,transparent:true,opacity:.45,depthWrite:false,blending:THREE.AdditiveBlending}));r.scale.set(3,1,3);r.position.y=.12;f.c.g.add(r);}
 /* Barra de habilidades 1-2-3-4: teclas en el PC y casillas en el celular */
 function drawSbar(){let el=$('sbar');if(!el){el=document.createElement('div');el.id='sbar';$('hud').append(el);}

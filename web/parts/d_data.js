@@ -1,7 +1,8 @@
 
 /* ---------- Datos del juego ---------- */
 const GR=[.2,.56],PU=[.62,.92],BL=[.5,.72];
-const LOOK={
+const ESC={patriotas:[0xf4c93a,0xf6f2ea,0x2f62c8],realistas:[0xd22c34,0xf0c04a]};
+const LOOK={/* Rivales: solo cuerpos Barbarian, Rogue_Hooded y Knight. Los del jugador son Mage y Rogue (ver heroLook). */
   rodriguez:{model:'Rogue_Hooded',rules:[{h:GR,to:0x7c2727}],weapon:'stick',h:1.78},
   javiera:{model:'Mage',rules:[{h:PU,to:0x2f7d68}],h:1.66},
   josefa:{model:'Mage',rules:[{h:PU,to:0x6a3a8c}],h:1.66},
@@ -9,18 +10,18 @@ const LOOK={
   Alborotador:{model:'Barbarian',rules:[{h:BL,to:0x7a6a55}],weapon:'stick',h:1.76,noCape:true},
   Salteador:{model:'Barbarian',rules:[{h:BL,to:0x4d4842}],weapon:'stick',h:1.76},
   carrera:{model:'Knight',rules:[{h:[.93,1],to:0x2650b0},{h:[0,.04],to:0x2650b0}],weapon:'sword',h:1.85},
-  figueroa:{model:'Knight',show:['Knight_Helmet','1H_Sword','Round_Shield'],h:1.9},
-  boss_patriotas:{model:'Knight',show:['Knight_Helmet','2H_Sword'],h:3.1},
-  boss_realistas:{model:'Barbarian',rules:[{h:BL,to:0x2650b0}],weapon:'halberd',h:3.1,show:['Barbarian_Hat']},
-  jefe:{model:'Barbarian',rules:[{h:BL,to:0x5a2a2a}],weapon:'stick',h:2.0,show:['Barbarian_Hat']},
+  figueroa:{model:'Knight',show:['1H_Sword','Round_Shield'],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xd22c34},h:1.9},
+  boss_patriotas:{model:'Knight',show:['2H_Sword'],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xd22c34},h:3.1},
+  boss_realistas:{model:'Barbarian',rules:[{h:BL,to:0x2650b0}],weapon:'halberd',h:3.1,ropa:{gorro:'bicornio',c2:ORO,esc:ESC.patriotas,pluma:0x4a86ea}},
+  jefe:{model:'Barbarian',rules:[{h:BL,to:0x5a2a2a}],weapon:'stick',h:2.0,ropa:{gorro:'panuelo',c:0x8a2430,c2:0x2a2226}},
   weychafe:{model:'Barbarian',rules:[{h:BL,to:0x23233f}],weapon:'lance',band:0xdadbe4,h:1.84,noCape:true},
   lawentuchefe:{model:'Rogue_Hooded',rules:[{h:GR,to:0x3c6a3a}],weapon:'stick',band:0xdadbe4,h:1.66,noCape:true},
   toki:{model:'Barbarian',rules:[{h:BL,to:0x7a1c22}],weapon:'lance',band:0xe8e8f0,h:1.95},
   Cuatrero:{model:'Rogue_Hooded',rules:[{h:GR,to:0x5a4a3a}],weapon:'stick',h:1.76},
-  Hondero:{model:'Rogue',rules:[{h:GR,to:0x6a5a3a}],h:1.7},
+  Hondero:{model:'Barbarian',rules:[{h:BL,to:0x8a6a2e}],ropa:{gorro:'panuelo',c:0xc9962e,c2:0x6a4a1c},h:1.7,noCape:true},
   Contrabandista:{model:'Rogue_Hooded',rules:[{h:GR,to:0x2a4a5a}],weapon:'stick',h:1.76},
-  'Dragón':{model:'Knight',rules:[{h:[.93,1],to:0x2a4a9a},{h:[0,.04],to:0x2a4a9a}],show:['Knight_Helmet'],weapon:'sword',h:1.82},
-  boss_mapuche:{model:'Knight',rules:[{h:[.93,1],to:0x2a4a9a},{h:[0,.04],to:0x2a4a9a}],show:['Knight_Helmet','Badge_Shield'],weapon:'sword',h:3.1},
+  'Dragón':{model:'Knight',rules:[{h:[.93,1],to:0x2a4a9a},{h:[0,.04],to:0x2a4a9a}],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},weapon:'sword',h:1.82},
+  boss_mapuche:{model:'Knight',rules:[{h:[.93,1],to:0x2a4a9a},{h:[0,.04],to:0x2a4a9a}],show:['Badge_Shield'],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xd22c34},weapon:'sword',h:3.1},
 };
 const KIT={
   rodriguez:{name:'Manuel Rodríguez',role:'Joven abogado patriota',hp:110,atk:14,range:'melee',skill:{n:'Disfraz',cd:9,fn:'smoke'},burst:{n:'Montonera',fn:'spin'}},
@@ -89,7 +90,7 @@ const NPCS=[
   {id:'carrera',only:'patriotas',name:'José Miguel Carrera',role:'El mejor soldado patriota',pos:[60,222],look:LOOK.carrera,join:1,champ:1,say:'¿Figueroa quiere derribar la Junta? Entonces vamos juntos, {n}. ¡A la Plaza de Armas!',wait:'Soy José Miguel Carrera, soldado. Si algún día la Patria me necesita, aquí estaré.'},
   {id:'figueroa',only:'realistas',name:'Tomás de Figueroa',role:'El mejor soldado del rey',pos:[-22,-208],look:LOOK.figueroa,join:1,champ:1,say:'El oidor te manda, ¿eh? Bien, {n}. Marchemos a la Plaza de Armas. ¡Por el rey!',wait:'Soy el coronel Tomás de Figueroa. Vigilo el puente por orden del rey.'},
   {id:'nina',name:'Catalina',role:'Niña de Santiago',pos:[-9,11],look:{model:'Rogue',rules:[{h:GR,to:0xd0607a}],h:1.3},say:'¿Sabías que en las tertulias la gente conversa de política hasta tarde? Mi mamá dice que antes eso no pasaba.'},
-  {id:'centinela',name:'Centinela',role:'Dragón de la guardia',pos:[-168,212],look:{model:'Knight',show:['Knight_Helmet'],h:1.85},say:'Esta es la Real Casa de Moneda. La diseñó el arquitecto Joaquín Toesca y se terminó en 1805.'},
+  {id:'centinela',name:'Centinela',role:'Dragón de la guardia',pos:[-168,212],look:{model:'Knight',ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},h:1.85},say:'Esta es la Real Casa de Moneda. La diseñó el arquitecto Joaquín Toesca y se terminó en 1805.'},
   {id:'aguatero',name:'El aguatero',role:'Vende agua',pos:[6,6],heal:1,look:{model:'Barbarian',rules:[{h:BL,to:0xb08a5a}],h:1.75,noCape:true},say:'¡Agua fresquita de la pila! Tome, que el día está caluroso. (Tu equipo recupera toda la vida.)'},
   {id:'vendedora',name:'La vendedora',role:'Mercado de la Plaza',pos:[-3,13.6],look:{model:'Rogue',rules:[{h:GR,to:0xd89a40}],h:1.62},say:'En la Plaza de Armas se hace el mercado: hay frutas, verduras, pan y mote con huesillo. ¡Pase, vea!'},
   {id:'lavandera',name:'Lavandera',role:'Orilla del Mapocho',pos:[-90,-214],look:{model:'Rogue',rules:[{h:GR,to:0x4a6a8a}],h:1.62},say:'Lavamos la ropa en el Mapocho. Cuando llueve mucho, el río crece, y por eso construyeron los tajamares.'},
@@ -103,7 +104,7 @@ const NPCS=[
     wait:'¿Encontraste las cajas de letras? Sin ellas la imprenta no sirve.',done:['¡Están todas! Con estas letras se va a imprimir el primer periódico de Chile. Toma, 80 reales por tu ayuda.'],after:'Pronto llevaremos la imprenta a Santiago. ¡Las noticias van a viajar más rápido que nunca!'},
   {id:'capitan',name:'El capitán del puerto',role:'Vigila la bahía',board:1,pos:[ADUANA.x-4,ADUANA.z-10],face:0,look:{model:'Knight',rules:[{h:BL,to:0x24406a}],h:1.85,noCape:true},say:'Hasta 1811 solo se podía comerciar con barcos españoles, así que muchos traían mercaderías a escondidas: eran contrabandistas. Algunos todavía se esconden en la caleta. ¡Se buscan!'},
   {id:'pescadora',name:'La pescadora',role:'Caleta de pescadores',pos:[CALETA.x+6,shoreZ(CALETA.x+6-VX)+9],face:0,heal:1,look:{model:'Rogue',rules:[{h:GR,to:0x2a7a8a}],h:1.62},say:'Mucho antes de los españoles, los changos pescaban en esta costa en balsas hechas de cueros de lobo marino inflados. Tome un caldito de pescado. (Tu equipo recupera toda la vida.)'},
-  {id:'artillero',name:'El artillero',role:'Castillo San José',pos:[CASTILLO.x+2,CASTILLO.z-6],face:Math.PI,look:{model:'Knight',show:['Knight_Helmet'],h:1.85},say:'Este castillo se construyó en 1692 para defender el puerto de piratas y corsarios. Desde aquí los cañones vigilan toda la bahía.'},
+  {id:'artillero',name:'El artillero',role:'Castillo San José',pos:[CASTILLO.x+2,CASTILLO.z-6],face:Math.PI,look:{model:'Knight',ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},h:1.85},say:'Este castillo se construyó en 1692 para defender el puerto de piratas y corsarios. Desde aquí los cañones vigilan toda la bahía.'},
   {id:'nino_puerto',name:'Tomasito',role:'Niño del puerto',pos:[VPLAZA.x+6,VPLAZA.z+4],face:0,look:{model:'Rogue',rules:[{h:GR,to:0xe0a030}],h:1.3},say:'¡Mira los barcos! Mi papá dice que traen telas, herramientas y libros, y que se llevan trigo de Chile hasta el puerto del Callao, en Lima.'},
   {id:'armero2',name:'La armera del puerto',role:'Armas y armaduras',shop:1,pos:[VPLAZA.x-8,VPLAZA.z-6],face:Math.PI/2,look:{model:'Barbarian',rules:[{h:BL,to:0x2a4a6a}],h:1.75,noCape:true},say:'¡Bienvenido al puerto! Aquí llegan armas de todas partes. ¿Qué necesitas?'},
   {id:'carretero',name:'Carretero',role:'Viaja al sur del Biobío',pos:[-104,237],face:Math.PI,travel:'sur',look:{model:'Barbarian',rules:[{h:BL,to:0x8a6a3a}],h:1.8,noCape:true},say:'Mi carreta va por el camino real hasta la frontera del Biobío. Es un viaje largo, pero aquí lo hacemos en un ratito. ¿Subes?'},
@@ -122,7 +123,7 @@ const NPCS=[
   {id:'rutrafe',name:'El rütrafe',role:'Platero y armero del lof',shop:1,pos:[LOF.x+14,LOF.z-16],face:Math.PI,look:{model:'Barbarian',rules:[{h:BL,to:0x3a2a3a}],band:0xe8e8f0,h:1.8,noCape:true},say:'Mari mari. Hago joyas de plata, lanzas y corazas de cuero. ¿Qué necesitas?'},
   {id:'kimche',name:'El kimche',role:'Sabio y maestro del lof',train:1,pos:[LOF.x-16,LOF.z-14],face:Math.PI*.75,look:{model:'Mage',rules:[{h:PU,to:0x3a2a22}],band:0xd8d8e0,h:1.75},say:'Mari mari. El que sabe escuchar y practicar se vuelve fuerte. ¿Entrenamos?',say2:'Te traigo un compañero de práctica de tu nivel. Si ganas, aprendes el doble. También puedo ayudarte a ordenar tus habilidades.'},
   {id:'werken2',name:'El werken',role:'Encargos «Se busca»',board:1,pos:[LOF.x+20,LOF.z+2],face:-Math.PI/2,look:{model:'Rogue',rules:[{h:GR,to:0x2a2a44}],band:0xd8d8e0,h:1.75},say:'Traigo noticias de todo el territorio: hay bandidos que nadie ha podido detener.'},
-  {id:'centinela2',name:'Centinela',role:'Fuerte de la frontera',pos:[FUERTE.x,FUERTE.z+21],face:0,look:{model:'Knight',show:['Knight_Helmet'],h:1.85},say:'Este es un fuerte de la frontera. Al sur del Biobío está el territorio mapuche. Para cruzar con soldados, primero hay que hacer un parlamento con los lonkos.'}
+  {id:'centinela2',name:'Centinela',role:'Fuerte de la frontera',pos:[FUERTE.x,FUERTE.z+21],face:0,look:{model:'Knight',ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},h:1.85},say:'Este es un fuerte de la frontera. Al sur del Biobío está el territorio mapuche. Para cruzar con soldados, primero hay que hacer un parlamento con los lonkos.'}
 ];
 const FICHAS=[
   {pos:[-7,-7],t:'La Plaza de Armas',q:['¿Quién fundó Santiago en 1541?', 'Pedro de Valdivia', 'Bernardo O\'Higgins', 'José Miguel Carrera'],d:'Pedro de Valdivia fundó Santiago el 12 de febrero de 1541. La ciudad se trazó como un tablero de ajedrez alrededor de esta plaza, y así sigue hasta hoy.'},
@@ -178,14 +179,17 @@ const CLASSES={
   hierbatero:{n:{patriotas:['Hierbatero','Hierbatera'],realistas:['Hierbatero','Hierbatera'],mapuche:['Lawentuchefe','Lawentuchefe']},d:'Cura al equipo y lanza chispas de ánimo con su bastón de hierbas.',dm:'Conoce el lawen, las hierbas que curan. Cuida al equipo.',ic:'✿'}
 };
 const FCOL={patriotas:0x2650b0,realistas:0xb3262f,mapuche:0x23233f};
-function heroLook(fac,cls,gen){const col=FCOL[fac];const f=gen==='f';
-  if(fac==='mapuche'){const B=0xdadbe4;
-    if(cls==='guerrero')return f?{model:'Rogue',rules:[{h:GR,to:0x23233f}],weapon:'lance',band:B,h:1.72}:{model:'Barbarian',rules:[{h:BL,to:0x23233f}],weapon:'lance',band:B,h:1.82,noCape:true};
-    if(cls==='cazador')return f?{model:'Rogue',rules:[{h:GR,to:0x8a2a2a}],weapon:'bolas',band:B,h:1.72}:{model:'Rogue_Hooded',rules:[{h:GR,to:0x8a2a2a}],weapon:'bolas',band:B,h:1.78,noCape:true};
-    return f?{model:'Rogue_Hooded',rules:[{h:GR,to:0x3c6a3a}],weapon:'stick',band:B,h:1.7,noCape:true}:{model:'Mage',rules:[{h:PU,to:0x3c6a3a}],weapon:'stick',band:B,h:1.78};}
-  if(cls==='guerrero')return f?{model:'Rogue',rules:[{h:GR,to:col}],weapon:'sword',shield:fac==='realistas'?'Round_Shield':null,h:1.72}:{model:'Knight',rules:[{h:[.93,1],to:col},{h:[0,.04],to:col}],weapon:'sword',shield:fac==='realistas'?'Round_Shield':null,h:1.8};
-  if(cls==='cazador')return f?{model:'Rogue',rules:[{h:GR,to:col}],weapon:'bow',h:1.72}:{model:'Barbarian',rules:[{h:BL,to:col}],weapon:'bow',h:1.8};
-  return f?{model:'Rogue_Hooded',rules:[{h:GR,to:fac==='patriotas'?0x2f7d68:0x6a3a8c}],weapon:'staff',h:1.72}:{model:'Mage',rules:[{h:PU,to:fac==='patriotas'?0x2f7d68:0x6a3a8c},{h:[.9,1],to:0x7a5a3a}],weapon:'staff',h:1.78};}
+/* pelo y cuero castaño oscuro: la melena colorada queda para otros personajes */
+const PELO={h:[0,.075],to:0x4a2c1c,sMin:.3,lMax:.66,l:.02};
+/* El jugador solo usa los cuerpos Mage y Rogue, que ningún rival usa, y siempre lleva ropa propia (c3_ropa.js). */
+function heroLook(fac,cls,gen){const f=gen==='f',M=fac==='mapuche',R=fac==='realistas';
+  const base=(col,l)=>f?{model:'Rogue',rules:[{h:GR,to:col,l},PELO],h:1.74,noCape:true}:{model:'Mage',rules:[{h:PU,to:col,l}],h:2.06,noCape:true};
+  if(M){const c={guerrero:0x2b2f5e,cazador:0xa8322c,hierbatero:0x2f7a4a}[cls],c2={guerrero:0xd8432f,cazador:0x26233a,hierbatero:0xe2b23c}[cls];
+    return Object.assign(base(c),{weapon:{guerrero:'lance',cazador:'bolas',hierbatero:'stick'}[cls],ropa:{gorro:'trarilonko',plata:f?1:0,torso:'makun',espalda:cls==='hierbatero'?'canasto':undefined,joya:f?'trapelacucha':undefined,c,c2}});}
+  const c=FCOL[fac],c2=R?0xf0c04a:0xf4c93a;
+  if(cls==='guerrero')return Object.assign(base(c),{weapon:'sword',shield:R?'Round_Shield':null,ropa:{gorro:R?'chaco':'birretina',torso:'correaje',c,c2:ORO,esc:ESC[fac],pluma:R?0xf0c04a:0xf6f2ea,pluma2:R?0xd22c34:0x4a86ea}});
+  if(cls==='cazador')return Object.assign(base(0x6a4a32),{weapon:'bow',ropa:{gorro:'bonete',torso:'manta',c,c2}});
+  const h=R?0x7a48a8:0x2f8d6c;return Object.assign(base(0xe6dcc4),{weapon:'staff',ropa:{gorro:f?'flores':'panuelo',torso:'manta',espalda:'canasto',c:h,c2}});}
 function heroKit(fac,cls,gen){const role=CLASSES[cls].n[fac][gen==='f'?1:0];const base={name:role,role:role+({patriotas:' patriota',realistas:' realista',mapuche:' mapuche'})[fac]};
   if(fac==='mapuche'){if(cls==='guerrero')return Object.assign(base,{hp:140,atk:14,range:'melee',skill:{n:'Carga de lanza',cd:7,fn:'dash'},burst:{n:'Fuerza del lof',fn:'wave'}});
     if(cls==='cazador')return Object.assign(base,{hp:110,atk:13,range:'bolt',bolas:1,skill:{n:'Lluvia de boleadoras',cd:8,fn:'volley'},burst:{n:'Tiro certero',fn:'snipe'}});
