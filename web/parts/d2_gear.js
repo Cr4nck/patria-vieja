@@ -9,12 +9,12 @@ const WEAPONS={
   hacha:{n:'Hacha de leñador',cls:'guerrero',vis:'axe',atk:7,spd:.72,reach:2.9,price:180,lvl:3,d:'Golpe fortísimo, pero lento.'},
   sable2:{n:'Sable de húsar',cls:'guerrero',vis:'sword',atk:9,spd:1.12,reach:2.8,price:320,lvl:5,d:'El sable de los mejores jinetes.'},
   lanza2:{n:'Lanza del toki',cls:'guerrero',vis:'lance',atk:13,spd:.9,reach:3.9,stun:.15,price:480,lvl:7,d:'Larga, firme y certera.'},
-  // cazador
-  ballesta:{n:'Ballesta de caza',cls:'cazador',vis:'crossbow',atk:0,spd:1,price:40,d:'Virotes rápidos y certeros.'},
-  boleadoras:{n:'Boleadoras',cls:'cazador',vis:'none',bolas:1,atk:1,spd:.9,stun:.3,price:40,d:'Enredan las piernas: a veces el rival queda quieto.'},
-  honda:{n:'Honda',cls:'cazador',vis:'none',sling:1,atk:-2,spd:1.35,price:40,d:'Dispara muy rápido, pero cada piedra pega menos.'},
-  ballesta2:{n:'Ballesta pesada',cls:'cazador',vis:'crossbow',atk:9,spd:.88,price:300,lvl:4,d:'Más lenta, pero cada virote pega fuerte.'},
-  boleadoras2:{n:'Boleadoras de piedra',cls:'cazador',vis:'none',bolas:1,atk:11,spd:.95,stun:.4,price:460,lvl:7,d:'Las de los mejores cazadores.'},
+  // cazador (ballesta y ballesta2 son arcos: se conserva el id para no romper partidas guardadas)
+  ballesta:{n:'Arco de caza',cls:'cazador',vis:'bow',atk:0,spd:1,price:40,d:'Flechas rápidas y certeras.'},
+  boleadoras:{n:'Boleadoras',cls:'cazador',vis:'bolas',bolas:1,atk:1,spd:.9,stun:.3,price:40,d:'Enredan las piernas: a veces el rival queda quieto.'},
+  honda:{n:'Honda',cls:'cazador',vis:'honda',sling:1,atk:-2,spd:1.35,price:40,d:'Dispara muy rápido, pero cada piedra pega menos.'},
+  ballesta2:{n:'Arco grande',cls:'cazador',vis:'bow',fino:1,atk:9,spd:.88,price:300,lvl:4,d:'Más lento, pero cada flecha pega fuerte.'},
+  boleadoras2:{n:'Boleadoras de piedra',cls:'cazador',vis:'bolas',bolas:1,atk:11,spd:.95,stun:.4,price:460,lvl:7,d:'Las de los mejores cazadores.'},
   // hierbatero
   baston:{n:'Bastón de hierbas',cls:'hierbatero',vis:'staff',atk:0,spd:1,heal:1,price:40,d:'Equilibrado.'},
   canelo:{n:'Rama de canelo',cls:'hierbatero',vis:'stick',atk:-2,spd:1,heal:1.5,price:40,d:'Cura mucho más, pero pega menos.'},
@@ -37,7 +37,7 @@ const armorName=(id,fac)=>fac==='mapuche'&&ARMORS[id].nm||ARMORS[id].n;
 function ensureGear(){S.eq=S.eq||{};S.inv=S.inv||[];if(!S.eq.w||!WEAPONS[S.eq.w]||WEAPONS[S.eq.w].cls!==S.cls)S.eq.w=startW(S.cls,S.fac)[0];if(!S.eq.a||!ARMORS[S.eq.a])S.eq.a='ropa';
   for(const k of [S.eq.w,S.eq.a])if(!S.inv.includes(k))S.inv.push(k);if(!S.inv.includes('ropa'))S.inv.push('ropa');}
 function gearLook(fac,cls,gen){const L=Object.assign({},heroLook(fac,cls,gen));const w=WEAPONS[S.eq.w],a=ARMORS[S.eq.a];
-  if(w)L.weapon=w.vis==='none'?null:w.vis;
+  if(w){L.weapon=w.vis;L.fino=w.fino;}
   if(a&&a.tint){const col=a.tint==='fac'?new THREE.Color(FCOL[fac]).multiplyScalar(.7).getHex():(fac==='mapuche'&&a.tintm?a.tintm:a.tint);L.rules=(L.rules||[]).map((r,i)=>i===0?Object.assign({},r,{to:col}):r);
     if(fac!=='mapuche'&&!L.band)L.band=FCOL[fac];}
   if(a&&a.shield&&cls==='guerrero')L.shield=a.shield;

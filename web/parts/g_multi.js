@@ -3,7 +3,7 @@
    (capacidad "room": solo presencia, sin servidor propio)
    ========================================================= */
 const SAYS=['¡Hola!','¡Sígueme!','¡Ayuda!','¡Gracias!','¡Bien hecho!','¡Vamos!','¡Mari mari!','¡Espérame!'];
-const MPANIM=new Set(['Idle','Walking_A','Running_A','Jump_Idle','Jump_Start','Jump_Land','Dodge_Forward','Hit_A','Interact','Block','Throw','Spellcast_Shoot','Spellcast_Raise','Spellcast_Long','1H_Melee_Attack_Chop','1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Stab','2H_Melee_Attack_Spin','Sit_Floor_Down','Sit_Floor_Idle','Unarmed_Idle']);
+const MPANIM=new Set(['Idle','Walking_A','Running_A','Jump_Idle','Jump_Start','Jump_Land','Dodge_Forward','Hit_A','Interact','Block','Throw','Spellcast_Shoot','Spellcast_Raise','Spellcast_Long','1H_Melee_Attack_Chop','1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Stab','2H_Melee_Attack_Spin','Sit_Floor_Down','Sit_Floor_Idle','Unarmed_Idle',...Object.keys(POSES)]);
 const MP={room:null,others:new Map(),t:0,say:-1,sayAt:0,count:0};
 const num=(v,a,b)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):null;
 function validP(p){if(!p||typeof p!=='object')return null;const f=p.f,c=p.c,g=p.g==='f'?'f':'m';if(!FAC[f]||!CLASSES[c])return null;
@@ -58,7 +58,7 @@ function mpTick(dt){
     if(Math.hypot(p.x-o.x,p.z-o.z)>30){o.x=p.x;o.z=p.z;o.y=p.y;}
     const k=Math.min(1,dt*10);o.x+=(p.x-o.x)*k;o.z+=(p.z-o.z)*k;o.y+=(p.y-o.y)*k;let dr=p.r-o.r;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.r+=dr*k;
     o.c.g.position.set(o.x,o.y,o.z);o.c.g.rotation.y=o.r;
-    if(p.a!==o.anim){o.anim=p.a;const once=!/^(Idle|Walking_A|Running_A|Jump_Idle|Sit_Floor_Idle|Unarmed_Idle)$/.test(p.a);o.c.play(p.a,once?{once:true,speed:1.4}:{fade:.2});}
+    if(p.a!==o.anim){o.anim=p.a;const once=!/^(Idle|Walking_A|Running_A|Jump_Idle|Sit_Floor_Idle|Unarmed_Idle)$/.test(p.a);o.c.play(p.a,once?{once:true,speed:POSES[p.a]?1:1.4}:{fade:.2});}
     o.c.lod(d);o.c.update(dt);
     const s=d<60&&project(o.x,o.y+2.3,o.z);if(s){o.el.style.display='';o.el.style.transform=`translate(${s[0]|0}px,${s[1]|0}px) translate(-50%,-100%)`;}else o.el.style.display='none';}
   if(!MP.room)return;MP.t-=dt;if(MP.t>0)return;MP.t=.1;

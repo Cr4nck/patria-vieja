@@ -263,7 +263,7 @@ async function boot(saved){
   paintMap();paintMapSur();applyQuality(QMODE);
   $('ltxt').textContent='Preparando los gráficos…';await Promise.race([warmShaders(),new Promise(r=>setTimeout(r,8000))]);
   S=fresh(null);spawnNPCsTitle();
-  $('ltxt').textContent='Preparando los gráficos…';{const d=[];for(const c of [0xffe08a,0xff5a4a]){const m=new THREE.Mesh(ringGeo,glowMat(c));m.position.set(0,-50,0);scene.add(m);d.push(m);}const f=new THREE.Mesh(fsGeo,fsMat);f.position.set(0,-50,0);scene.add(f);d.push(f);
+  $('ltxt').textContent='Preparando los gráficos…';{const d=[];for(const c of [0xffe08a,0xff5a4a]){const m=new THREE.Mesh(ringGeo,glowMat(c));m.position.set(0,-50,0);scene.add(m);d.push(m);}for(const t of ['arco','bolas','honda']){const m=tiroNuevo(t);m.position.set(0,-50,0);scene.add(m);d.push(m);}{const m=new THREE.Mesh(CHISPA,ESTELA_MAT);m.position.set(0,-50,0);scene.add(m);d.push(m);}const f=new THREE.Mesh(fsGeo,fsMat);f.position.set(0,-50,0);scene.add(f);d.push(f);
     await Promise.race([warmShaders(),new Promise(r=>setTimeout(r,8000))]);d.forEach(m=>scene.remove(m));}
   $('lbar').style.width='100%';$('load').classList.add('hide');requestAnimationFrame(loop);
   if(validSave(saved)){S=Object.assign(fresh(saved.fac),saved);startGame(saved.fac,true);}else{showContinue();$('title').classList.remove('hide');}}
