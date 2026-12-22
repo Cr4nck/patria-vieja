@@ -51,6 +51,8 @@ const ROL={
   cura:{n:'Curandero',hp:230,v:4,dmg:26,aviso:.6},
   maestro:{n:'El maestro de armas',hp:1900,v:4.1,dmg:58,aviso:.62}
 };
+/* al irse un personaje se libera también su esqueleto: si no, cada rival deja memoria ocupada */
+const bota=Char.prototype.dispose;Char.prototype.dispose=function(){bota.call(this);this.root.traverse(o=>{if(o.skeleton)o.skeleton.dispose();});};
 /* ---------- Avisos en el suelo ---------- */
 /* Rojo = va a golpear ahí. Se llena mientras queda tiempo. Amarillo = lo que apuntas tú. */
 const AV=[];
