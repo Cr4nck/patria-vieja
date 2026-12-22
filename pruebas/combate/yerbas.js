@@ -80,8 +80,8 @@ Object.assign(LOOK,{
   du_sable:{model:'Barbarian',rules:[{h:BL,to:0xb3262f}],weapon:'sword',h:1.78,noCape:true},
   du_escudo:{model:'Knight',rules:[{h:[.93,1],to:0xb3262f},{h:[0,.04],to:0xb3262f}],weapon:'sword',shield:'Round_Shield',h:1.88},
   du_toro:{model:'Barbarian',rules:[{h:BL,to:0x7a1c22}],weapon:'lance',h:1.98},
-  du_cura:{model:'Mage',rules:[{h:PU,to:0xe8e2d2}],weapon:'stick',h:1.76},
-  yb_capitan:{model:'Barbarian',rules:[{h:BL,to:0xd02a34}],weapon:'sword',h:2.6},
+  du_cura:{model:'Rogue_Hooded',rules:[{h:GR,to:0xe8e2d2}],weapon:'stick',h:1.76},
+  yb_capitan:{model:'Barbarian',rules:[{h:BL,to:0xd02a34}],ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},weapon:'sword',h:2.6},
   yb_puga:{model:'Knight',rules:[{h:[.93,1],to:0x2650b0},{h:[0,.04],to:0x2650b0}],weapon:'sword',h:1.85},
   yb_bueras:{model:'Barbarian',rules:[{h:BL,to:0x2650b0}],weapon:'sword',h:1.88}
 });

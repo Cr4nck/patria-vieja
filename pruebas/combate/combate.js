@@ -35,12 +35,12 @@ if(isTouch)document.body.classList.add('touch');
 
 /* ---------- Apariencia de los rivales ---------- */
 Object.assign(LOOK,{
-  du_sable:{model:'Rogue',rules:[{h:GR,to:0x7a4a2a}],weapon:'sword',h:1.76},
+  du_sable:{model:'Barbarian',rules:[{h:BL,to:0x7a4a2a}],ropa:{gorro:'panuelo',c:0xc9962e,c2:0x6a4a1c},noCape:true,weapon:'sword',h:1.76},
   du_escudo:{model:'Knight',rules:[{h:[.93,1],to:0x4a5a7a},{h:[0,.04],to:0x4a5a7a}],weapon:'sword',shield:'Rectangle_Shield',h:1.9},
   du_toro:{model:'Barbarian',rules:[{h:BL,to:0xa8481e}],weapon:'lance',h:2},
-  du_cura:{model:'Mage',rules:[{h:PU,to:0x2f8a4a}],weapon:'staff',h:1.76},
-  du_fusilero:{model:'Rogue',rules:[{h:GR,to:0xb3262f}],fusil:1,h:1.76},
-  du_maestro:{model:'Knight',rules:[{h:[.93,1],to:0x8a2a5a},{h:[0,.04],to:0x8a2a5a}],show:['Knight_Helmet','2H_Sword'],h:2.7}
+  du_cura:{model:'Rogue_Hooded',rules:[{h:GR,to:0x2f8a4a}],weapon:'staff',h:1.76},
+  du_fusilero:{model:'Barbarian',rules:[{h:BL,to:0xb3262f}],ropa:{gorro:'chaco',c:0x2a2a34,c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},noCape:true,fusil:1,h:1.76},
+  du_maestro:{model:'Knight',rules:[{h:[.93,1],to:0x8a2a5a},{h:[0,.04],to:0x8a2a5a}],show:['2H_Sword'],h:2.7}
 });
 /* vida, velocidad, daño y tiempo de aviso de cada papel */
 const ROL={
