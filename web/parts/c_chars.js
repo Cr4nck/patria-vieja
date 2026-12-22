@@ -62,7 +62,7 @@ class Char{
     const sc=(def.h||1.75)/MHEIGHT[def.model];root.scale.setScalar(sc);
     if(def.band){const head=root.getObjectByName('head');head.updateMatrixWorld(true);const ws=new THREE.Vector3();head.getWorldScale(ws);const t=head.getObjectByName('band');t.scale.setScalar(.3/(ws.x*sc));t.position.y=.36/(ws.y*sc);}
     this.g=new THREE.Group();this.g.add(root);scene.add(this.g);
-    this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
+    if(def.liso)prepararBrazos(this);this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
     this.g.traverse(o=>{if(o.isMesh)o.userData.char=this;});
   }
   act(n){return this.acts[n]||(this.acts[n]=this.mixer.clipAction(POSES[n]?clipDe(this.def.model,'Idle').clone():clipDe(this.def.model,n)));}
@@ -71,7 +71,7 @@ class Char{
     if(this.cur&&this.cur!==a)this.cur.crossFadeTo(a,fade,false);this.cur=a;this.curName=n;
     if(this.hu&&POSES[n])this.pose={n,t:0,v:speed,w0:this.pw||0};
     if(once)this.lock=lock||((POSES[n]?.d||CLIPS[n]?.duration||1)/speed);}
-  update(dt){if(this.rel)tensar(this);if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);this.mixer.update(dt);if(this.hu)posar(this,dt);
+  update(dt){if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);if(this.rel)tensar(this);this.mixer.update(dt);if(this.br)moverBrazos(this,dt);if(this.hu)posar(this,dt);
     if(this.filo)this.filo.tick(dt,this.lock>0&&/Melee/.test(this.curName));}
   conEstela(col){const s=this.root.getObjectByName('handslotr');if(s&&!this.filo&&!this.hu)this.filo=new Estela(s,col);}
   set visible(v){this.g.visible=v;}
