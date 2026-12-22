@@ -273,23 +273,77 @@ siembra(LOW?12000:34000,'sur',()=>{const x=-300+erng()*560,z=SZ-200+erng()*440,y
 siembra(LOW?9000:26000,'valpo',()=>{const lx=-300+erng()*600,z=40+erng()*200,x=VX+lx,y=valpoH(x,z);if(y<2.5||y>58)return null;if(Math.hypot(x-CASTILLO.x,z-CASTILLO.z)<13)return null;
   if(erng()<.1)return{x,z,c:de([0xffd23c,0xffffff,0xff5a8a,0xff8a3a]),s:1,a:1.1};return{x,z,c:de([0x7cc044,0x92cc4c,0x68b040]),s:.6+erng()*.5,a:.8+erng()*.5};});
 
-/* ---------- Palomas en la Plaza y gallinas en el barrio sur: arrancan si te acercas ---------- */
+/* ---------- Palomas en la Plaza y gallinas en el barrio sur ----------
+   Caminan, picotean y miran; si te acercas, la bandada vuela en círculo y se posa en otro lado.
+   Cada ave son varias piezas (cuerpo, cabeza, alas y patas) y cada pieza se dibuja de una vez para todas. */
 const AVES=[];
 (function aves(){const grupos=[[-12,-14,14,0],[13,-2,8,0],[-90,120,6,1],[60,168,7,1],[-60,-306,7,1],[-30,-190,8,0]];
-  const cuerpo=(()=>{const L={P:[],N:[],C:[]};const mete=(g,col)=>{const q=g.index?g.toNonIndexed():g;L.P.push(...q.attributes.position.array);L.N.push(...q.attributes.normal.array);const c=new THREE.Color(col);for(let i=0;i<q.attributes.position.count;i++)L.C.push(c.r,c.g,c.b);};
-    mete(new THREE.IcosahedronGeometry(.17,1).scale(.8,.8,1.35).translate(0,.22,0),0xffffff);mete(new THREE.IcosahedronGeometry(.09,1).translate(0,.4,.2),0xe8e8f0);mete(new THREE.ConeGeometry(.03,.1,4).rotateX(Math.PI/2).translate(0,.4,.32),0xf0a030);mete(new THREE.BoxGeometry(.14,.03,.22).translate(0,.24,-.27),0xd0d0d8);mete(new THREE.BoxGeometry(.1,.12,.03).translate(0,.06,.02),0xe08a40);
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(L.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(L.N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(L.C,3));return g;})();
-  for(const [gx,gz,n,gallina] of grupos)for(let i=0;i<n;i++){let x,z,q=0;do{x=gx+(erng()-.5)*7;z=gz+(erng()-.5)*7;}while(blocked(x,z,.3)&&++q<20);if(blocked(x,z,.3))continue;AVES.push({x,z,hx:x,hz:z,y:0,r:erng()*6.28,t:erng()*5,v:0,gallina});}
-  const im=new THREE.InstancedMesh(cuerpo,Lote.mat,AVES.length),c=new THREE.Color();AVES.forEach((a,i)=>im.setColorAt(i,c.set(a.gallina?de([0xffffff,0xc8703a,0x8a4a2a]):de([0xb8c4d8,0x98a8c4,0xffffff]))));im.frustumCulled=false;im.castShadow=false;scene.add(im);ZOBJ.stgo.push(im);AVES.im=im;
+  const junta=(...L)=>{const P=[],N=[],C=[];for(const [g,col] of L){const q=g.index?g.toNonIndexed():g,p=q.attributes.position,c=new THREE.Color();P.push(...p.array);N.push(...q.attributes.normal.array);for(let i=0;i<p.count;i++){c.set(typeof col==='function'?col(p.getX(i),p.getY(i),p.getZ(i)):col);C.push(c.r,c.g,c.b);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g;};
+  const bola=(r,sx,sy,sz,x,y,z,a=10,b=7)=>new THREE.SphereGeometry(r,a,b).scale(sx,sy,sz).translate(x,y,z);
+  /* cuerpo con forma de gota: pecho lleno y cola fina */
+  const gota=(an,al,la,y,sube)=>{const g=new THREE.SphereGeometry(1,12,9),p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i),k=z<0?1+z*.55:1;p.setXYZ(i,p.getX(i)*an*k,y+p.getY(i)*al*k+(z<0?-z*sube:0),z*la);}g.computeVertexNormals();return g;};
+  const cola=(an,la,x,y,z,rx)=>{const g=new THREE.BoxGeometry(an,.022,la,1,1,1),p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getZ(i)>0)p.setX(i,p.getX(i)*.5);g.rotateX(rx);g.translate(x,y,z);g.computeVertexNormals();return g;};
+  const pico=(r,l,y,z)=>new THREE.ConeGeometry(r,l,5).rotateX(Math.PI/2+.15).translate(0,y,z),ojos=(x,y,z,r)=>[[bola(r,1,1,1,x,y,z,6,4),0x1c1c22],[bola(r,1,1,1,-x,y,z,6,4),0x1c1c22]];
+  const G={cuerpoP:junta([gota(.115,.12,.21,.215,.02),(x,y,z)=>z>.09?0xa9a2c4:0xffffff],[cola(.13,.2,0,.235,-.25,.06),(x,y,z)=>z<-.31?0x5c6478:0xe2e4ec]),
+    cabezaP:junta([bola(1,.062,.1,.062,0,.045,.015),(x,y)=>y<.03?0x8f7cc0:0x5fa08c],[bola(.062,.95,1,1.05,0,.125,.045),0xc4c8dc],[pico(.018,.07,.115,.125),0x4a4450],[bola(.016,1.1,.7,1,0,.135,.098,6,4),0xffffff],...ojos(.054,.137,.062,.013)),
+    cuerpoG:junta([gota(.16,.16,.22,.27,.07),0xffffff],[cola(.05,.22,0,.42,-.21,.95),0xb8b0a8],[cola(.05,.18,.03,.4,-.23,.7),0xd8d0c8]),
+    cabezaG:junta([bola(1,.07,.13,.075,0,.05,.02),0xffffff],[bola(.068,.95,1,1.05,0,.16,.05),0xffffff],[pico(.024,.08,.15,.145),0xf0a030],[bola(.03,.45,1.1,1.5,0,.235,.05,6,5),0xe03a34],[bola(.022,.6,1.3,.7,0,.095,.105,6,5),0xe03a34],...ojos(.06,.17,.07,.013)),
+    pata:junta([new THREE.CylinderGeometry(.011,.011,.12,5).translate(0,-.055,0),0xffffff],[new THREE.BoxGeometry(.045,.012,.085).translate(0,-.112,.018),0xffffff])};
+  /* ala: sale del hombro, se afina hacia la punta y lleva dos franjas oscuras */
+  const ala=s=>{const P=[],C=[],L=[[0,.06,-.13],[.16,.07,-.15],[.31,.035,-.15],[.45,-.06,-.13]],c=new THREE.Color(),v=(x,z,col)=>{P.push(x*s,.012*Math.sin(x*6),z);c.set(col);C.push(c.r,c.g,c.b);};
+    for(let i=0;i<3;i++){const [x0,a0,b0]=L[i],[x1,a1,b1]=L[i+1];for(let k=0;k<3;k++){const z=(a,b,t)=>a+(b-a)*t,t0=[0,.5,.72][k],t1=[.5,.72,1][k],col=i===2?0x6a7288:k===1?0x565e76:0xf2f3f8;const q=[[x0,z(a0,b0,t0)],[x1,z(a1,b1,t0)],[x1,z(a1,b1,t1)],[x0,z(a0,b0,t1)]];for(const j of s>0?[0,1,2,0,2,3]:[0,2,1,0,3,2])v(q[j][0],q[j][1],col);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();return g;};
+  G.alaL=ala(1);G.alaR=ala(-1);
+  grupos.forEach(([gx,gz,n,gallina],gr)=>{for(let i=0;i<n;i++){let x,z,q=0;do{x=gx+(erng()-.5)*7;z=gz+(erng()-.5)*7;}while(blocked(x,z,.3)&&++q<20);if(blocked(x,z,.3))continue;
+    AVES.push({x,z,hx:x,hz:z,gx,gz,gr,y:0,r:erng()*6.28,rr:0,t:erng()*3,m:'pie',gallina,paso:erng()*6,vel:0,ab:0,al:erng()*6,pk:0,cab:0,lad:0,inc:0,e:gallina?1.35:1.1+erng()*.15,sem:erng()*9});}});
+  for(const a of AVES)a.rr=a.r;
+  const alaMat=Lote.mat.clone();alaMat.side=THREE.DoubleSide;const nP=AVES.filter(a=>!a.gallina).length,nG=AVES.length-nP,c=new THREE.Color();let iP=0,iG=0;
+  const M=AVES.M={};for(const [k,n] of [['cuerpoP',nP],['cabezaP',nP],['cuerpoG',nG],['cabezaG',nG],['alaL',AVES.length],['alaR',AVES.length],['pata',AVES.length*2]]){const im=M[k]=new THREE.InstancedMesh(G[k],/^ala/.test(k)?alaMat:Lote.mat,n);im.frustumCulled=false;im.castShadow=false;scene.add(im);ZOBJ.stgo.push(im);}
+  AVES.forEach((a,i)=>{const col=a.gallina?de([0xffffff,0xc8703a,0x9a5a34]):de([0xaab6cc,0x8e9cb8,0xeef0f6,0xb8a89c]);a.j=a.gallina?iG++:iP++;c.set(col);M[a.gallina?'cuerpoG':'cuerpoP'].setColorAt(a.j,c);M[a.gallina?'cabezaG':'cabezaP'].setColorAt(a.j,a.gallina?c:c.lerp(new THREE.Color(0xffffff),.3));c.set(col);M.alaL.setColorAt(i,c);M.alaR.setColorAt(i,c);c.set(a.gallina?0xf0b040:0xe07a6a);M.pata.setColorAt(i*2,c);M.pata.setColorAt(i*2+1,c);});
 })();
-const _ao=new THREE.Object3D();
-function avesTick(dt,px,pz){if(ZONE!=='stgo')return;AVES.forEach((a,i)=>{const d=Math.hypot(a.x-px,a.z-pz);if(d>70&&!a.v)return;
-    if(!a.v&&d<3.4){a.v=.01;a.r=Math.atan2(a.x-px,a.z-pz)+(rnd()-.5);}
-    let pica=0;if(a.v){a.v+=dt;const s=a.gallina?3.4:7;const nx=a.x+Math.sin(a.r)*s*dt,nz=a.z+Math.cos(a.r)*s*dt;if(!a.gallina||!blocked(nx,nz,.3)){a.x=nx;a.z=nz;}else a.r+=1.5;a.y=a.gallina?Math.abs(Math.sin(a.v*14))*.25:Math.min(11,a.v*4.2);
-      if(a.v>(a.gallina?1.2:6)){a.v=0;a.y=0;if(!a.gallina){a.x=a.hx;a.z=a.hz;}}}   // la paloma da una vuelta y vuelve a su lugar
-    else{a.t-=dt;if(a.t<0){a.t=1+rnd()*4;a.r+=(rnd()-.5)*2;}pica=a.t%1.3<.45?.55:0;}
-    _ao.position.set(a.x,H(a.x,a.z)+a.y,a.z);_ao.rotation.set(pica,a.r,a.v&&!a.gallina?Math.sin(a.v*24)*.5:0,'YXZ');_ao.scale.setScalar(a.gallina?1.5:1.15);_ao.updateMatrix();AVES.im.setMatrixAt(i,_ao.matrix);});
-  AVES.im.instanceMatrix.needsUpdate=true;}
+const av_b=new THREE.Matrix4(),av_l=new THREE.Matrix4(),av_o=new THREE.Object3D(),av_p=new THREE.Vector3(),av_s=new THREE.Vector3(),av_q=new THREE.Quaternion(),av_e=new THREE.Euler(),av_v=new THREE.Vector3();
+/* ala recogida contra el costado: apunta hacia atrás y queda de canto */
+const AV_REC=[1,-1].map(s=>{const x=new THREE.Vector3(-.16,s*-.04,-s).normalize(),y=new THREE.Vector3(s*.12,-1,0).cross(x).normalize(),z=x.clone().cross(y);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));});
+const avGira=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
+/* la bandada comparte la vuelta: se aleja de ti, rodea y baja en un lugar libre lejos de ti */
+function aveVuela(a,px,pz){const V=AVES.vuelta||(AVES.vuelta={});let g=V[a.gr];if(!g||T-g.t>4)g=V[a.gr]={t:T,a0:Math.atan2(a.gx-px,a.gz-pz),s:rnd()<.5?1:-1};
+  let lx=a.hx,lz=a.hz;for(let i=0;i<14;i++){const x=a.gx+(rnd()-.5)*13,z=a.gz+(rnd()-.5)*13;if(blocked(x,z,.35)||Math.hypot(x-px,z-pz)<5)continue;lx=x;lz=z;break;}
+  const y0=H(a.x,a.z),j=()=>(rnd()-.5)*3,h=(rnd()-.5)*1.6,pt=(an,R,y)=>{const w=g.a0+g.s*an;return new THREE.Vector3(a.gx+Math.sin(w)*R+j(),y0+y+h,a.gz+Math.cos(w)*R+j());};
+  const ida=Math.atan2(a.x-px,a.z-pz),fin=pt(4.1,11,7),d=Math.hypot(fin.x-lx,fin.z-lz)||1,ly=H(lx,lz);
+  a.c=new THREE.CatmullRomCurve3([new THREE.Vector3(a.x,y0,a.z),new THREE.Vector3(a.x+Math.sin(ida)*3.2,y0+3,a.z+Math.cos(ida)*3.2),pt(.5,11,8.5),pt(1.8,14,10),pt(3,13.5,9.5),fin,new THREE.Vector3(lx+(fin.x-lx)/d*3.4,ly+1.7,lz+(fin.z-lz)/d*3.4),new THREE.Vector3(lx,ly,lz)],false,'centripetal');a.c.arcLengthDivisions=80;
+  a.L=a.c.getLength();a.s=0;a.m='vuela';a.susto=0;}
+function aveTick(a,dt,px,pz){const d=Math.hypot(a.x-px,a.z-pz);let quiere=0,vel=0,sube=0;
+  if(a.m!=='vuela'&&a.m!=='corre'){
+    if(d<(a.gallina?2.6:3.6)&&!a.susto){a.susto=.01;if(!a.gallina)for(const b of AVES)if(b.gr===a.gr&&!b.susto&&b.m!=='vuela'&&Math.hypot(b.x-a.x,b.z-a.z)<6)b.susto=.08+rnd()*.6;}
+    if(a.susto){a.susto-=dt;if(a.susto<=0){a.susto=0;if(a.gallina){a.m='corre';a.t=1.1+rnd()*.7;a.rr=Math.atan2(a.x-px,a.z-pz)+(rnd()-.5)*.9;}else aveVuela(a,px,pz);}}}
+  if(a.m==='vuela'){const u=a.s/a.L,v=lerp(2.2,9,suav(0,.16,u))*lerp(.2,1,1-suav(.8,1,u));a.s=Math.min(a.L,a.s+v*dt);const k=a.s/a.L;a.c.getPointAt(k,av_p);const dx=av_p.x-a.x,dz=av_p.z-a.z,r0=a.r;a.x=av_p.x;a.z=av_p.z;a.y=av_p.y-H(a.x,a.z);
+    if(dx*dx+dz*dz>1e-7)a.r=avGira(a.r,Math.atan2(dx,dz),Math.min(1,dt*7));const giro=Math.atan2(Math.sin(a.r-r0),Math.cos(a.r-r0))/Math.max(dt,.001);a.lad=lerp(a.lad,clamp(-giro*.45,-.75,.75),Math.min(1,dt*5));
+    const frena=suav(.84,.97,k),sale=1-suav(.05,.22,k);sube=-.55*sale-.75*frena+.08;quiere=1;
+    /* aletea fuerte al salir y al posarse; en el aire alterna aleteo y planeo */
+    const planea=suav(.35,.8,Math.sin(T*1.3+a.sem))*(1-frena)*(1-sale);a.al+=dt*lerp(46,31,Math.min(1,1-Math.max(sale,frena)));a.fu=lerp(a.fu||0,lerp(lerp(.75,1.05,Math.max(sale,frena)),.06,planea),Math.min(1,dt*7));a.pat=lerp(1,0,suav(.86,.95,k));
+    if(k>=1){a.m='pie';a.y=0;a.t=.8+rnd();a.rr=a.r;a.hx=a.x;a.hz=a.z;a.pat=0;}}
+  else if(a.m==='corre'){a.t-=dt;vel=3.1;quiere=.32;a.al+=dt*34;a.fu=.45;if(a.t<0){a.m='pie';a.t=.6+rnd();}}
+  else{a.t-=dt;
+    if(a.m==='anda'){vel=a.gallina?.6:.5;const ex=a.tx-a.x,ez=a.tz-a.z;a.rr=Math.atan2(ex,ez);if(ex*ex+ez*ez<.03)a.t=0;}
+    if(a.t<0){const q=rnd();a.pk=0;if(q<.42){a.m='pica';a.t=(2+(rnd()*3|0))*.46;a.pk=a.t;}else if(q<.8){a.m='pie';for(let i=0;i<6;i++){const x=a.hx+(rnd()-.5)*4,z=a.hz+(rnd()-.5)*4;if(!blocked(x,z,.3)){a.tx=x;a.tz=z;a.m='anda';a.t=4;break;}}if(a.m==='pie')a.t=1;}else{a.m='pie';a.t=.6+rnd()*1.8;a.mira=(rnd()-.5)*1.5;}}}
+  /* en el suelo: gira y acelera de a poco, sin pasar por las paredes */
+  if(a.m!=='vuela'){a.vel=lerp(a.vel,vel,Math.min(1,dt*8));a.r=avGira(a.r,a.rr,Math.min(1,dt*(a.m==='corre'?9:4.5)));a.lad=lerp(a.lad,0,Math.min(1,dt*8));
+    if(a.vel>.02){const nx=a.x+Math.sin(a.r)*a.vel*dt,nz=a.z+Math.cos(a.r)*a.vel*dt;if(!blocked(nx,nz,.25)){a.x=nx;a.z=nz;}else{a.rr=a.r+1.6;if(a.m==='anda')a.t=0;}a.paso+=a.vel*dt*(a.gallina?13:19);}a.y=a.m==='corre'?Math.abs(Math.sin(a.paso*.5))*.05:0;}
+  a.ab=lerp(a.ab,quiere,Math.min(1,dt*(quiere?11:6)));a.inc=lerp(a.inc,sube,Math.min(1,dt*6));}
+function aveDibuja(a,i,dt){const M=AVES.M,vuela=a.m==='vuela',anda=Math.min(1,a.vel*3),s=a.gallina;
+  const pic=a.m==='pica'?Math.pow(Math.sin(Math.PI*((a.pk-a.t)%.46)/.46),2):0;a.pic=lerp(a.pic||0,pic,Math.min(1,dt*22));
+  /* bajo el picoteo el cuerpo se inclina; al andar se mece con cada paso */
+  av_o.position.set(a.x,H(a.x,a.z)+a.y+(vuela?Math.sin(a.al)*-.03*a.fu:Math.abs(Math.sin(a.paso))*.012*anda),a.z);av_o.rotation.set(a.inc+a.pic*.5,a.r,a.lad+Math.sin(a.paso)*.05*anda,'YXZ');av_o.scale.setScalar(a.e);av_o.updateMatrix();av_b.copy(av_o.matrix);
+  M[s?'cuerpoG':'cuerpoP'].setMatrixAt(a.j,av_b);
+  /* cabeza: queda fija en el aire mientras el cuerpo avanza y luego se adelanta de golpe */
+  const f=(a.paso/Math.PI)%1,bob=(f<.62?lerp(1,-1,f/.62):lerp(-1,1,suav(.62,1,f)))*anda;a.cab=lerp(a.cab,a.m==='pie'?(a.mira||0):0,Math.min(1,dt*9));
+  av_l.compose(av_p.set(0,s?.36:.27,(s?.13:.125)+bob*.03),av_q.setFromEuler(av_e.set(vuela?.75-a.inc:a.pic*1.25,a.cab,0,'YXZ')),av_s.set(1,1,1)).premultiply(av_b);M[s?'cabezaG':'cabezaP'].setMatrixAt(a.j,av_l);
+  const k=a.ab,gol=(Math.sin(a.al)*.95+.18)*(a.fu||0);
+  for(const [n,l] of [['alaL',1],['alaR',-1]]){av_q.setFromEuler(av_e.set(vuela?Math.cos(a.al)*-.22*a.fu:0,l*.12,l*gol,'YXZ'));av_q.slerp(AV_REC[l>0?0:1],1-k);const e=s?.9:1;av_l.compose(av_p.set(l*(s?.135:.088),s?.31:.25,s?.08:.085),av_q,av_s.set(lerp(s?.72:.74,1.05,k)*e,1,lerp(s?.95:.8,1,k)*e)).premultiply(av_b);M[n].setMatrixAt(i,av_l);}
+  const pat=vuela?a.pat||0:0;for(const [n,l] of [[0,1],[1,-1]]){av_l.compose(av_p.set(l*.045,s?.135:.12,-.01),av_q.setFromEuler(av_e.set(pat*1.35-a.pic*.5+Math.sin(a.paso+(l>0?0:Math.PI))*.6*anda,0,0)),av_s.set(1,s?1.12:1,1)).premultiply(av_b);M.pata.setMatrixAt(i*2+n,av_l);}}
+function avesTick(dt,px,pz){if(ZONE!=='stgo')return;let cerca=false;AVES.forEach((a,i)=>{const d=Math.hypot(a.x-px,a.z-pz);if(d<110)cerca=true;if(d>70&&a.m!=='vuela'&&a.listo)return;a.listo=1;aveTick(a,dt,px,pz);aveDibuja(a,i,dt);});
+  for(const k in AVES.M){const m=AVES.M[k];m.visible=cerca;if(cerca)m.instanceMatrix.needsUpdate=true;}}
 for(const l of [grande,chico,chicoS])l.listo();
 
 /* ---------- Luz y aire de cada lugar ---------- */

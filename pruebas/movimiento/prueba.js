@@ -19,6 +19,6 @@ const PRU_POS=[176,46,.8];PRU.hecho=PRU.hecho||{};
 function pruLista(){const l=$('pruL');if(!l)return;l.innerHTML=PRU.map(([k,t])=>`<div class="${PRU.hecho[k]?'ok':''}">${PRU.hecho[k]?'✓':'○'} ${t}</div>`).join('')+'<div class="cam">↺ Volver al cerro · cambiar clase</div>';l.lastChild.onclick=e=>{e.stopPropagation();if(document.pointerLockElement)document.exitPointerLock();paused=true;pruMenu();};}
 setInterval(()=>{if(!playing||paused||!$('pruL'))return;const m=activeM();m.energy=Math.min(100,m.energy+1.2);if(PRU.ue>=100&&m.energy<20&&PRU.um===m.id)PRU.usa=true;PRU.ue=m.energy;PRU.um=m.id;
   for(const [k,,f] of PRU)if(!PRU.hecho[k]&&f()){PRU.hecho[k]=1;pruLista();SFX.pick();}},100);
-Object.assign(window.__g,{jump,dodge,VU,VIENTOS,suelo,techo,loop,joy,camera,scene,renderer,VFX,CH,pruParte,updCamera,composer,mat:()=>({warmShaders}),setT:v=>{T=v;}});
+Object.assign(window.__g,{OPT,collect:i=>{const f=fichaObjs.find(o=>o.i===i)||fichaObjs[0];collectFicha(f);},jump,dodge,VU,VIENTOS,suelo,techo,loop,joy,camera,scene,renderer,VFX,CH,pruParte,updCamera,composer,mat:()=>({warmShaders}),setT:v=>{T=v;}});
 save=()=>{};boot({}).then(()=>{$('title').classList.add('hide');document.getElementById('portada')?.remove();pruMenu();});
 if(0)
