@@ -111,7 +111,7 @@ function closeMenu(){$('menuP').classList.add('hide');paused=false;if(!isTouch)$
 $('pMenu').onpointerdown=e=>{e.stopPropagation();openMenu();};
 $('mResume').onclick=closeMenu;
 $('mSave').onclick=()=>{S.pos=[pl.x,pl.z,pl.face];save();tone(880,.08);$('mSave').textContent='¡Partida guardada!';setTimeout(()=>$('mSave').textContent='Guardar partida',1600);};
-function refreshMenuOpts(){$('mDiff').textContent='Dificultad: '+DF().n;$('mQ').textContent='Calidad: '+QNAME[QMODE];$('mMus').textContent='Música: '+(OPT.music?'sí':'no');$('mSfx').textContent='Sonidos: '+(OPT.sfx?'sí':'no');}
+function refreshMenuOpts(){const np=porAprender();$('mTree').textContent='Árbol de habilidades y poderes'+(np?` · ${np} punto${np===1?'':'s'} por usar`:'');$('mDiff').textContent='Dificultad: '+DF().n;$('mQ').textContent='Calidad: '+QNAME[QMODE];$('mMus').textContent='Música: '+(OPT.music?'sí':'no');$('mSfx').textContent='Sonidos: '+(OPT.sfx?'sí':'no');}
 $('mDiff').onclick=()=>{const o=['facil','normal','dificil'];OPT.diff=o[(o.indexOf(OPT.diff||'normal')+1)%3];saveOpt();refreshMenuOpts();toast('Dificultad '+DF().n+': se nota en los rivales que aparezcan desde ahora');};
 $('mKeys').onclick=()=>{$('menuP').classList.add('hide');openKeys();};
 $('mTree').onclick=()=>{$('menuP').classList.add('hide');paused=false;openTree();};
@@ -132,13 +132,13 @@ function exitToTitle(){playing=false;paused=false;
   for(const k in partyChars){partyChars[k].dispose();delete partyChars[k];}
   for(const o of fichaObjs)scene.remove(o.m);fichaObjs=[];for(const o of itemObjs)scene.remove(o.m);itemObjs=[];
   for(const o of chestObjs)scene.remove(o.g);chestObjs=[];for(const o of farolObjs)scene.remove(o.g);farolObjs=[];
-  for(const f of pl.fields)scene.remove(f.flag);pl.fields=[];for(const s of shots)scene.remove(s.m);shots.length=0;for(const s of fshots)scene.remove(s.m);fshots.length=0;$('shopP').classList.add('hide');
+  for(const f of pl.fields)scene.remove(f.flag);pl.fields=[];for(const s of shots)scene.remove(s.m);shots.length=0;for(const s of fshots)scene.remove(s.m);fshots.length=0;$('shopP').classList.add('hide');$('perfP').classList.add('hide');
   for(const e of dmgEls)e.el.remove();dmgEls.length=0;$('labels').querySelectorAll(':scope>:not(.mp)').forEach(e=>e.remove());$('sayBox').classList.add('hide');
-  beam.visible=false;glider.visible=false;pl.glide=false;$('bossbar').classList.add('hide');$('lock').classList.add('hide');$('hud').classList.add('hide');
-  setZone('stgo');scene.fog.near=260;scene.fog.far=3400;
+  beam.visible=false;glider.visible=false;pl.glide=false;pl.trepa=pl.sube=null;$('bossbar').classList.add('hide');$('lock').classList.add('hide');$('hud').classList.add('hide');
+  setZone('stgo');
   S=fresh(null);spawnNPCsTitle();showContinue();$('title').classList.remove('hide');}
-function helpHTML(){return (isTouch?`<p><b>Moverse:</b> joystick a la izquierda. <b>Cámara:</b> arrastra el dedo por la pantalla.</p><p><b>⚔</b> atacar · <b>🛡</b> mantén para bloquear · casillas <b>1 2 3 4</b>: habilidad de tu clase, definitiva (se carga golpeando) y poderes de mito · <b>»</b> esquivar y correr · <b>⤒</b> saltar; en el aire, toca otra vez para planear con el poncho.</p><p>Toca un retrato a la derecha para cambiar de personaje. <b>F</b> aparece cuando puedes hablar o abrir algo.</p>`
-  :`<p>${['up','left','down','right'].map(a=>'<kbd>'+esc(keyName(BIND[a]))+'</kbd>').join('')} moverse · <b>Mouse</b> cámara (haz clic para capturarlo) · <b>Rueda</b> acercar</p><p><kbd>${esc(keyName(BIND.atk))}</kbd> atacar · <kbd>${esc(keyName(BIND.block))}</kbd> bloquear (escudo, parada o barrera según tu clase) · <kbd>${esc(keyName(BIND.dodge))}</kbd> esquivar; mantenlo para correr</p><p><b>Habilidades:</b> <kbd>${esc(keyName(BIND.s1))}</kbd> de tu clase · <kbd>${esc(keyName(BIND.s2))}</kbd> definitiva (se carga golpeando) · <kbd>${esc(keyName(BIND.s3))}</kbd> <kbd>${esc(keyName(BIND.s4))}</kbd> poderes de mito</p><p><kbd>${esc(keyName(BIND.jump))}</kbd> saltar; en el aire, otra vez para planear · <kbd>${esc(keyName(BIND.talk))}</kbd> hablar y abrir · <kbd>${esc(keyName(BIND.p1))}</kbd><kbd>${esc(keyName(BIND.p2))}</kbd><kbd>${esc(keyName(BIND.p3))}</kbd> cambiar de personaje · <kbd>${esc(keyName(BIND.map))}</kbd> mapa · <kbd>${esc(keyName(BIND.tree))}</kbd> árbol de habilidades</p><p>Todas las teclas se cambian en ☰ Menú → Controles.</p>`)+`<p><b>Mundo libre:</b> el <b>armero</b> de la Plaza (o el rütrafe del lof) vende armas y armaduras. El <b>pregonero</b> tiene encargos de «Se busca»: rivales fuertes marcados con <b style="color:#ffb347">★</b> en el mapa. Mientras más lejos del centro, más fuertes los campamentos. La dificultad se cambia en el ☰ Menú.</p>`;}
+function helpHTML(){return (isTouch?`<p><b>Moverse:</b> joystick a la izquierda. <b>Cámara:</b> arrastra el dedo por la pantalla.</p><p><b>⚔</b> atacar · <b>🛡</b> mantén para bloquear · casillas <b>1 2 3 4</b>: habilidad de tu clase, definitiva (se carga golpeando) y poderes de mito · <b>»</b> esquivar y correr · <b>⤒</b> saltar; otra vez en el aire, doble salto; una más, planear con el poncho. Salta contra un muro o una roca para <b>trepar</b>. Atacar en el aire es un golpe en picada.</p><p>Toca un retrato a la derecha para cambiar de personaje. <b>F</b> aparece cuando puedes hablar o abrir algo.</p>`
+  :`<p>${['up','left','down','right'].map(a=>'<kbd>'+esc(keyName(BIND[a]))+'</kbd>').join('')} moverse · <b>Mouse</b> cámara (haz clic para capturarlo) · <b>Rueda</b> acercar</p><p><kbd>${esc(keyName(BIND.atk))}</kbd> atacar · <kbd>${esc(keyName(BIND.block))}</kbd> bloquear (escudo, parada o barrera según tu clase) · <kbd>${esc(keyName(BIND.dodge))}</kbd> esquivar; mantenlo para correr</p><p><b>Habilidades:</b> <kbd>${esc(keyName(BIND.s1))}</kbd> de tu clase · <kbd>${esc(keyName(BIND.s2))}</kbd> definitiva (se carga golpeando) · <kbd>${esc(keyName(BIND.s3))}</kbd> <kbd>${esc(keyName(BIND.s4))}</kbd> poderes de mito</p><p><kbd>${esc(keyName(BIND.jump))}</kbd> saltar; otra vez en el aire, doble salto; una más, planear con el poncho. Contra un muro o una roca, <b>trepar</b>. Atacar en el aire es un golpe en picada · <kbd>${esc(keyName(BIND.talk))}</kbd> hablar y abrir · <kbd>${esc(keyName(BIND.p1))}</kbd><kbd>${esc(keyName(BIND.p2))}</kbd><kbd>${esc(keyName(BIND.p3))}</kbd> cambiar de personaje · <kbd>${esc(keyName(BIND.map))}</kbd> mapa · <kbd>${esc(keyName(BIND.tree))}</kbd> árbol de habilidades</p><p>Todas las teclas se cambian en ☰ Menú → Controles.</p>`)+`<p><b>Mundo libre:</b> el <b>armero</b> de la Plaza (o el rütrafe del lof) vende armas y armaduras. El <b>pregonero</b> tiene encargos de «Se busca»: rivales fuertes marcados con <b style="color:#ffb347">★</b> en el mapa. Mientras más lejos del centro, más fuertes los campamentos. La dificultad se cambia en el ☰ Menú.</p>`;}
 const STORY={
   patriotas:n=>`<p>Estamos en <b>Santiago de Chile, en 1810</b>. Chile todavía es una colonia del rey de España, pero el rey Fernando VII está preso de Napoleón y nadie sabe quién debe gobernar.</p><p>En las calles de tierra, los vecinos discuten: ¿y si los chilenos formamos nuestra propia <b>Junta de Gobierno</b> mientras el rey no vuelva?</p><p>Tú eres <b>${esc(n)}</b>, y te unes a los <b style="color:#f08a6a">patriotas</b>. Tu primera tarea: ayudar a reunir a los vecinos para el cabildo abierto del 18 de septiembre.</p>`,
   realistas:n=>`<p>Estamos en <b>Santiago de Chile, en 1810</b>. Chile es parte del reino de España, pero el rey Fernando VII está preso de Napoleón y en la ciudad hay rumores de cambios.</p><p>Algunos vecinos quieren formar una Junta de Gobierno propia. La <b>Real Audiencia</b> cree que el reino debe seguir obedeciendo al rey.</p><p>Tú eres <b>${esc(n)}</b>, y te unes a los <b style="color:#7aa8f0">realistas</b>. Tu primera tarea: ayudar a mantener el orden en la ciudad.</p>`};
@@ -152,32 +152,45 @@ function introHTML(first){const F=FAC[S.fac],sd=SIDE[S.fac];const sur=S.fac==='m
     ['🎁','Abre los <b>cofres</b> escondidos en Santiago y en el sur.',c(S.chests.length,CHESTS.length)],
     ['⭐',sur?`Suma a tu equipo al toki y defiende el <b>vado del Biobío</b> del jefe final.`:`Suma a tu equipo al mejor de tu bando y vence al <b>jefe final</b> en la Plaza de Armas.`,S.stage>=7?'<span class="oc ok">✓</span>':'']];
   return (first?STORY[S.fac](S.name):'')+`<div class="goals"><div class="gh">Tu aventura</div>${goals.map(g=>`<div class="g"><span class="gi">${g[0]}</span><span class="gt">${g[1]}</span>${g[2]}</div>`).join('')}</div>`;}
+/* Créditos y licencias de lo que usa el juego (las licencias MIT piden mostrar el aviso de copyright) */
+function showCredits(){$('helpBox').innerHTML=`<h3>Créditos y licencias</h3>
+<p>Un juego de <b>Mambitos Studio by jivl</b>.</p>
+<p><b>Personajes 3D:</b> <i>KayKit Adventurers</i>, de Kay Lousberg (kaylousberg.itch.io). Licencia CC0: de uso libre.</p>
+<p><b>Motor 3D:</b> Three.js, © 2010-2024 three.js authors. Licencia MIT.</p>
+<p><b>Imagen de portada:</b> creada con Claude (Anthropic) para Mambitos Studio.</p>
+<p><b>Música y sonidos:</b> los crea el propio juego mientras juegas.</p>
+<p><b>Historia:</b> los personajes y hechos de 1810 a 1814 son reales; los diálogos y las aventuras son inventados para el juego.</p>
+<p style="font-size:12px;opacity:.8">Licencia MIT de Three.js: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+<button class="ok" id="hOk">Volver</button>`;$('helpP').classList.remove('hide');paused=true;if(document.pointerLockElement)document.exitPointerLock();$('hOk').onclick=()=>{$('helpP').classList.add('hide');paused=false;};}
+$('mReglas').onclick=()=>window.open('reglas.html','_blank','noopener');
+$('mPriv').onclick=()=>window.open('privacidad.html','_blank','noopener');
+$('mCred').onclick=()=>{$('menuP').classList.add('hide');paused=false;showCredits();};
 function showHelp(){$('helpBox').innerHTML=`<h3>Cómo se juega</h3>${helpHTML()}<p>Los rivales no se lastiman: cuando pierden, <b>se rinden</b>. Si tu personaje pierde toda la vida, queda fuera de combate y entra otro del equipo.</p>${playing?introHTML(false):''}<button class="ok" id="hOk">Entendido</button>`;$('helpP').classList.remove('hide');paused=true;if(document.pointerLockElement)document.exitPointerLock();$('hOk').onclick=()=>{$('helpP').classList.add('hide');paused=false;};}
 
 /* ---------- Bucle principal ---------- */
 let curRegion=null,hudT=0,saveT=0;
 const camPos=new THREE.Vector3(),camTgt=new THREE.Vector3();
-function updCamera(dt){const tx=pl.x,ty=pl.y+1.45,tz=pl.z;camTgt.lerp(_p.set(tx,ty,tz),Math.min(1,dt*12));
+function updCamera(dt){const tx=pl.x,ty=pl.y+1.45,tz=pl.z;dt=camFx(dt);camTgt.lerp(_p.set(tx,ty,tz),Math.min(1,dt*12));
   const cp=Math.cos(camS.pitch);let d=camS.dist;const dir=new THREE.Vector3(Math.sin(camS.yaw)*cp,Math.sin(camS.pitch),Math.cos(camS.yaw)*cp);
-  for(let s=.5;s<=d;s+=.5){const px=camTgt.x+dir.x*s,pz=camTgt.z+dir.z*s,py=camTgt.y+dir.y*s;if(py<14&&blocked(px,pz,.1)&&!blocked(pl.x,pl.z,.1)){d=Math.max(1.6,s-.4);break;}}
-  camera.position.copy(camTgt).addScaledVector(dir,d);const gh=H(camera.position.x,camera.position.z)+.5;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(camTgt);}
+  for(let s=.5;s<=d;s+=.5){const px=camTgt.x+dir.x*s,pz=camTgt.z+dir.z*s,py=camTgt.y+dir.y*s;if(zoneOf(px,pz)==='stgo'?py<suelo(px,pz)+.2||py<techo(px+dir.x*1.2,pz+dir.z*1.2):py<14&&blocked(px,pz,.1)&&!blocked(pl.x,pl.z,.1)){d=Math.max(1.6,s-.4);break;}}
+  d=camDist(d,dt);  camera.position.copy(camTgt).addScaledVector(dir,d);const gh=H(camera.position.x,camera.position.z)+.5;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(camTgt);camTiembla();}
 let titleA=0;
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-(loop.last||now))/1000);loop.last=now;T+=dt;WIND.value=T;
-  if(!playing){audioTick(dt,'stgo',0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
-    for(const n of npcs)n.c.update(dt);sun.position.set(camera.position.x+SUN.x*120,SUN.y*120,camera.position.z+SUN.z*120);sun.target.position.set(camera.position.x,0,camera.position.z);composer.render();return;}
-  const zs=inSur(pl.z)&&!inValpo(pl.x);setZone(zoneOf(pl.x,pl.z));valpoTick(dt);scene.fog.near=lerp(scene.fog.near,zs?120:260,Math.min(1,dt*2));scene.fog.far=lerp(scene.fog.far,zs?1500:3400,Math.min(1,dt*2));surTick(dt);
+function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-(loop.last||now))/1000));loop.last=now;T+=dt;WIND.value=T;
+  if(!playing){entornoTick(dt,VISTA.on?VISTA.x:0,VISTA.on?VISTA.z:0);if(ZONE==='sur')surTick(dt);audioTick(dt,ZONE,0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
+    for(const n of npcs)n.c.update(dt);sun.position.set(camera.position.x+SUN.x*120,SUN.y*120,camera.position.z+SUN.z*120);sun.target.position.set(camera.position.x,0,camera.position.z);if(VISTA.on){vistaTick(dt);vistaDibuja();}else composer.render();return;}
+  tomarMouse();setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);
   adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
   if(!paused){updPlayer(dt);mythTick(dt);}updBlock(dt);
   if(!paused){for(const m of S.party){if(m.cd>0)m.cd=Math.max(0,m.cd-dt);}updShots(dt);updFields(dt);}
   activeC().update(dt);updFoes(dt);wbTick(dt);updFoeShots(dt);updFX(dt);
-  for(const n of npcs){const d=Math.hypot(n.x-pl.x,n.z-pl.z);n.c.g.visible=d<(LOW?110:160);n.c.lod(d);if(d<70)n.c.update(dt);else if(d<160&&(T*10|0)%4===0)n.c.update(dt*4);}
+  for(const n of npcs){const d=Math.hypot(n.x-pl.x,n.z-pl.z);n.c.g.visible=d<(LOW?110:160);n.c.lod(d);if(n.c.curName==='Interact'&&n.c.lock<=0)n.c.play('Idle',{fade:.3});/* tras saludar, baja los brazos */if(d<70)n.c.update(dt);else if(d<160&&(T*10|0)%4===0)n.c.update(dt*4);}
   for(const w of walkers){w.t+=w.dir*w.sp*dt/Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1]);if(w.t>1||w.t<0){w.dir*=-1;w.t=clamp(w.t,0,1);}const x=lerp(w.a[0],w.b[0],w.t),z=lerp(w.a[1],w.b[1],w.t);
     w.c.g.position.set(x+(w.dir>0?1.5:-1.5)*(Math.abs(w.b[0]-w.a[0])>1?0:1),H(x,z),z+(w.dir>0?1.5:-1.5)*(Math.abs(w.b[0]-w.a[0])>1?1:0));w.c.g.rotation.y=Math.atan2((w.b[0]-w.a[0])*w.dir,(w.b[1]-w.a[1])*w.dir);
     const d=Math.hypot(x-pl.x,z-pl.z);w.c.g.visible=d<(LOW?80:120);w.c.lod(d);if(d<60)w.c.update(dt);}
   for(const f of fichaObjs){f.m.position.y=H(f.x,f.z)+1.4+Math.sin(T*2+f.i)*.18;f.m.rotation.y+=dt*1.5;if(Math.hypot(f.x-pl.x,f.z-pl.z)<1.8&&Math.abs(pl.y+1-f.m.position.y)<2.5){collectFicha(f);break;}}
   for(const it of itemObjs){it.m.rotation.y+=dt*2;it.m.position.y=H(it.x,it.z)+1+Math.sin(T*3+it.i)*.12;if(Math.hypot(it.x-pl.x,it.z-pl.z)<1.6){collectItem(it);break;}}
   const q=questTarget();if(q&&S.stage<8){beam.visible=Math.hypot(q.x-pl.x,q.z-pl.z)>12;beam.position.set(q.x,H(q.x,q.z)+30,q.z);beam.material.opacity=.16+Math.sin(T*3)*.05;}else beam.visible=false;
-  updCamera(dt);sky.position.copy(camera.position);
+  if(VISTA.on)vistaTick(dt);else updCamera(dt);sky.position.copy(camera.position);
   sun.position.set(pl.x+SUN.x*120,SUN.y*120,pl.z+SUN.z*120);sun.target.position.set(pl.x,pl.y,pl.z);
   updLabels(dt);updStam(dt);
   hudT-=dt;if(hudT<=0){hudT=.12;drawMini();updPrompt();updSkillBtns();updSbar();const pn=placeName(pl.x,pl.z);$('place').textContent=pn;
@@ -185,7 +198,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-(loop.
     const dq=q?Math.round(Math.hypot(q.x-pl.x,q.z-pl.z)):0;$('qd').textContent=q&&S.stage<8?`${q.name} · ${dq} m`:'';refreshPartyHP();}
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('show');}
   saveT-=dt;if(saveT<=0){saveT=4;S.pos=[pl.x,pl.z,pl.face];save();}
-  composer.render();}
+  if(VISTA.on)vistaDibuja();else composer.render();}
 function refreshPartyHP(){const bars=$('party').querySelectorAll('.pm');S.party.forEach((m,i)=>{const b=bars[i];if(!b)return;b.querySelector('.hpb i').style.width=(m.hp/maxHp(m)*100)+'%';b.classList.toggle('ko',m.hp<=0);});
   const m=activeM();const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;
   if(!paused){for(const p of S.party){if(p!==m&&p.hp>0&&p.hp<maxHp(p))p.hp=Math.min(maxHp(p),p.hp+1);}}}
@@ -193,7 +206,7 @@ function collectFicha(f){S.fichas.push(f.i);scene.remove(f.m);fichaObjs=fichaObj
   const d=FICHAS[f.i];info(d.t,`Ficha de historia ${S.fichas.length} de ${FICHAS.length}`,`<p>${esc(d.d)}</p>`+(d.q?'<p style="opacity:.8">Lee con atención: ahora viene una pregunta. Si aciertas, ganas 20 reales.</p>':''),()=>{if(d.q)trivia(d);});}
 /* Trivia: una pregunta sobre la ficha recién leída, con premio en reales */
 function trivia(d){const [q,ok,...malas]=d.q;const ops=[ok,...malas].sort(()=>rnd()-.5);
-  info('Pregunta de historia',d.t,`<p class="tq">${esc(q)}</p><div class="tops">${ops.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div><p class="tres"></p>`);
+  info('Pregunta de historia',d.t,`<p class="tq">${esc(q)}</p><div class="tops">${ops.map((o,i)=>`<button class="opt" data-o="${i}">${isTouch?'':`<kbd>${i+1}</kbd> `}${esc(o)}</button>`).join('')}</div>${isTouch?'':'<p class="sub ayk">Elige con el mouse, con los números, o con las flechas y Enter.</p>'}<p class="tres"></p>`);
   const okBtn=$('iOk');okBtn.style.display='none';
   $('iB').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const bien=ops[+b.dataset.o]===ok;
     $('iB').querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;x.classList.toggle('bien',ops[+x.dataset.o]===ok);});if(!bien)b.classList.add('mal');
@@ -221,49 +234,27 @@ function startGame(fac,keep,opt){if(!keep){S=fresh(fac);Object.assign(S,opt);}S.
   for(const m of S.party){const c=partyChars[m.id];c.visible=false;}
   if(!S.party[S.active]||S.party[S.active].hp<=0)S.active=Math.max(0,S.party.findIndex(m=>m.hp>0));
   activeC().visible=true;playing=true;paused=false;refreshQuest();refreshSkills();S.tree=S.tree||[];S.mslot=S.mslot||[null,null];drawSbar();refreshKeyHints();
-  camTgt.set(pl.x,pl.y+1.4,pl.z);
+  camTgt.set(pl.x,pl.y+1.4,pl.z);pl.mx=pl.mz=pl.vy=0;pl.trepa=pl.sube=null;hacerVuelo();
   if(!keep)setTimeout(()=>{info(F.introTitle,F.name,introHTML(true),()=>{info('Cómo se juega','',`${helpHTML()}<p>Busca el <b style="color:#f6d98a">!</b> amarillo y sigue el rayo de luz dorada: te lleva a tu misión.</p>`,()=>{if(!isTouch)$('lock').classList.remove('hide');});});$('iOk').textContent='¡Vamos!';flashBanner(F.place,F.year);},300);
   else if(!isTouch)$('lock').classList.remove('hide');
   save();}
 $('cards').innerHTML=Object.entries(FAC).map(([k,f])=>`<button class="card" data-f="${k}" style="--c:${f.color}"><span class="y">${esc(f.year)}</span><b>${esc(f.place)}</b><span><strong>${esc(f.name)}.</strong> ${esc(f.blurb)}</span></button>`).join('');
 $('cards').querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{tone(523,.1);openCreate(b.dataset.f);});
-const CR={fac:null,gen:'m',cls:'guerrero',w:''};
-function openCreate(fac){CR.fac=fac;CR.w='';$('create').classList.remove('hide');drawCreate();setTimeout(()=>{if(!isTouch)$('cName').focus();},50);}
-function drawCreate(){const F=FAC[CR.fac];$('cSub').textContent=F.name+' · '+F.place+', 1810';const md=CR.fac==='mapuche';
-  $('cGen').innerHTML=[['m','Hombre'],['f','Mujer']].map(([k,t])=>`<button class="opt${CR.gen===k?' on':''}" data-g="${k}">${t}</button>`).join('');
-  $('cCls').innerHTML=Object.entries(CLASSES).map(([k,c])=>`<button class="cls${CR.cls===k?' on':''}" data-c="${k}"><span class="ci">${c.ic}</span><b>${esc(c.n[CR.fac][CR.gen==='f'?1:0])}</b><span>${esc(md&&c.dm?c.dm:c.d)}</span></button>`).join('');
-  if(!startW(CR.cls,CR.fac).includes(CR.w))CR.w=startW(CR.cls,CR.fac)[0];
-  $('cWpn').innerHTML=startW(CR.cls,CR.fac).map(k=>{const w=WEAPONS[k];return `<button class="cls${CR.w===k?' on':''}" data-w="${k}"><b>${esc(wName(k,CR.fac))}</b><span>${esc(w.d)}</span></button>`;}).join('');
-  $('cWpn').querySelectorAll('button').forEach(b=>b.onclick=()=>{CR.w=b.dataset.w;drawCreate();});
-  $('cGen').querySelectorAll('button').forEach(b=>b.onclick=()=>{CR.gen=b.dataset.g;drawCreate();});
-  $('cCls').querySelectorAll('button').forEach(b=>b.onclick=()=>{CR.cls=b.dataset.c;drawCreate();});}
-$('cBack').onclick=()=>$('create').classList.add('hide');
-$('cGo').onclick=()=>{let n=$('cName').value.trim().slice(0,18);if(!n)n=CLASSES[CR.cls].n[CR.fac][CR.gen==='f'?1:0];tone(659,.12);startGame(CR.fac,false,{name:n,gen:CR.gen,cls:CR.cls,eq:{w:CR.w,a:'ropa'},inv:[CR.w,'ropa']});};
-$('cName').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('cGo').click();});
-function showNew(v){$('title').classList.toggle('choosing',v);$('newWrap').classList.toggle('hide',!v);$('newNote').classList.add('hide');$('newBack').classList.toggle('hide',!v||!anySlot());$('cont').classList.toggle('hide',v);}
-$('newBack').onclick=()=>showNew(false);
-function showContinue(){const el=$('cont');const slots=[1,2,3].map(loadSlot);
-  if(!slots.some(Boolean)){SLOT=1;el.classList.add('hide');showNew(true);return;}showNew(false);
-  el.innerHTML='<div class="slots">'+slots.map((d,i)=>d?`<button class="card slot" data-s="${i+1}" style="--c:#f6d98a"><span class="y">Partida ${i+1}</span><b>Continuar con ${esc(d.name||'tu personaje')}</b><span>${esc(FAC[d.fac].name)} · ${esc(CLASSES[d.cls].n[d.fac][d.gen==='f'?1:0])} · Nivel ${d.party[0].lvl}</span><span class="del" data-d="${i+1}">Borrar</span></button>`
-    :`<button class="card slot empty" data-n="${i+1}" style="--c:#8a9ab8"><span class="y">Partida ${i+1}</span><b>Ranura vacía</b><span>+ Nueva partida</span></button>`).join('')+'</div>';
-  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=e=>{const n=+b.dataset.s;if(e.target.classList.contains('del')){e.stopPropagation();const x=e.target;if(x.dataset.arm){try{localStorage.removeItem('pv3d-save-'+n);}catch(er){}showContinue();}else{x.dataset.arm=1;x.textContent='¿Seguro? Toca otra vez para borrar';}return;}
-    const d=loadSlot(n);if(!d)return;SLOT=n;tone(659,.1);S=Object.assign(fresh(d.fac),d);startGame(d.fac,true);});
-  el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{SLOT=+b.dataset.n;tone(523,.1);showNew(true);});}
 $('thelp').textContent=isTouch?'Joystick para moverte, arrastra para mirar. Recomendado: celular en horizontal.':'WASD para moverte, mouse para mirar, clic para atacar, E y Q para habilidades.';
 async function boot(saved){
-  const names=['Knight','Barbarian','Mage','Rogue','Rogue_Hooded'];let done=0;
+  const names=['Knight','Barbarian','Mage','Rogue','Rogue_Hooded','Vecino'];let done=0;
   await Promise.all(names.map(n=>fetch('m/'+n+'.json?v=2').then(r=>r.json()).then(j=>new Promise((res,rej)=>{const bin=Uint8Array.from(atob(j.glb),c=>c.charCodeAt(0)).buffer;
     window.createImageBitmap=undefined;try{loader.parse(bin,'',g=>{MODELS[n]=g;if(n==='Knight')for(const a of g.animations)CLIPS[a.name]=a;done++;$('lbar').style.width=(30+done/names.length*60)+'%';res();},rej);}finally{delete window.createImageBitmap;}}))));
   $('ltxt').textContent='Preparando a los personajes…';await new Promise(r=>setTimeout(r,20));
   glider=new THREE.Group();{const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');const cols=['#8a2a2a','#e8d8b0','#2a4a8a','#e8d8b0','#8a2a2a','#d8a03a','#8a2a2a'];cols.forEach((cc,i)=>{x.fillStyle=cc;x.fillRect(0,i*64/7,128,64/7+1);});
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const geo=new THREE.PlaneGeometry(3.2,1.6,8,1);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,-x*x*.12);}geo.rotateX(-Math.PI/2);geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:t,side:THREE.DoubleSide}));m.castShadow=true;glider.add(m);}
-  glider.visible=false;scene.add(glider);
-  PORT=portraits(Object.fromEntries(Object.keys(KIT).map(k=>[k,LOOK[k]])));
+  glider.visible=false;scene.add(glider);armarPoncho(glider);
+  usarLisos();PORT=portraits(Object.fromEntries(Object.keys(KIT).map(k=>[k,LOOK[k]])));
   paintMap();paintMapSur();applyQuality(QMODE);
   $('ltxt').textContent='Preparando los gráficos…';await Promise.race([warmShaders(),new Promise(r=>setTimeout(r,8000))]);
   S=fresh(null);spawnNPCsTitle();
-  $('ltxt').textContent='Preparando los gráficos…';{const d=[];for(const c of [0xffe08a,0xff5a4a]){const m=new THREE.Mesh(ringGeo,glowMat(c));m.position.set(0,-50,0);scene.add(m);d.push(m);}const f=new THREE.Mesh(fsGeo,fsMat);f.position.set(0,-50,0);scene.add(f);d.push(f);
+  $('ltxt').textContent='Preparando los gráficos…';{const d=[];for(const c of [0xffe08a,0xff5a4a]){const m=new THREE.Mesh(ringGeo,glowMat(c));m.position.set(0,-50,0);scene.add(m);d.push(m);}for(const t of ['arco','bolas','honda']){const m=tiroNuevo(t);m.position.set(0,-50,0);scene.add(m);d.push(m);}{const m=new THREE.Mesh(CHISPA,ESTELA_MAT);m.position.set(0,-50,0);scene.add(m);d.push(m);}const f=new THREE.Mesh(fsGeo,fsMat);f.position.set(0,-50,0);scene.add(f);d.push(f);
     await Promise.race([warmShaders(),new Promise(r=>setTimeout(r,8000))]);d.forEach(m=>scene.remove(m));}
   $('lbar').style.width='100%';$('load').classList.add('hide');requestAnimationFrame(loop);
   if(validSave(saved)){S=Object.assign(fresh(saved.fac),saved);startGame(saved.fac,true);}else{showContinue();$('title').classList.remove('hide');}}
@@ -275,10 +266,10 @@ go();
 /* ---------- Equipo: armería y encargos ---------- */
 function buildHero(){KIT.yo=heroKit(S.fac,S.cls,S.gen);const w=wpn();if(S.cls==='cazador'){KIT.yo.bolas=w.bolas?1:0;KIT.yo.sling=w.sling?1:0;}
   KIT.yo.skill=Object.assign({},KIT.yo.skill);
-  LOOK.yo=gearLook(S.fac,S.cls,S.gen);const was=partyChars.yo&&partyChars.yo.g.visible;if(partyChars.yo){partyChars.yo.dispose();delete partyChars.yo;}Object.assign(PORT,portraits({yo:LOOK.yo}));
+  LOOK.yo=aspectoYo();const was=partyChars.yo&&partyChars.yo.g.visible;if(partyChars.yo){partyChars.yo.dispose();delete partyChars.yo;}Object.assign(PORT,portraits({yo:LOOK.yo}));
   if(playing){ensurePartyChars();const c=partyChars.yo;c.visible=!!was;if(was){c.g.position.set(pl.x,pl.y,pl.z);c.g.rotation.y=pl.face;}refreshParty();refreshSkills();}}
 let shopNPC=null;
-function openShop(d){shopNPC=d;paused=true;if(document.pointerLockElement)document.exitPointerLock();drawShop();$('shopP').classList.remove('hide');}
+function openShop(d){if(!d)return openPerfil();shopNPC=d;paused=true;if(document.pointerLockElement)document.exitPointerLock();drawShop();$('shopP').classList.remove('hide');}
 function closeShop(){$('shopP').classList.add('hide');paused=false;}
 $('shX').onclick=closeShop;
 let shopTab='w';
@@ -320,8 +311,8 @@ function drawAj(){const sw=(k,t,ic)=>`<div class="ajt"><div class="tt">${t}</div
   const seg=(t,ic,id,keys,names,cur)=>`<div class="ajt"><div class="tt">${t}</div><div class="rw"><span class="ic">${ic}</span><div class="seg">${keys.map((k,i)=>`<button data-${id}="${k}" class="${k===cur?'on':''}">${names[i]}</button>`).join('')}</div></div></div>`;
   $('ajB').innerHTML=`<div class="ajg">${sw('music','Música','🎵')}${sw('sfx','Sonidos','🔊')}${navigator.vibrate?sw('vib','Vibración al recibir golpes','📳'):''}`
     +seg('Calidad de imagen','🖼','q',['auto','baja','media','alta'],['Auto','Baja','Media','Alta'],QMODE)
-    +seg('Dificultad','⚔','d',['facil','normal','dificil'],['Fácil','Normal','Difícil'],OPT.diff||'normal')+`</div><div class="ajn">Si el juego se pega en tu celular, baja la calidad de imagen.</div>`;
-  $('ajB').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;OPT[k]=!OPT[k];saveOpt();if(k==='vib'&&OPT.vib)try{navigator.vibrate(80);}catch(e){}drawAj();});
+    +seg('Dificultad','⚔','d',['facil','normal','dificil'],['Fácil','Normal','Difícil'],OPT.diff||'normal')+sensFila()+`</div><div class="ajn">Si el juego se pega en tu celular, baja la calidad de imagen.</div>`;
+  sensLista($('ajB'));$('ajB').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;OPT[k]=!OPT[k];saveOpt();if(k==='vib'&&OPT.vib)try{navigator.vibrate(80);}catch(e){}drawAj();});
   $('ajB').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{applyQuality(b.dataset.q);drawAj();});
   $('ajB').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{OPT.diff=b.dataset.d;saveOpt();drawAj();});}
 $('ajX').onclick=closeAj;$('mAj').onclick=()=>openAj();
