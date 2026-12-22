@@ -52,7 +52,7 @@ const DF=()=>DIFF[OPT.diff]||DIFF.normal;
 
 /* ---------- Encargos «Se busca»: jefes opcionales repartidos por el mapa ---------- */
 const BOUNTIES=[
-  {id:'b5',name:'El capitán Malasombra',lvl:8,pos:[VX-250,30],kind:'Contrabandista',d:'Jefe de los contrabandistas: esconde mercaderías en la caleta de Valparaíso.',r:300},
+  {id:'b8',name:'El capitán Malasombra',lvl:8,pos:[VX-250,30],kind:'Contrabandista',d:'Jefe de los contrabandistas: esconde mercaderías en la caleta de Valparaíso.',r:300},
   {id:'b1',name:'El Cuervo del Mapocho',lvl:4,pos:[-250,-305],kind:'Salteador',d:'Asalta a los arrieros que llegan por La Chimba.',r:120},
   {id:'b2',name:'Doña Ventarrón',lvl:5,pos:[300,270],kind:'Salteador',d:'Roba gallinas y sacos de trigo en las chacras del sur de la ciudad.',r:160},
   {id:'b3',name:'El Tuerto Matías',lvl:7,pos:[-310,160],kind:'Alborotador',d:'Se esconde en las chacras del poniente y no le teme a nadie.',r:240},
