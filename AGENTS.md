@@ -14,6 +14,8 @@ Lee los documentos guía en `docs/`:
 6. [Estilo de código](docs/6-estilo-de-codigo.md).
 7. [Pruebas](docs/7-pruebas.md): lo que nunca puede fallar.
 
+Y para personajes: [PERSONAJES.md](docs/PERSONAJES.md).
+
 Si algo de lo que te piden choca con estos documentos, **pregunta antes** de hacerlo.
 
 ## Con quién trabajas

@@ -36,6 +36,11 @@ Todo lo que llega de otro jugador **se revisa antes de usarse** (`validP` en `g_
 - Números dentro de rangos (posición, nivel, vida de mitos).
 - Nombre recortado a 18 letras y mostrado como **texto** (`textContent`), nunca como HTML.
 
+## Páginas para niños y apoderados
+
+- `web/privacidad.html` y `web/reglas.html` (enlazadas en la portada y en el menú, también en Godot) dicen en palabras simples qué datos hay, que no hay chat ni pagos, y que no se use el nombre real. Tienen el correo de contacto del proyecto.
+- **Si cambia qué datos se guardan o se mandan por la red, hay que actualizar `privacidad.html` en el mismo cambio** (y subir su número de versión y fecha).
+
 ## Secretos
 
 | Qué | Dónde | ¿Es secreto? |
@@ -57,7 +62,7 @@ Si el token se filtra: borrarlo en Cloudflare, crear uno nuevo con los mismos pe
 
 ## Riesgos conocidos
 
-- **El nombre del personaje se ve en la sala.** Un niño podría escribir su nombre real. Conviene un aviso en la creación de personaje («usa un apodo, no tu nombre real») o un filtro de palabras.
+- **El nombre del personaje se ve en la sala.** Un niño podría escribir su nombre real. Las reglas y la privacidad ya lo advierten, pero la pantalla de creación todavía no: conviene un aviso ahí («usa un apodo, no tu nombre real») o un filtro de palabras.
 - **Los códigos de sala se pueden adivinar** si son cortos o comunes. Es aceptable porque no hay chat libre; recomendar códigos largos o raros.
 - **Las frases rápidas no tienen límite de frecuencia** en el servidor (sí el estado). Si alguien abusa, agregar el mismo límite.
 - **Plan gratis de Cloudflare:** si se pasa del límite diario, el multijugador se apaga hasta el día siguiente; el juego solo sigue funcionando.

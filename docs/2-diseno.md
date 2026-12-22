@@ -5,7 +5,8 @@ Es un juego para niños: **vivo, alegre y fácil de leer**. Cuando haya que eleg
 ## Estilo general
 
 - 3D caricaturesco, colorido, con luz de día y cielo claro. Casas coloniales en tonos pastel.
-- Personajes cabezones y amables (modelos KayKit Adventurers, licencia CC0), recoloreados por bando.
+- **Estilo liso:** los personajes se arman por código con formas limpias y dos tonos (luz y sombra, `MeshToonMaterial`), sin texturas de foto. Usan los huesos y animaciones de KayKit Adventurers (CC0). Cómo se arma uno: [PERSONAJES.md](PERSONAJES.md).
+- Los personajes históricos y los iniciales siguen **los dibujos aprobados por Josi**. Si no hay dibujo, se pregunta antes de inventar el aspecto.
 - Nada de sangre. Los golpes se muestran con destellos, números y animación, no con heridas.
 - Ambientación de época: adobe, tejas, faroles, ponchos, rukas, carretas. Nada moderno a la vista.
 
@@ -57,6 +58,9 @@ Las dos versiones usan las mismas piezas, en el mismo lugar:
 - **Ajustes:** engranaje con música, sonidos, vibración, calidad, dificultad y teclas.
 - **Tarjetas:** fondo oscuro semitransparente, esquinas redondeadas (10 a 14 px) y una franja de color arriba (`--c`) con el color del bando.
 - **Marcas sobre personajes:** «!» dorado = tiene misión; estrella = encargo «Se busca».
+
+- **Inicio, creación e inventario:** el personaje en grande sobre un paisaje propio del sur (araucarias, volcán, salto de agua) y el panel al lado.
+- **Pie de la portada:** enlaces a Privacidad y Reglas del juego.
 
 ## Textos
 

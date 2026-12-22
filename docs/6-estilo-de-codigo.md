@@ -26,6 +26,7 @@
 - Texto que venga de otro jugador: `textContent`, nunca `innerHTML`.
 - Números de la red: `num(v, min, max)` para validar y acotar.
 - Colores en 3D como `0xRRGGBB`; en CSS como `#rrggbb`.
+- Personajes: seguir [PERSONAJES.md](PERSONAJES.md); piezas nuevas (prendas, peinados, gorros, armas) se agregan desde otro archivo, sin tocar el constructor `c7_liso.js`.
 - Después de editar una pieza: `bash web/build.sh` y subir también `web/index.html`.
 
 ## Godot (GDScript, `godot/scripts/`)

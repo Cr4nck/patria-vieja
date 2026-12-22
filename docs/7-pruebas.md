@@ -46,6 +46,11 @@ cd web && python3 -m http.server 8000
 - Para probar en línea, abrir dos pestañas con `?sala=prueba` (necesita la dirección del servidor; en local no está, así que el botón «Jugar en línea» no aparece).
 - Con Playwright (ya instalado en el entorno de Claude) se puede abrir la página sin ventana, sacar captura y leer los errores de la consola.
 
+## Pruebas que ya existen
+
+- **Movimiento:** `bash pruebas/movimiento/build.sh` arma una copia del juego en `pruebas/movimiento/sale/` que parte al pie del cerro Santa Lucía con una lista de cosas para probar. No guarda partidas.
+- **Rancagua:** `cd pruebas/rancagua && node simular.mjs 5 normal` juega cinco partidas sin pantalla y dice hasta dónde llegan (para revisar la dificultad).
+
 ## Probar Godot
 
 - Abrir `godot/project.godot` con Godot 4.8 y apretar *Play*.

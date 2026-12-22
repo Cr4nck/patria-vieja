@@ -38,6 +38,7 @@ Regla: **los datos se identifican por un `id` de texto** (por ejemplo `patriotas
 | `pv3d-q` | Calidad de imagen. |
 | `pv3d-keys` | Teclas configuradas. |
 | `pv_modo` | Jugar solo o en línea, y código de sala. |
+| `pv3d-vuelo` | Mejor tiempo en el recorrido de aros planeando. |
 
 La partida `S` (ver `fresh()` en `e_game.js`):
 
@@ -61,6 +62,13 @@ La partida `S` (ver `fresh()` en `e_game.js`):
 }
 ```
 
+Campos que se agregan después, cuando hacen falta (por eso el código los lee con `|| valor`):
+
+- `ap`: aspecto elegido en la creación (`p` piel, `h` peinado, `c` color de pelo, `o` ojos, `b` barba, `g`, `t` tela, `e`, `w`). Cada uno es un número; **0 es el aspecto inicial**, así las partidas viejas siguen sirviendo. Se limpia con `limpiaAp()` (`c5_aspecto.js`).
+- `tree`: habilidades aprendidas del árbol.
+- `myths`, `mslot`: mitos vencidos y poderes puestos en Z y X.
+- `wb`: estado de cada mito como jefe de mundo (vida, cuándo vuelve, victorias).
+
 Una partida solo se carga si pasa `validSave()` (`f_ui.js`): bando y clase deben existir y cada miembro del equipo debe estar en `KIT`. Si agregas un campo nuevo a `S`, ponle un valor por defecto para que las partidas viejas sigan funcionando.
 
 ### Godot (`user://`)
@@ -82,7 +90,7 @@ Mensajes del jugador:
 {"t":"frase","i":2}
 ```
 
-- `f`, `c`, `g`: bando, clase, género. `x`, `y`, `z`, `r`: posición y giro. `n`: nombre (máx. 18 letras). `lv`: nivel. `a`: animación. `s`, `st`: frase rápida y cuándo. `wb`: vida de los mitos.
+- `f`, `c`, `g`: bando, clase, género. `k`: aspecto (`S.ap`, se valida con `limpiaAp`). `x`, `y`, `z`, `r`: posición y giro. `n`: nombre (máx. 18 letras). `lv`: nivel. `a`: animación (incluye `Trepar` y `Planear`). `s`, `st`: frase rápida y cuándo. `wb`: vida de los mitos.
 - Godot manda casi lo mismo, pero con `b` para el bando y `k` para el personaje del equipo que controla (nombre máx. 16 letras). Como web y Godot usan salas distintas, no se confunden.
 
 Mensajes del servidor: `bienvenida` (tu id y los demás), `estado`, `frase`, `chao` (alguien salió).

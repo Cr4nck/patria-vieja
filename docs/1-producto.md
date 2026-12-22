@@ -21,7 +21,9 @@ Un juego de aventura 3D, gratis y en el navegador, donde niños y niñas recorre
 
 - Tres lugares: **Santiago 1810**, el **Wallmapu** (territorio mapuche al sur del Biobío) y **Valparaíso**, el puerto del reino.
 - Tres bandos, que se eligen según dónde parte el personaje: **patriotas** (Plaza de Armas), **realistas** (Real Audiencia) y **pueblo mapuche** (lof del sur). Ningún bando es «el malo».
-- Creación de personaje: nombre, hombre o mujer, y clase con nombre de época (Granadero, Dragón, Weychafe; Cazador, Werken; Hierbatero, Lawentuchefe).
+- Creación de personaje en grande: nombre, hombre o mujer, clase con nombre de época (Granadero, Dragón, Weychafe; Cazador, Werken; Hierbatero, Lawentuchefe) y aspecto (cara, ojos, cejas, nariz, boca, pelo, barba, piel y ropa). Se parte como un joven vecino, campesino o mapuche, según los dibujos de Josi, y la ropa cambia con cada armadura.
+- Personajes en **estilo liso** (formas limpias y dos tonos, hechos por código), también los históricos y los mitos.
+- **Movimiento libre:** impulso, doble salto, trepar rocas y casas, caminar por los techos, planear con el poncho y corrientes de viento.
 - Historia principal de 8 etapas por bando, misiones secundarias, campeón y jefe final, personajes históricos que se unen al equipo (hasta 4).
 - Fichas de historia (20) con trivia al recogerlas.
 - Combate **sin sangre**: los rivales se rinden, no mueren.
@@ -30,6 +32,10 @@ Un juego de aventura 3D, gratis y en el navegador, donde niños y niñas recorre
 - Música y sonidos propios (guitarra en Santiago, kultrun y trutruka en el sur).
 - 3 ranuras de guardado, dificultad, calidad de imagen, controles de PC y de celular.
 - Multijugador: verse con otros jugadores y saludarse con frases rápidas.
+- Páginas de **Privacidad** y **Reglas del juego** (`web/privacidad.html`, `web/reglas.html`) y créditos. El juego es de **Mambitos Studio by jivl**.
+- Menús que se usan también sin mouse (flechas y Enter).
+
+**Aparte del juego:** el evento de estrategia **Rancagua 1814** (`pruebas/rancagua/`, publicado en `/patria-vieja/rancagua/`). Por decisión de Josi es un evento: no se enlaza desde el juego ni se suma a su historia.
 
 ## Las dos versiones
 
