@@ -1988,6 +1988,38 @@ PELOS_LISOS.recogido=(P,o)=>{const pt=baseLisa(P,LINEA_M,(a,v)=>.014+.03*Math.si
   P.push(rp_pinta(supL(26,14,(u,v,w)=>{const a=u*6.2832,b=(v-.5)*3.1416,R=.125*(1+.07*Math.sin(a*4+b*5));w.set(Math.cos(b)*Math.sin(a)*R,.655+Math.sin(b)*R*.82,-.075+Math.cos(b)*Math.cos(a)*R);}),(p,i)=>c.setScalar(p.getY(i)>.66?1.06:.88)));P.push(rp_pinta(new THREE.TorusGeometry(.1,.02,6,22).rotateX(1.35).translate(0,.585,-.06),o.cinta||0xb3262f));
   for(const s of [-1,1])for(const [a,l] of [[1.0,.2],[1.28,.27]]){const b=pt(s*a,.05,.02),q=[];for(let i=0;i<=8;i++){const t=i/8;q.push(vec3(b.x*1.04+Math.sin(t*13)*.02*s,b.y-l*t,b.z+.012+Math.cos(t*13)*.02));}mecha(P,q,.024,.9,.95,0);}};
 
+/* ---------- Manuel Rodríguez: abogado de frac, según el dibujo que mandó Josi ---------- */
+/* pelo ondulado, partido al lado, con ondas que se levantan en las sienes y la nuca */
+PELOS_LISOS.ondas=(P,o)=>{const pt=baseLisa(P,LINEA_H,(a,v)=>.014+.024*Math.sin(Math.min(1,v*1.2)*1.57),o.bajo);if(o.bajo)return;
+  for(let i=0;i<7;i++){const f=.0+i*.125,k=i%2?.03:-.01;mecha(P,[pt(.5,f+.04,.02),pt(.26-i*.03,f+.17,.074),pt(-.14-i*.06,f+.08+k,.066),pt(-.5-i*.09,f+.14,.07),pt(-.86-i*.12,f+.02,.048),pt(-1.1-i*.13,f+.07,.078)],.066,.6,[1.12,.84,1][i%3]);}
+  /* un rizo suelto sobre la frente */mecha(P,[pt(-.3,.12,.06),pt(-.5,.0,.05),pt(-.62,-.1,.03),pt(-.52,-.16,.024),pt(-.44,-.11,.03)],.026,.6,1.05);
+  for(let i=0;i<4;i++){const f=.06+i*.17;mecha(P,[pt(.52,f,.03),pt(.74,f+.16,.062),pt(1.02+i*.1,f+.05,.05),pt(1.28+i*.1,f+.1,.078)],.06,.55,i%2?.84:1.08);}
+  for(const s of [-1,1])for(let j=0;j<3;j++)for(let i=0;i<6;i++){const a=s*(1.3+i*.34+(j%2)*.15),f=.6-j*.24+.03*Math.sin(i*3+j);mecha(P,[pt(a-s*.08,f+.2,.035),pt(a,f+.06,.058),pt(a+s*.04,f-.1,.042),pt(a+s*.16,f-.15+(j===2?.02:0),.088)],.056,.55,[1.1,.84,.98][(i+j)%3]);}
+  for(const s of [-1,1])for(let i=0;i<3;i++){const b=pt(s*(1.62+i*.42),.0,.03);mecha(P,[b.clone().add(vec3(0,.05,0)),b.clone().add(vec3(s*.022,-.02,-.004)),b.clone().add(vec3(s*.05,-.045,-.01)),b.clone().add(vec3(s*.075,-.02,-.012))],.04,.5,.92);}};
+/* chaleco cerrado con escote en V para el corbatín */
+PRENDAS.chaleco_cerrado=(K,{c,boton})=>{const {pon}=K,ab=v=>.012+.5*Math.pow(paso(.62,1,v),1.2),os=new THREE.Color(c).multiplyScalar(.78).getHex();pon(K.manto(.016,ab,v=>6.2832-ab(v),.8,1.47,36,18),c,PESO.torso);for(const s of [-1,1])pon(K.manto(.024,v=>s*(ab(v)-.01),v=>s*(ab(v)+.12*paso(.55,.75,v)+.012),1.16,1.46,4,12),os,PESO.torso);
+  pon(K.manto(.017,()=>-.03,()=>.03,.8,1.24,2,8),c,PESO.torso);for(let i=0;i<5;i++)K.boton(0,.86+i*.085,.018,boton,.0135);};
+/* corbatín blanco: cuello envuelto, nudo y dos puntas */
+PRENDAS.corbatin=(K,{c})=>{const {pon}=K,s2=new THREE.Color(c).multiplyScalar(.88).getHex();for(const [y,r,k] of [[1.475,.128,c],[1.515,.122,s2],[1.553,.117,c]])pon(K.tubo([{p:[0,y-.026,-.012],r:[r-.02,r-.02]},{p:[0,y-.012,-.01],r:[r+.004,r+.002]},{p:[0,y+.012,-.008],r:[r+.002,r]},{p:[0,y+.026,-.006],r:[r-.02,r-.02]}],{fijo:1,nv:5}),k,PESO.pecho);
+  const z=K.frente(0,1.42,.05);pon(bolaL(0,1.445,z+.012,.04,.034,.028),c,PESO.pecho);for(const s of [-1,1])pon(supL(6,10,(u,v,o)=>{const t=1-v,x=s*(.004+.034*t)+(u-.5)*(.034+.075*Math.sin(t*2.2)),y=1.44-.21*t;o.set(x,y,K.frente(Math.min(.1,Math.abs(x)),y,.034)+.014*Math.sin(u*9.4)*t+.012);}),s>0?c:s2,PESO.pecho);
+  for(const s of [-1,1])pon(supL(5,4,(u,v,o)=>{const g=s*(.24+.85*(s>0?u:1-u));o.set(Math.sin(g)*(.13+.022*v),1.545+.07*v-.05*Math.abs(u*0)-.03*(Math.abs(g)-.24),-.008+Math.cos(g)*(.128+.024*v));}),0xffffff,PESO.pecho);};
+/* frac: abierto adelante, corto a la cintura, solapas anchas, dos filas de botones y faldones atrás */
+PRENDAS.frac=(K,{c,boton=0xd9a93e})=>{const {pon}=K,cl=new THREE.Color(c).multiplyScalar(1.45).getHex(),os=tono(c,-.35),ab=v=>.46+.1*Math.sin(v*3.14)-.02*v;
+  pon(K.manto(.03,ab,v=>6.2832-ab(v),.86,1.49,38,16),c,PESO.torso);pon(K.manto(.033,v=>ab(v),v=>6.2832-ab(v),.86,.874,38,2),os,PESO.torso);
+  /* solapa: ancha arriba, con muesca, y se cierra hacia la cintura */
+  for(const s of [-1,1]){const an=v=>.05+.42*Math.sin(Math.min(1,v*1.18)*1.5708)*(v>.8?1-(v-.8)*1.5:1);for(const [e,k,co] of [[.04,.028,os],[.048,0,cl]])pon(K.manto(e,v=>s*(ab(.38+.62*v)-.03-k*.5),v=>s*(ab(.38+.62*v)-.03+an(v)+k),1.1,1.455,6,16),co,PESO.torso);
+    for(let i=0;i<3;i++){const y=.92+i*.082,g=ab((y-.86)/.63)+.2,[a]=K.en(y,.03);K.boton(s*Math.sin(g)*a,y,.03,boton,.0165);}}
+  const cue=(e,y1,co)=>pon(supL(28,6,(u,v,o)=>{const g=.78+u*(6.2832-1.56),r=.142+e+.028*v;o.set(Math.sin(g)*r*1.1,1.45+(y1-1.45)*v,-.022+Math.cos(g)*r);}),co,PESO.pecho);cue(0,1.575,c);cue(.008,1.566,cl);
+  const q=new THREE.Color();for(const s of [-1,1])pon(supL(16,14,(u,v,o)=>{const t=1-v,g=s*(1.25+.5*t+(1.86-.5*t)*u),y=.885-.5*t,[w,d,z]=K.en(.885,.03);o.set(Math.sin(g)*(w+.085*Math.sqrt(t)),y,z+Math.cos(g)*(d+.1*Math.sqrt(t))-.03*t);}),(p,i)=>q.set(altoQ(p,i)<.405?os:c),PESO.falda);
+  for(const [n,s] of K.lados){const X=(x,y,z)=>[s*x,y,z],L={lado:vec3(0,0,1),nv:8};pon(K.manga(s,.012,1),c,PESO.brazo(n));pon(K.tubo([{p:X(.5,1,-.047),r:[.07,.07]},{p:X(.503,.993,-.046),r:[.09,.09]},{p:X(.548,.905,-.026),r:[.083,.084]},{p:X(.552,.897,-.024),r:[.05,.052]}],L),cl,PESO.brazo(n));}};
+/* escarapela de 1812 en la solapa: blanco al centro, azul y amarillo al borde */
+PRENDAS.escarapela=(K,{x=.135,y=1.265,cols=[0xf4c93a,0x2f62c8,0xf6f2ea],r=.05})=>{const z=K.frente(x,y,.05)+.006,a=Math.asin(Math.min(1,x/K.en(y,.05)[0]))*.8,p=(g,co)=>K.pon(g.rotateY(a).translate(x,y,z),co,PESO.torso);
+  for(const [s,co] of [[-1,cols[0]],[1,cols[1]]])p(new THREE.BoxGeometry(.024,.085,.006).rotateZ(s*.3).translate(s*.02,-.066,.002),co);
+  cols.forEach((co,i)=>{const R=r*(1-i*.31);p(sup(36,1,(u,v,o)=>{const g=u*6.2832,k=(v?R:0)*(1+(i?0:.05*Math.cos(g*12)));o.set(Math.cos(g)*k,Math.sin(g)*k,.012+i*.006);}),co);});};
+/* pergamino enrollado, en la mano izquierda, y bastón de caballero */
+ARMAS_L.pergamino=P=>{for(const [x,z,r,c] of [[0,0,.034,0xf0dfb4],[.03,.018,.026,0xe6d09c]]){P.push(rp_pinta(new THREE.CylinderGeometry(r,r,.44,14,1,true).translate(x,.06,z),c));for(const y of [-.16,.28])P.push(rp_pinta(new THREE.TorusGeometry(r*.6,r*.28,5,14).rotateX(1.5708).translate(x,y,z),0xc8a868));}P.push(rp_pinta(new THREE.TorusGeometry(.046,.009,6,18).rotateX(1.5708).translate(.012,.1,.008),0x8a2440));P.forEach(g=>g.rotateX(-1.32));/* parado cuando el brazo cuelga */};
+ARMAS_L.staff_baston=P=>{P.push(rp_pinta(new THREE.CylinderGeometry(.019,.014,1.02,10).translate(0,-.18,0),0x4a2a1c),rp_pinta(bolaL(0,.36,0,.036),0xe6b548),rp_pinta(new THREE.CylinderGeometry(.023,.021,.05,10).translate(0,.31,0),0xe6b548),rp_pinta(new THREE.CylinderGeometry(.016,.012,.07,10).translate(0,-.7,0),0xd9a93e));};
+
 /* ---------- Fichas ---------- */
 const OROL=0xe6b548,BL_L=0xf3ead6,CUL=0x5a3626,NEGL=0x2e2a30;
 const caraL=(piel,ojos,r,j,q,n,m,d=0,barba)=>({piel,ojos,r,j,q,n,m,d,...(barba?{barba}:{})});
@@ -2021,8 +2053,8 @@ const HISTORICOS={
       ['fajin',{c:0xcf3036,c2:0xe6b548}]]}},
   carrera:fichaL({h:1.85,weapon:'sword',cal:.7},{cuerpo:{edad:'adulto',ancho:1.04,mujer:0},cara:caraL(0xf0c09c,0x5a3820,2,0,4,3,1,0,'patillas'),pelo:{estilo:'lado',color:0x2a2426},
     ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:BL_L,c2:0xfaf5ea,manga:'larga',escote:0}],['pantalon',{c:0xf4efe2,c2:0xf4efe2,largo:'metido'}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['dorman',{c:0x23704a}],['banda',{c:0x7ab4ea,c2:0x7ab4ea}]]}),
-  rodriguez:fichaL({h:1.78,weapon:'stick',cal:.8},{cuerpo:{edad:'joven',ancho:.98,mujer:0},cara:caraL(0xecb88e,0x5a3418,4,4,3,0,1),pelo:{estilo:'parado',color:0x4a2e20},
-    ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:0xfaf5ea,c2:0xfffaf0,manga:'larga'}],['pantalon',{c:0x4a4038,c2:0x4a4038,largo:'metido'}],['pretina',{c:0x4a4038}],['cinturon',{c:CUL}],['calzado',{c:0x7a4e30,c2:0x5a3626,tipo:'bota'}],['poncho',{c:0x7c2438,c2:0xc8964a,c3:0x9a6238,dibujo:'listas',largo:.9}]]}),
+  rodriguez:fichaL({h:1.8,weapon:'staff_baston',shield:'pergamino',cal:.8},{cuerpo:{edad:'adulto',ancho:1.02,mujer:0},cara:caraL(0xe6ae84,0x4a2a16,2,0,1,3,1,0,'patillas'),pelo:{estilo:'ondas',color:0x3f2c24},
+    ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:0xfaf5ea,c2:0xffffff,manga:'larga',escote:0}],['pantalon',{c:0x39405a,c2:0x39405a,largo:'largo'}],['calzado',{c:NEGL,c2:0x201c22}],['chaleco_cerrado',{c:0x86264a,boton:0xc85a78}],['corbatin',{c:0xfbf8f0}],['frac',{c:0x2c3a60}],['escarapela',{}]]}),
   venancio:mapucheL({h:1.86,cal:.8},{c:0x2c2830,c2:0xb3262f,pant:0x38323a,edad:'viejo',cara:caraL(0xc08058,0x3c2214,3,3,4,3,2),pelo:0x6a6468,man:1.18}),
   javiera:damaL({h:1.68,cal:.8},{c:0x2a7a50,cara:caraL(0xf2c4a0,0x5a3418,2,1,3,1,4),pelo:0x4a2c20,cinta:0x2a7a50})
 };
