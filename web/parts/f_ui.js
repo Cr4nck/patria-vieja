@@ -259,7 +259,7 @@ async function boot(saved){
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const geo=new THREE.PlaneGeometry(3.2,1.6,8,1);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,-x*x*.12);}geo.rotateX(-Math.PI/2);geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:t,side:THREE.DoubleSide}));m.castShadow=true;glider.add(m);}
   glider.visible=false;scene.add(glider);
-  PORT=portraits(Object.fromEntries(Object.keys(KIT).map(k=>[k,LOOK[k]])));
+  usarDetallados();PORT=portraits(Object.fromEntries(Object.keys(KIT).map(k=>[k,LOOK[k]])));
   paintMap();paintMapSur();applyQuality(QMODE);
   $('ltxt').textContent='Preparando los gráficos…';await Promise.race([warmShaders(),new Promise(r=>setTimeout(r,8000))]);
   S=fresh(null);spawnNPCsTitle();

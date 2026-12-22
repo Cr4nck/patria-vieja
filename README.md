@@ -46,4 +46,4 @@ Los textos y datos vienen de la web: `node herramientas/exportar_datos.js` vuelv
 
 Personajes 3D: [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (CC0).
 
-O'Higgins y Lautaro (en prueba, `?personajes` en el link): modelos creados con [Meshy](https://www.meshy.ai), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligerados, pintados y animados para el juego.
+O'Higgins y la base de los personajes mapuche (en prueba, `?personajes` en el link): modelos creados con [Meshy](https://www.meshy.ai), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligerados, pintados y animados para el juego.
