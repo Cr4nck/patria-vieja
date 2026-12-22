@@ -52,4 +52,4 @@ Personajes 3D: [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventure
 
 Los personajes del juego principal se modelan por código (ver `docs/PERSONAJES.md`) y usan el esqueleto y las animaciones de KayKit.
 
-O'Higgins en la página de la batalla de Rancagua: modelo creado con [Meshy](https://www.meshy.ai), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligerado, pintado y animado para el juego.
+`web/m/OHiggins.json`: modelo creado con [Meshy](https://www.meshy.ai), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligerado, pintado y animado para el juego.

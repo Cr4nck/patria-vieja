@@ -49,7 +49,6 @@ cd web && python3 -m http.server 8000
 ## Pruebas que ya existen
 
 - **Movimiento:** `bash pruebas/movimiento/build.sh` arma una copia del juego en `pruebas/movimiento/sale/` que parte al pie del cerro Santa Lucía con una lista de cosas para probar. No guarda partidas.
-- **Rancagua:** `cd pruebas/rancagua && node simular.mjs 5 normal` juega cinco partidas sin pantalla y dice hasta dónde llegan (para revisar la dificultad).
 
 ## Probar Godot
 

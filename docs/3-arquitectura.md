@@ -35,7 +35,6 @@
 | `herramientas/exportar_datos.js` | Copia los datos de la web a `godot/datos/web.json`. |
 | `herramientas/personajes/` | Scripts e imágenes de referencia para aligerar y pintar modelos detallados. |
 | `pruebas/movimiento/` | Arma una copia del juego que parte en el cerro Santa Lucía para probar el movimiento (`build.sh`, sale en `sale/`, no se sube). |
-| `pruebas/rancagua/` | Evento de estrategia Rancagua 1814, juego aparte con su propio README. |
 | `.github/workflows/publicar.yml` | Publica todo al subir a `main`. |
 | `docs/` | Estos documentos guía. |
 
@@ -111,7 +110,7 @@ Regla: **la web manda**. Godot copia el trazado, las fórmulas y los textos de l
 Se corre al subir a `main` (o a mano con *workflow_dispatch*):
 
 1. **servidor:** si existe el secreto `CLOUDFLARE_API_TOKEN`, publica `servidor/` con `wrangler deploy` y guarda la dirección `wss://…workers.dev`.
-2. **construir:** descarga Godot 4.8, exporta `godot/` a `build/godot/`, copia `web/index.html`, `privacidad.html`, `reglas.html`, `web/m/` y `web/portada.jpg` a `build/`, copia `pruebas/rancagua/` a `build/rancagua/`, y reemplaza `__PV_SERVIDOR__` por la dirección del servidor.
+2. **construir:** descarga Godot 4.8, exporta `godot/` a `build/godot/`, copia `web/index.html`, `privacidad.html`, `reglas.html`, `web/m/` y `web/portada.jpg` a `build/`, y reemplaza `__PV_SERVIDOR__` por la dirección del servidor.
 3. **publicar:** sube `build/` a GitHub Pages.
 
 Ojo: `web/index.html` se publica tal como está en el repo. **Si cambias una pieza y no corres `build.sh`, el cambio no se publica.**
