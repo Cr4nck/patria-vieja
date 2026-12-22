@@ -3,7 +3,7 @@
    (capacidad "room": solo presencia, sin servidor propio)
    ========================================================= */
 const SAYS=['¡Hola!','¡Sígueme!','¡Ayuda!','¡Gracias!','¡Bien hecho!','¡Vamos!','¡Mari mari!','¡Espérame!'];
-const MPANIM=new Set(['Idle','Walking_A','Running_A','Jump_Idle','Jump_Start','Jump_Land','Dodge_Forward','Hit_A','Interact','Block','Throw','Spellcast_Shoot','Spellcast_Raise','Spellcast_Long','1H_Melee_Attack_Chop','1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Stab','2H_Melee_Attack_Spin','Sit_Floor_Down','Sit_Floor_Idle','Unarmed_Idle',...Object.keys(POSES)]);
+const MPANIM=new Set(['Idle','Walking_A','Running_A','Jump_Idle','Jump_Start','Jump_Land','Dodge_Forward','Hit_A','Interact','Block','Throw','Spellcast_Shoot','Spellcast_Raise','Spellcast_Long','1H_Melee_Attack_Chop','1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Stab','2H_Melee_Attack_Spin','Sit_Floor_Down','Sit_Floor_Idle','Unarmed_Idle','Trepar','Planear',...Object.keys(POSES)]);
 const MP={room:null,others:new Map(),t:0,say:-1,sayAt:0,count:0};
 const num=(v,a,b)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):null;
 function validP(p){if(!p||typeof p!=='object')return null;const f=p.f,c=p.c,g=p.g==='f'?'f':'m';if(!FAC[f]||!CLASSES[c])return null;
@@ -18,7 +18,7 @@ function mpOther(peer,p){let o=MP.others.get(peer);const key=p.f+p.c+p.g;
   o.p=p;o.el.querySelector('b').textContent=p.n;o.el.querySelector('em').textContent=`${FAC[p.f].name} · Nv. ${p.lv}`;
   const fresh=p.s>=0&&Date.now()-p.st<6000;o.el.querySelector('.mk').textContent=fresh?SAYS[p.s]:'';o.el.classList.toggle('talk',fresh);
   if(fresh&&o.lastSay!==p.st){o.lastSay=p.st;tone(980,.06,'triangle',.03);}}
-function mpRemove(peer){const o=MP.others.get(peer);if(!o)return;o.c.dispose();o.el.remove();MP.others.delete(peer);}
+function mpRemove(peer){const o=MP.others.get(peer);if(!o)return;if(o.gl)scene.remove(o.gl);o.c.dispose();o.el.remove();MP.others.delete(peer);}
 function mpBadge(){const n=MP.others.size;$('pOn').textContent=n?`👥 ${n+1} en línea`:'👥 Solo tú';$('pOn').classList.toggle('on',n>0);}
 /* Fuera de Claude (GitHub Pages) se usa el servidor de salas en Cloudflare con la misma forma que "room".
    La dirección la escribe GitHub Actions al publicar. La sala se elige en la portada o con ?sala=codigo en el link. */
@@ -54,17 +54,19 @@ function salaCloudflare(){if(!/^wss?:\/\//.test(PV_SERVIDOR))return null;
 }catch(e){}})();
 function mpTick(dt){
   for(const o of MP.others.values()){const p=o.p,same=zoneOf(p.x,p.z)===zoneOf(pl.x,pl.z)&&playing;const d=Math.hypot(p.x-pl.x,p.z-pl.z);
-    const vis=same&&d<170;o.c.visible=vis;if(!vis){o.el.style.display='none';continue;}
+    const vis=same&&d<170;o.c.visible=vis;if(!vis){o.el.style.display='none';if(o.gl)o.gl.visible=false;continue;}
     if(Math.hypot(p.x-o.x,p.z-o.z)>30){o.x=p.x;o.z=p.z;o.y=p.y;}
     const k=Math.min(1,dt*10);o.x+=(p.x-o.x)*k;o.z+=(p.z-o.z)*k;o.y+=(p.y-o.y)*k;let dr=p.r-o.r;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.r+=dr*k;
     o.c.g.position.set(o.x,o.y,o.z);o.c.g.rotation.y=o.r;
-    if(p.a!==o.anim){o.anim=p.a;const once=!/^(Idle|Walking_A|Running_A|Jump_Idle|Sit_Floor_Idle|Unarmed_Idle)$/.test(p.a);o.c.play(p.a,once?{once:true,speed:POSES[p.a]?1:1.4}:{fade:.2});}
+    if(p.a!==o.anim){o.anim=p.a;o.c.mov=p.a==='Trepar'||p.a==='Planear'?p.a:null;if(o.c.mov)o.c.play('Jump_Idle',{fade:.2});else{const once=!/^(Idle|Walking_A|Running_A|Jump_Idle|Sit_Floor_Idle|Unarmed_Idle)$/.test(p.a);o.c.play(p.a,once?{once:true,speed:POSES[p.a]?1:1.4}:{fade:.2});}}
+    if(o.c.mov==='Trepar')o.c.fase=(o.c.fase||0)+Math.abs(p.y-o.y)*dt*22;
+    if(o.c.mov==='Planear'&&!o.gl){o.gl=glider.clone();scene.add(o.gl);}if(o.gl){o.gl.visible=vis&&o.c.mov==='Planear';o.gl.position.set(o.x,o.y+2.05,o.z);o.gl.rotation.set(-.12,o.r,0,'YXZ');}
     o.c.lod(d);o.c.update(dt);
     const s=d<60&&project(o.x,o.y+2.3,o.z);if(s){o.el.style.display='';o.el.style.transform=`translate(${s[0]|0}px,${s[1]|0}px) translate(-50%,-100%)`;}else o.el.style.display='none';}
   if(!MP.room)return;MP.t-=dt;if(MP.t>0)return;MP.t=.1;
   if(!playing){if(MP.sent){MP.sent=false;MP.room.presence({p:null}).catch(()=>{});}return;}
   const m=activeM(),c=activeC();
-  MP.room.presence({p:{n:S.name||'Jugador',f:S.fac,c:S.cls,g:S.gen,lv:m?m.lvl:1,x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),y:+pl.y.toFixed(2),r:+pl.face.toFixed(2),a:c?c.curName:'Idle',s:MP.say,st:MP.sayAt,wb:wbPresence()}}).catch(()=>{});MP.sent=true;}
+  MP.room.presence({p:{n:S.name||'Jugador',f:S.fac,c:S.cls,g:S.gen,lv:m?m.lvl:1,x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),y:+pl.y.toFixed(2),r:+pl.face.toFixed(2),a:c?c.mov||c.curName:'Idle',s:MP.say,st:MP.sayAt,wb:wbPresence()}}).catch(()=>{});MP.sent=true;}
 function mpSay(i){MP.say=i;MP.sayAt=Date.now();say3D({x:pl.x,z:pl.z,c:{g:{position:{y:pl.y}}}},SAYS[i]);$('sayBox').classList.add('hide');MP.t=0;}
 $('pSay').onpointerdown=e=>{e.stopPropagation();if(!playing)return;const b=$('sayBox');b.innerHTML=SAYS.map((t,i)=>`<button class="opt" data-i="${i}">${esc(t)}</button>`).join('');b.classList.toggle('hide');
   b.querySelectorAll('button').forEach(x=>x.onpointerdown=ev=>{ev.stopPropagation();mpSay(+x.dataset.i);});};

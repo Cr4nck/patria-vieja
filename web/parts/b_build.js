@@ -32,13 +32,23 @@ const groundTex=new THREE.CanvasTexture(groundCanvas);groundTex.colorSpace=THREE
   const far=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000),new THREE.MeshStandardMaterial({color:0x7d8f58,roughness:1}));far.rotation.x=-Math.PI/2;far.position.y=-1.5;far.userData.keep=1;scene.add(far);}
 /* cerro Santa Lucía */
 {const geo=new THREE.PlaneGeometry(HILL.r*2+6,HILL.r*2+6,LOW?60:90,LOW?60:90);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;const col=[];
-  for(let i=0;i<p.count;i++){const x=p.getX(i)+HILL.x,z=p.getZ(i)+HILL.z,h=hillH(x,z);p.setY(i,h>0?h:-.3);const r=h/HILL.h,n=vnoise(x*.2,z*.2);
+  for(let i=0;i<p.count;i++){const x=p.getX(i)+HILL.x,z=p.getZ(i)+HILL.z,h=hillH(x,z);p.setY(i,h>0?h-3*suav(.05,.4,enPenon(x,z)):-.3);const r=h/HILL.h,n=vnoise(x*.2,z*.2);
     const rock=r>.45&&n>.55;const c=new THREE.Color().setRGB(rock?.6:.40+n*.08,rock?.57:.58+n*.06,rock?.5:.27);col.push(c.r,c.g,c.b);}
   geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,withDetail(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,map:detailTex}),40));m.position.set(HILL.x,0,HILL.z);m.receiveShadow=true;m.castShadow=true;scene.add(m);
   const rg=new THREE.DodecahedronGeometry(1,0);const rm=new THREE.InstancedMesh(rg,new THREE.MeshStandardMaterial({color:0x9c9080,roughness:.9,flatShading:true}),70);const o=new THREE.Object3D();
-  for(let i=0;i<70;i++){const a=rnd()*6.28,d=8+rnd()*48;const x=HILL.x+Math.cos(a)*d,z=HILL.z+Math.sin(a)*d;const s=1.2+rnd()*3.5;o.position.set(x,hillH(x,z)-s*.3,z);o.rotation.set(rnd()*3,rnd()*3,rnd()*3);o.scale.set(s,s*.7,s);o.updateMatrix();rm.setMatrixAt(i,o.matrix);if(s>2.5)CIRC.push([x,z,s*.8]);}
+  for(let i=0;i<70;i++){const a=rnd()*6.28,d=8+rnd()*48;let x=HILL.x+Math.cos(a)*d,z=HILL.z+Math.sin(a)*d;const s=1.2+rnd()*3.5;if(enPenon(x,z)){x=2*HILL.x-x;z=2*HILL.z-z;}   /* el peñón queda libre para trepar */ o.position.set(x,hillH(x,z)-s*.3,z);o.rotation.set(rnd()*3,rnd()*3,rnd()*3);o.scale.set(s,s*.7,s);o.updateMatrix();rm.setMatrixAt(i,o.matrix);if(s>2.5)CIRC.push([x,z,s*.8]);}
   rm.castShadow=rm.receiveShadow=true;scene.add(rm);}
+
+/* el peñón: malla propia, más fina y con facetas de roca */
+{const nr=LOW?84:130,na=LOW?64:104,v=[],c=[],ix=[],A=PENON.borde+.04,R=HILL.r+1,col=new THREE.Color();
+  for(let i=0;i<=nr;i++)for(let k=0;k<=na;k++){const a=PENON.a-A+2*A*k/na+(i%2)*A/na*.6,r=3+(R-3)*i/nr,x=HILL.x+Math.cos(a)*r,z=HILL.z+Math.sin(a)*r,h=hillH(x,z),e=.7;
+    const p=Math.hypot(hillH(x+e,z)-hillH(x-e,z),hillH(x,z+e)-hillH(x,z-e))/(2*e),roca=suav(1.1,1.9,p),n=vnoise(x*.5,z*.5+h*.35),m=vnoise(a*30,h*.25);
+    const q=roca*.35;v.push(x+(hash(i,k)-.5)*q,h-(enPenon(x,z)<.03?.25:0),z+(hash(k,i)-.5)*q);
+    col.setRGB(lerp(.40+n*.08,.50+m*.20+n*.05,roca),lerp(.60+n*.06,.40+m*.17+n*.05,roca),lerp(.27,.31+m*.14,roca));c.push(col.r,col.g,col.b);
+    if(i<nr&&k<na){const o=i*(na+1)+k;ix.push(o,o+1,o+na+1,o+1,o+na+2,o+na+1);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true,side:THREE.DoubleSide}));m.receiveShadow=m.castShadow=true;scene.add(m);}
 
 /* ---------- Agua ---------- */
 const waterMat=new THREE.ShaderMaterial({uniforms:{t:WIND,sunDir:{value:SUN}},transparent:true,
@@ -99,7 +109,7 @@ function addTree(x,z,kind,s=1){TREES.push({x,z,kind,s});}
 for(const i of BI)for(const j of BJ){const sp=SPECIAL[i+','+j];if(sp==='plaza')continue;const n=sp?1:2+((rnd()*3)|0);for(let k=0;k<n;k++)addTree(i*P+(rnd()-.5)*20,j*P+(rnd()-.5)*20,'naranjo',1+rnd()*.5);}
 for(let x=-250;x<200;x+=9){addTree(x,CANADA.z0+4,'alamo',1+rnd()*.25);addTree(x+4,CANADA.z1-4,'alamo',1+rnd()*.25);}
 for(let x=-300;x<340;x+=14+rnd()*12){if(x>BRIDGE.x0-12&&x<BRIDGE.x1+12)continue;addTree(x,RIVER.z1+6+rnd()*4,'sauce',1+rnd()*.3);addTree(x+5,RIVER.z0-7-rnd()*5,'sauce',1+rnd()*.3);}
-for(let k=0;k<26;k++){const a=rnd()*6.28,d=10+rnd()*50;const x=HILL.x+Math.cos(a)*d,z=HILL.z+Math.sin(a)*d;addTree(x,z,rnd()>.5?'quillay':'naranjo',1+rnd()*.6);}
+for(let k=0;k<26;k++){const a=rnd()*6.28,d=10+rnd()*50;let x=HILL.x+Math.cos(a)*d,z=HILL.z+Math.sin(a)*d;if(enPenon(x,z)){x=2*HILL.x-x;z=2*HILL.z-z;}addTree(x,z,rnd()>.5?'quillay':'naranjo',1+rnd()*.6);}
 for(let k=0;k<160;k++){const x=-320+rnd()*680,z=-370+rnd()*700;if(x>-250&&x<200&&z>-228&&z<255)continue;if(z>RIVER.z0-10&&z<RIVER.z1+10)continue;if(Math.hypot(x-HILL.x,z-HILL.z)<HILL.r+4)continue;addTree(x,z,rnd()>.3?'quillay':'alamo',1+rnd()*.7);}
 for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.25);
 (function buildTrees(){   // los árboles se dibujan en b4_entorno.js; aquí van los choques y las naranjas
@@ -124,7 +134,7 @@ for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.2
 const LANDMARKS=[];
 function church(x,z,ry,name,col=0xf1eadb){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
   const wm=new THREE.MeshStandardMaterial({color:col,roughness:.85});
-  box(14,12,30,wm,0,0,0,g);gable(14.8,5,31,M.roof,0,12,0,g,Math.PI/2);
+  box(14,12,30,wm,0,0,0,g);gable(31,5,14.8,M.roof,0,12,0,g,Math.PI/2);
   box(16,15,2,wm,0,0,15.5,g);gable(16,4,2,wm,0,15,15.5,g);box(4,7,.4,M.wood,0,0,16.6,g);
   box(6.5,24,6.5,wm,-9,0,13,g);box(7,1,7,M.stoneP,-9,24,13,g);box(5,5,5,wm,-9,25,13,g);pyramid(5.6,5,M.roof,-9,30,13,g);
   const bell=new THREE.Mesh(new THREE.SphereGeometry(.9,10,8,0,6.3,0,1.7),M.gold);bell.position.set(-9,26.6,15.6);g.add(bell);
