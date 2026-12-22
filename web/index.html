@@ -713,11 +713,11 @@ function rgb2hsl(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0;
 function recolor(model,rules){const key=model+JSON.stringify(rules||[]);if(MATC[key])return MATC[key];
   let base=null;MODELS[model].scene.traverse(o=>{if(o.isMesh&&o.material.map&&!base)base=o.material.map;});
   let tex=base;
-  if(rules&&rules.length){const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(base.image,0,0,S,S);
+  if(rules&&rules.length){const S=DETALLADOS.includes(model)?1024:256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(base.image,0,0,S,S);
     const id=g.getImageData(0,0,S,S),d=id.data,tc=new THREE.Color();
-    const R=rules.map(r=>{tc.set(r.to);return{h0:r.h[0],h1:r.h[1],sMin:r.sMin??.18,hsl:tc.getHSL({}),l:r.l??.1,lMax:r.lMax??1}});
+    const R=rules.map(r=>{tc.set(r.to);return{h0:r.h[0],h1:r.h[1],sMin:r.sMin??.18,hsl:tc.getHSL({}),l:r.l??.1,lMax:r.lMax??1,sMax:r.sMax??1,no:r.no,solo:r.solo}});
     for(let i=0;i<d.length;i+=4){const [h,s,l]=rgb2hsl(d[i]/255,d[i+1]/255,d[i+2]/255);
-      for(const r of R){if(s>=r.sMin&&h>=r.h0&&h<=r.h1&&l<=r.lMax){tc.setHSL(r.hsl.h,Math.min(1,r.hsl.s*(.6+s*.6)),clamp(r.hsl.l+(l-.42)*.85+r.l,0,1));d[i]=tc.r*255;d[i+1]=tc.g*255;d[i+2]=tc.b*255;break;}}}
+      for(const r of R){if(r.no||r.solo){const x=(i/4%S)/S,y=(i/4/S|0)/S;if(r.solo&&(y<r.solo[0]||y>r.solo[1]))continue;if(r.no&&x>r.no[0]&&y>r.no[1]&&x<r.no[2]&&y<r.no[3])continue;}if(s>=r.sMin&&s<=r.sMax&&h>=r.h0&&h<=r.h1&&l<=r.lMax){tc.setHSL(r.hsl.h,Math.min(1,r.hsl.s*(.6+s*.6)),clamp(r.hsl.l+(l-.42)*.85+r.l,0,1));d[i]=tc.r*255;d[i+1]=tc.g*255;d[i+2]=tc.b*255;break;}}}
     g.putImageData(id,0,0);tex=new THREE.CanvasTexture(c);tex.flipY=base.flipY;tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.LinearFilter;}
   return MATC[key]=toon(tex);}
 const ROG=['Knife_Offhand','1H_Crossbow','2H_Crossbow','Knife','Throwable'];
@@ -1010,15 +1010,15 @@ function vestir(root,r){root.updateMatrixWorld(true);
   pon('head',GORROS,r.gorro,1.242);pon('chest',TORSOS,r.torso,.973);pon('chest',ESPALDAS,r.espalda,.973);pon('chest',JOYAS,r.joya,.973);}
 
 /* =========================================================
-   PERSONAJES DETALLADOS (O'Higgins y Lautaro). En prueba: solo aparecen con ?personajes en el link.
+   PERSONAJES DETALLADOS (O'Higgins y la base de los personajes mapuche). En prueba: solo aparecen con ?personajes en el link.
    Modelos creados con Meshy (CC BY 4.0), aligerados y pintados para el juego (herramientas en herramientas/personajes/).
    Usan los mismos huesos que los demás, pero con otras medidas: por eso las animaciones se adaptan al cargar.
    ========================================================= */
-const DETALLADOS=['OHiggins','Lautaro'];for(const n of DETALLADOS)ACC[n]=[];
+const DETALLADOS=['OHiggins','Mapuche'];for(const n of DETALLADOS)ACC[n]=[];
 /* Borde más delgado: con el normal se tapan los detalles de la cara y la ropa. */
 const OUTLINE_FINO=OUTLINE.clone();OUTLINE_FINO.onBeforeCompile=s=>{OUTLINE.onBeforeCompile(s);s.vertexShader=s.vertexShader.replace('(0.022+dz)','(0.009+dz*.4)');};
 const VER_DETALLADOS=new URLSearchParams(location.search).has('personajes');
-const SUELO={OHiggins:.035,Lautaro:.018};/* para que los pies no se hundan */
+const SUELO={OHiggins:.035,Mapuche:.018};/* para que los pies no se hundan */
 /* Copia las animaciones comunes: conserva los giros de cada hueso y solo ajusta el vaivén de la cadera al largo de sus piernas. */
 function adaptarClips(model){
   const de=n=>MODELS.Knight.scene.getObjectByName(n),a=MODELS[model].scene.getObjectByName('hips').position,b=de('hips').position,k=a.y/b.y;const out={};
@@ -1029,12 +1029,20 @@ function adaptarClips(model){
   return out;}
 const CLIPS_DE={};
 const clipDe=(model,n)=>{const C=DETALLADOS.includes(model)?(CLIPS_DE[model]||(CLIPS_DE[model]=adaptarClips(model))):CLIPS;return C[n]||C.Idle;};
-/* Zona de prueba: los dos en la Plaza, junto a la partida, turnándose posturas para verlos moverse. */
+/* Un mismo modelo para los personajes mapuche; cambian el color de la manta y el pelo. */
+const MANTA=[.6,.8],GASTADA={h:[0,1],sMin:0,sMax:.22,lMax:.5,solo:[.35,.56]},CANAS={h:[0,1],sMin:0,sMax:.3,lMax:.2,to:0xdedbd6,l:0,solo:[0,.35],no:[.19,.155,.31,.19]};/* solo: franja de la textura; no: los ojos no se tocan */
+const MAPUCHES={weychafe:{model:'Mapuche',weapon:'lance',h:1.84},
+  toki:{model:'Mapuche',rules:[{h:MANTA,to:0xd8383c,l:0,sMin:.06},{...GASTADA,to:0xd8383c,l:0}],weapon:'lance',h:1.95},
+  lonko:{model:'Mapuche',rules:[{h:MANTA,to:0x6a6460,l:.02,sMin:.06},{...GASTADA,to:0x6a6460,l:.02},CANAS],h:1.85}};
+function usarDetallados(){if(!VER_DETALLADOS)return;
+  const poner=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n);};
+  poner(LOOK.weychafe,MAPUCHES.weychafe);poner(LOOK.toki,MAPUCHES.toki);poner(NPCS.find(n=>n.id==='lonko').look,MAPUCHES.lonko);}
+/* Zona de prueba: todos en la Plaza, junto a la partida, turnándose posturas para verlos moverse. */
 const POSTURAS=['1H_Melee_Attack_Chop','Block','Cheer','1H_Melee_Attack_Slice_Diagonal'];
 function zonaDetallados(){
   if(!VER_DETALLADOS)return;const nota='Estoy a prueba: dime si te gusta cómo me veo. (Modelo creado con Meshy, CC BY 4.0)';
   const x0=pl.x,z0=pl.z,f=pl.face,ad=[Math.sin(f),Math.cos(f)],la=[ad[1],-ad[0]];
-  [['ohiggins',"Bernardo O'Higgins",{model:'OHiggins',h:1.85,weapon:'sword'},1.5],['lautaro','Lautaro',{model:'Lautaro',h:1.85,weapon:'lance'},-1.5]].forEach(([id,name,look,s],i)=>{
+  [['ohiggins',"Bernardo O'Higgins",{model:'OHiggins',h:1.85,weapon:'sword'},4.2],['weychafe','El weychafe',MAPUCHES.weychafe,1.4],['toki','El toki',MAPUCHES.toki,-1.4],['lonko','El lonko',MAPUCHES.lonko,-4.2]].forEach(([id,name,look,s],i)=>{
     const x=x0+ad[0]*4.5+la[0]*s,z=z0+ad[1]*4.5+la[1]*s,c=new Char(look);c.g.position.set(x,H(x,z),z);
     const el=document.createElement('div');el.className='lbl';el.innerHTML=`<span class="mk"></span>${esc(name)}<em>Personaje de prueba</em>`;$('labels').append(el);
     const n={d:{id:'prueba_'+id,name,role:'Personaje de prueba',pos:[x,z],look,say:nota},c,x,z,el,mk:el.querySelector('.mk')};
@@ -2805,7 +2813,7 @@ async function boot(saved){
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const geo=new THREE.PlaneGeometry(3.2,1.6,8,1);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,-x*x*.12);}geo.rotateX(-Math.PI/2);geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:t,side:THREE.DoubleSide}));m.castShadow=true;glider.add(m);}
   glider.visible=false;scene.add(glider);
-  PORT=portraits(Object.fromEntries(Object.keys(KIT).map(k=>[k,LOOK[k]])));
+  usarDetallados();PORT=portraits(Object.fromEntries(Object.keys(KIT).map(k=>[k,LOOK[k]])));
   paintMap();paintMapSur();applyQuality(QMODE);
   $('ltxt').textContent='Preparando los gráficos…';await Promise.race([warmShaders(),new Promise(r=>setTimeout(r,8000))]);
   S=fresh(null);spawnNPCsTitle();

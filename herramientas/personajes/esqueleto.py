@@ -110,4 +110,4 @@ def hacer(k,out):
     glb=struct.pack('<III',0x46546C67,2,28+len(js)+len(buf))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(buf),0x4E4942)+buf
     open(f'{DIR}/{out}.glb','wb').write(glb);json.dump({'glb':base64.b64encode(glb).decode()},open(WEB/f'{out}.json','w'))
     print(out,len(P),'vert',len(F),'tri',len(glb)//1024,'KB glb',{a:b.round(2).tolist() for a,b in J.items() if not a.endswith('.l')})
-hacer('oh','OHiggins');hacer('la','Lautaro')
+hacer('oh','OHiggins');hacer('la','Mapuche')
