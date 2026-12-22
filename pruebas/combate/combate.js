@@ -39,7 +39,7 @@ Object.assign(LOOK,{
   du_escudo:{model:'Knight',rules:[{h:[.93,1],to:0x4a5a7a},{h:[0,.04],to:0x4a5a7a}],weapon:'sword',shield:'Rectangle_Shield',h:1.9},
   du_toro:{model:'Barbarian',rules:[{h:BL,to:0xa8481e}],weapon:'lance',h:2},
   du_cura:{model:'Mage',rules:[{h:PU,to:0x2f8a4a}],weapon:'staff',h:1.76},
-  du_fusilero:{model:'Rogue',rules:[{h:GR,to:0xb3262f}],weapon:'crossbow',h:1.76},
+  du_fusilero:{model:'Rogue',rules:[{h:GR,to:0xb3262f}],fusil:1,h:1.76},
   du_maestro:{model:'Knight',rules:[{h:[.93,1],to:0x8a2a5a},{h:[0,.04],to:0x8a2a5a}],show:['Knight_Helmet','2H_Sword'],h:2.7}
 });
 /* vida, velocidad, daño y tiempo de aviso de cada papel */
@@ -78,7 +78,7 @@ const camAng=()=>camS.yaw+Math.PI;
 const distPC=()=>clamp(1.45/Math.tan(Math.max(.1,camS.pitch)),2,13);
 const HAB={
   guerrero:[{ic:'➹',n:'Carga',cd:6,tipo:'linea',largo:6.4,ancho:2.4,d:'Embiste en línea recta y rompe escudos.'},{ic:'✦',n:'Grito de batalla',tipo:'propio',radio:6,d:'Golpea fuerte a todos los que te rodean.'}],
-  cazador:[{ic:'➶',n:'Tiro perforante',cd:6,tipo:'linea',largo:20,ancho:1.5,d:'Atraviesa a todos en línea y rompe escudos.'},{ic:'✦',n:'Lluvia de virotes',tipo:'zona',radio:4,alcance:13,d:'Cae donde apuntas y el escudo no la para.'}],
+  cazador:[{ic:'➶',n:'Tiro perforante',cd:6,tipo:'linea',largo:20,ancho:1.5,d:'Atraviesa a todos en línea y rompe escudos.'},{ic:'✦',n:'Lluvia de flechas',tipo:'zona',radio:4,alcance:13,d:'Cae donde apuntas y el escudo no la para.'}],
   hierbatero:[{ic:'✚',n:'Jardín de hierbas',cd:9,tipo:'zona',radio:3.6,alcance:9,d:'Te cura si estás dentro y daña a los rivales.'},{ic:'✦',n:'Raíces',tipo:'linea',largo:14,ancho:3,d:'Amarra a todos los que alcanza y rompe escudos.'}]
 };
 const hab=s=>HAB[S.cls][s==='s1'?0:1];
@@ -99,12 +99,16 @@ function lanza(s,ang,dist){if(!lista(s))return;const m=activeM(),c=activeC(),h=h
   const enLinea=(largo,ancho,mult,st)=>{for(const f of foes){if(f.state==='down')continue;const ex=f.x-x0,ez=f.z-z0,a=ex*dx+ez*dz,l=Math.abs(ex*dz-ez*dx);if(a>-.5&&a<largo+.5&&l<ancho/2+.5)golpea(f,mult,st,{rompe:true});}};
   if(S.cls==='guerrero'&&s==='s1'){c.play('1H_Melee_Attack_Stab',{once:true,speed:1.3});pl.dash=.42;pl.inv=.45;pl.skillDash=true;pl.dashHit=new Set();pl.dashDir.set(dx,0,dz);}
   else if(S.cls==='guerrero'){c.play('2H_Melee_Attack_Spin',{once:true,lock:.7,speed:1.3});pl.inv=.7;luego(300,()=>{ring(pl.x,pl.z,0xffd66a,h.radio,.6);for(const f of foes)if(f.state!=='down'&&Math.hypot(f.x-pl.x,f.z-pl.z)<h.radio+.4)golpea(f,4,1.4,{rompe:true});SFX.hit();});}
-  else if(S.cls==='cazador'&&s==='s1'){c.play('1H_Melee_Attack_Stab',{once:true,speed:1.2,lock:.45});luego(180,()=>{for(let i=1;i<=14;i++)burst(x0+dx*i*h.largo/14,1.2,z0+dz*i*h.largo/14,0xffe08a,2,.8,.4,.8);enLinea(h.largo,h.ancho,2.8,.5);SFX.hit();});}
-  else if(S.cls==='cazador'){c.play('Throw',{once:true,speed:1.3,lock:.5});const d=Math.min(h.alcance,dist),x=x0+dx*d,z=z0+dz*d;for(let i=0;i<6;i++)luego(350+i*260,()=>{ring(x,z,0xffe08a,h.radio,.35);for(let k=0;k<4;k++){const a=rnd()*6.28,r=rnd()*h.radio;burst(x+Math.sin(a)*r,.4,z+Math.cos(a)*r,0xfff0b0,4,4,.4);}for(const f of foes)if(f.state!=='down'&&Math.hypot(f.x-x,f.z-z)<h.radio+.3)golpea(f,1.05,.15,{arriba:true});});}
+  else if(S.cls==='cazador'&&s==='s1'){const ms=poseTiro(c,'Tiro_Arco_Fuerte',2.2);luego(ms,()=>{flechazo(x0,z0,dx,dz,h.largo);tone(900,.08,'triangle',.05,-600);for(let i=1;i<=14;i++)burst(x0+dx*i*h.largo/14,1.2,z0+dz*i*h.largo/14,0xffe08a,2,.8,.4,.8);enLinea(h.largo,h.ancho,2.8,.5);SFX.hit();});}
+  else if(S.cls==='cazador'){poseTiro(c,'Tiro_Arco_Alto',1.4);const d=Math.min(h.alcance,dist),x=x0+dx*d,z=z0+dz*d;for(let i=0;i<6;i++)luego(60+i*260,()=>lluvia('arco',x,z,h.radio*.85,4));for(let i=0;i<6;i++)luego(350+i*260,()=>{ring(x,z,0xffe08a,h.radio,.35);for(let k=0;k<4;k++){const a=rnd()*6.28,r=rnd()*h.radio;burst(x+Math.sin(a)*r,.4,z+Math.cos(a)*r,0xfff0b0,4,4,.4);}for(const f of foes)if(f.state!=='down'&&Math.hypot(f.x-x,f.z-z)<h.radio+.3)golpea(f,1.05,.15,{arriba:true});});}
   else if(s==='s1'){c.play('Spellcast_Raise',{once:true,speed:1.3,lock:.5});const d=Math.min(h.alcance,dist),x=x0+dx*d,z=z0+dz*d;ring(x,z,0x8af08a,h.radio,4);
     for(let i=0;i<5;i++)luego(200+i*750,()=>{burst(x,.4,z,0x8af08a,8,3.5,.6);if(Math.hypot(pl.x-x,pl.z-z)<h.radio){const me=activeM(),v=Math.round(maxHp(me)*.08);me.hp=Math.min(maxHp(me),me.hp+v);popNum(pl.x,pl.y+2.2,pl.z,'+'+v,'h');SFX.heal();}for(const f of foes)if(f.state!=='down'&&Math.hypot(f.x-x,f.z-z)<h.radio+.3)golpea(f,.7,0,{arriba:true});});}
   else{c.play('Spellcast_Shoot',{once:true,lock:.5});luego(220,()=>{for(let i=1;i<=10;i++)burst(x0+dx*i*1.4,.4,z0+dz*i*1.4,0x6ae06a,4,2,.7);enLinea(h.largo,h.ancho,2.6,2.4);SFX.hit();});}
   refreshSkills();}
+/* la flecha del tiro perforante: solo se ve; el daño lo pone la habilidad */
+const FLECHAS=[];
+function flechazo(x,z,dx,dz,largo){const m=tiroNuevo('arco');m.scale.setScalar(1.7);m.position.set(x+dx,1.3,z+dz);m.lookAt(x+dx*9,1.3,z+dz*9);scene.add(m);FLECHAS.push({m,dx,dz,q:largo});}
+const tirosBase=updShots;updShots=function(dt){tirosBase(dt);for(let i=FLECHAS.length-1;i>=0;i--){const f=FLECHAS[i],p=75*dt;f.q-=p;f.m.position.x+=f.dx*p;f.m.position.z+=f.dz*p;if(f.q<=0){scene.remove(f.m);FLECHAS.splice(i,1);}}};
 /* ataque normal: siempre sale hacia donde apuntas */
 const ATQ={ang:null};
 function angAtaque(){if(ATQ.ang!==null)return ATQ.ang;return isTouch?haciaCercano(S.cls==='guerrero'?6:20).ang:camAng();}
@@ -112,7 +116,8 @@ attack=function(){const c=activeC(),m=activeM();if(!DU.activa||paused||!pl.groun
   if(pl.comboT<=0)pl.combo=0;const ci=pl.combo%3;pl.combo++;pl.comboT=1.1;const ang=pl.face=angAtaque();
   const luego=(ms,fn)=>setTimeout(()=>{if(DU.vez===vez&&DU.activa){pl.face=ang;fn();}},ms);
   if(k.range==='melee'){c.play(['1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Chop','1H_Melee_Attack_Stab'][ci],{once:true,speed:1.55*sp});SFX.swing();luego(200/sp,()=>meleeHit(W.reach||2.7,1,[1,1.15,1.5][ci],0));return;}
-  c.play(k.range==='bolt'?'1H_Melee_Attack_Stab':'Spellcast_Shoot',{once:true,speed:(k.range==='bolt'?1.7:1.5)*sp});SFX.swing();luego(k.range==='bolt'?140:220,()=>shoot(null,k.range==='bolt'));};
+  if(k.range==='bolt'){const ms=poseTiro(c,'Tiro_Arco',1.25*sp);luego(ms,()=>{tone(900,.06,'triangle',.04,-500);shoot(null,true);});return;}
+  c.play('Spellcast_Shoot',{once:true,speed:1.5*sp});SFX.swing();luego(220,()=>shoot(null,false));};
 useSlot=function(s){if(s!=='s1'&&s!=='s2')return;if(!lista(s)){if(DU.activa&&!paused)tone(200,.08,'square',.03);return;}APU.hab=s;APU.tactil=false;APU.cancela=false;};
 function sueltaHab(s){if(APU.hab!==s||APU.tactil)return;APU.hab=null;lanza(s,camAng(),distPC());}
 addEventListener('keydown',e=>{if(!playing||paused||e.repeat)return;if(e.code==='KeyQ')useSlot('s1');if(e.code==='KeyE')useSlot('s2');});
@@ -148,7 +153,7 @@ function camSigue(dt){mirando-=dt;if(!isTouch||mirando>0||look.id!==null||ATQ.an
   let d=Math.atan2(f.x-pl.x,f.z-pl.z)-camAng();d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>.45)camS.yaw+=Math.sign(d)*Math.min(Math.abs(d)-.45,1.3*dt);}
 
 /* saltar corta tu propio ataque: si no, pegado al rival no alcanzas a saltar los anillos */
-const saltoBase=jump;jump=function(){if(!playing||paused)return;const c=activeC();if(pl.ground&&/Attack|Spell|Throw|Block/.test(c.curName))c.lock=0;saltoBase();};
+const saltoBase=jump;jump=function(){if(!playing||paused)return;const c=activeC();if(pl.ground&&/Attack|Spell|Throw|Tiro|Block/.test(c.curName))c.lock=0;saltoBase();};
 {const v=$('bJump'),b=v.cloneNode(true);v.replaceWith(b);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jump();});}
 
 /* ---------- Daño a los rivales: escudo, romper guardia y cortar la curación ---------- */
@@ -168,7 +173,8 @@ foeDown=function(f){f.state='down';f.t=0;sueltaAviso(f);f.c.play('Sit_Floor_Down
 
 /* ---------- Rivales ---------- */
 function sueltaAviso(f){if(f.av){quitaAviso(f.av);f.av=null;}if(f.hilo){scene.remove(f.hilo);f.hilo=null;}if(f.state!=='down'&&f.state!=='chase'){f.state='chase';f.t=.5;}}
-function pon(rol,x,z,aspecto){const R=ROL[rol],f=spawnFoe(x,z,5,aspecto||'du_'+rol,{});Object.assign(f,{rol,name:R.n,max:R.hp,hp:R.hp,ranged:false,face:0,state:'chase',t:.8+rnd()*.8,abre:0,sana:0,tSana:3,lado:rnd()<.5?-1:1,n:0});
+function daFusil(c){const m=c.root.getObjectByName('handslotr');if(!m)return;const caja=stickFrom(1.35,0x6a4024),canon=stickFrom(2,0x4a4e58);canon.scale.multiplyScalar(1);canon.children[0]&&canon.children[0].scale.set(.6,1,.6);m.add(caja,canon);}
+function pon(rol,x,z,aspecto){const R=ROL[rol],f=spawnFoe(x,z,5,aspecto||'du_'+rol,{});if(LOOK[aspecto||'du_'+rol].fusil)daFusil(f.c);Object.assign(f,{rol,name:R.n,max:R.hp,hp:R.hp,ranged:false,face:0,state:'chase',t:.8+rnd()*.8,abre:0,sana:0,tSana:3,lado:rnd()<.5?-1:1,n:0});
   f.el.querySelector('span').textContent=R.n;if(rol==='maestro')Object.assign(f,{boss:true,met:true,called:true,intro:[]}),f.el.style.display='none';return f;}
 const gira=(f,ang,vel,dt)=>{let d=ang-f.face;d=Math.atan2(Math.sin(d),Math.cos(d));f.face+=clamp(d,-vel*dt,vel*dt);return Math.abs(d);};
 function anda(f,ang,vel,dt,cara=true){const nx=f.x+Math.sin(ang)*vel*dt,nz=f.z+Math.cos(ang)*vel*dt;const fc=f.face;let choca=false;

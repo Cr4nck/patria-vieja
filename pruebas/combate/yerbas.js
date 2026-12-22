@@ -22,6 +22,7 @@ H=function(x,z){return enYB(x)?0:_H(x,z);};
 blocked=function(x,z,r){if(!enYB(x))return _bl(x,z,r);if(x>CASA[0]-r&&x<CASA[2]+r&&z>CASA[1]-r&&z<CASA[3]+r)return true;if(r<=.1)return false;/* la cámara pasa sobre las cosas bajas */
   for(const o of OB)if(Math.hypot(x-o[0],z-o[1])<o[2]+r)return true;return false;};
 setZone=function(z){_sz(enYB(pl.x)?'yb':z);};placeName=function(x,z){return enYB(x)?'Yerbas Buenas':_pn(x,z);};
+const _et=entornoTick;entornoTick=function(dt,x,z){if(!enYB(x)){aireLugar='';return _et(dt,x,z);}for(const l of LOTES)l.m.visible=false;hemi.groundColor.setHex(0x33402e);};/* aquí la luz la pone luz() */
 audioTick=function(dt,z,x,y){AMB.bell=99;_at(dt,z==='yb'?'stgo':z,x,y);};
 tapa=(x,z)=>{for(const o of OB)if(Math.hypot(x-o[0],z-o[1])<o[2])return true;return false;};
 const matVista=matAviso(0xffd84a,.3),matNiebla=new THREE.MeshBasicMaterial({color:0xbfd0ea,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}),matBrillo=new THREE.MeshBasicMaterial({color:0xff9a3a,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending});

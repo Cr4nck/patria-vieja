@@ -16,7 +16,7 @@ cat <<'X'
 X
 cat $P/a_world.js
 echo "await new Promise(r=>setTimeout(r,60));"
-for f in b_build c_chars b2_sur b3_valpo d_data d2_gear d3_extra e_game f_ui g_multi h_jefes; do cat $P/$f.js; done
+for f in $(grep '^cat parts/b_build.js' $P/../build.sh | grep -o 'parts/[a-z0-9_]*\.js'); do cat $P/../$f; done   # las mismas piezas, en el mismo orden que el juego
 cat combate.js $N.js
 echo "</script>"
 echo "</body></html>"
