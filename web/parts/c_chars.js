@@ -38,6 +38,7 @@ function stickFrom(len=1.05,col=0x7a5232){const sw=weaponFrom('Knight','1H_Sword
   if(ax==='x')geo.rotateZ(Math.PI/2);if(ax==='z')geo.rotateX(Math.PI/2);
   const mid=bb.getCenter(new THREE.Vector3());const m=new THREE.Mesh(geo,new THREE.MeshToonMaterial({color:col,gradientMap:GRAD}));
   sw.updateMatrix();const inv=new THREE.Matrix4().copy(sw.matrix).invert();m.position.copy(mid.applyMatrix4(inv));m.castShadow=true;g.add(m);return g;}
+const masGrande=(o,k)=>{o.scale.multiplyScalar(k);o.position.multiplyScalar(k);return o;};
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
     const mat=recolor(def.model,def.rules);const show=new Set(def.show||[]);
@@ -45,16 +46,17 @@ class Char{
     for(const n of ACC[def.model]){if(!show.has(n)){const o=root.getObjectByName(n);if(o)o.visible=false;}}
     if(def.noCape){root.traverse(o=>{if(/_Cape$/.test(o.name))o.visible=false;});}
     const hr=root.getObjectByName('handslotr'),hl=root.getObjectByName('handslotl');
-    if(def.weapon==='sword'&&hr)hr.add(weaponFrom('Knight','1H_Sword'));
+    if(def.weapon==='sword'&&hr)hr.add(masGrande(weaponFrom('Knight','1H_Sword'),1.25));
     if(def.weapon==='stick'&&hr)hr.add(stickFrom());
     if(def.weapon==='lance'&&hr)hr.add(stickFrom(2.6,0xc9b27a));
-    if(def.weapon==='axe'&&hr)hr.add(weaponFrom('Barbarian','1H_Axe'));
+    if(def.weapon==='axe'&&hr)hr.add(masGrande(weaponFrom('Barbarian','1H_Axe'),1.55));
     if(def.weapon==='halberd'&&hr)hr.add(weaponFrom('Barbarian','2H_Axe'));
     if(def.weapon==='crossbow'&&hr)hr.add(weaponFrom('Rogue','1H_Crossbow'));
     if(def.weapon==='staff'&&hr)hr.add(weaponFrom('Mage','2H_Staff'));
+    colgarArmas(this,def,root);
     if(def.shield&&hl)hl.add(weaponFrom('Knight',def.shield));
     if(def.band){const head=root.getObjectByName('head');if(head){const t=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,24),new THREE.MeshToonMaterial({color:def.band,gradientMap:GRAD}));t.rotation.x=Math.PI/2;t.name='band';t.userData.fit=true;head.add(t);}}
-    const outs=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE)outs.push(o);});
+    const outs=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&!o.userData.sinBorde)outs.push(o);});
     this.meshes=outs;this.outs=[];for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
     if(!MHEIGHT[def.model]){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
     const sc=(def.h||1.75)/MHEIGHT[def.model];root.scale.setScalar(sc);
@@ -63,15 +65,18 @@ class Char{
     this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
     this.g.traverse(o=>{if(o.isMesh)o.userData.char=this;});
   }
-  act(n){return this.acts[n]||(this.acts[n]=this.mixer.clipAction(CLIPS[n]||CLIPS.Idle));}
+  act(n){return this.acts[n]||(this.acts[n]=this.mixer.clipAction(POSES[n]?CLIPS.Idle.clone():CLIPS[n]||CLIPS.Idle));}
   play(n,{once=false,fade=.15,speed=1,lock=0}={}){const a=this.act(n);if(this.cur===a&&!once)return;
     a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;a.timeScale=speed;a.setEffectiveWeight(1);a.play();
     if(this.cur&&this.cur!==a)this.cur.crossFadeTo(a,fade,false);this.cur=a;this.curName=n;
-    if(once)this.lock=lock||((CLIPS[n]?.duration||1)/speed);}
-  update(dt){if(this.lock>0){this.lock-=dt;}this.mixer.update(dt);}
+    if(this.hu&&POSES[n])this.pose={n,t:0,v:speed,w0:this.pw||0};
+    if(once)this.lock=lock||((POSES[n]?.d||CLIPS[n]?.duration||1)/speed);}
+  update(dt){if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);this.mixer.update(dt);if(this.hu)posar(this,dt);
+    if(this.filo)this.filo.tick(dt,this.lock>0&&/Melee/.test(this.curName));}
+  conEstela(col){const s=this.root.getObjectByName('handslotr');if(s&&!this.filo&&!this.hu)this.filo=new Estela(s,col);}
   set visible(v){this.g.visible=v;}
   lod(d){const sh=d<(LOW?22:38),ol=d<(LOW?35:60);if(sh!==this._sh){this._sh=sh;for(const m of this.meshes)m.castShadow=sh;}if(ol!==this._ol){this._ol=ol;for(const m of this.outs)m.visible=ol;}}
-  dispose(){scene.remove(this.g);this.mixer.stopAllAction();}
+  dispose(){scene.remove(this.g);if(this.filo)this.filo.quitar();this.mixer.stopAllAction();}
 }
 /* Retratos para la barra del equipo */
 function portraits(defs){const out={};try{const r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(128,128);r.setPixelRatio(1);r.toneMapping=THREE.ACESFilmicToneMapping;
