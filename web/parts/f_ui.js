@@ -152,6 +152,18 @@ function introHTML(first){const F=FAC[S.fac],sd=SIDE[S.fac];const sur=S.fac==='m
     ['🎁','Abre los <b>cofres</b> escondidos en Santiago y en el sur.',c(S.chests.length,CHESTS.length)],
     ['⭐',sur?`Suma a tu equipo al toki y defiende el <b>vado del Biobío</b> del jefe final.`:`Suma a tu equipo al mejor de tu bando y vence al <b>jefe final</b> en la Plaza de Armas.`,S.stage>=7?'<span class="oc ok">✓</span>':'']];
   return (first?STORY[S.fac](S.name):'')+`<div class="goals"><div class="gh">Tu aventura</div>${goals.map(g=>`<div class="g"><span class="gi">${g[0]}</span><span class="gt">${g[1]}</span>${g[2]}</div>`).join('')}</div>`;}
+/* Créditos y licencias de lo que usa el juego (las licencias MIT piden mostrar el aviso de copyright) */
+function showCredits(){$('helpBox').innerHTML=`<h3>Créditos y licencias</h3>
+<p>Un juego de <b>Mambitos Studio by jivl</b>.</p>
+<p><b>Personajes 3D:</b> <i>KayKit Adventurers</i>, de Kay Lousberg (kaylousberg.itch.io). Licencia CC0: de uso libre.</p>
+<p><b>Motor 3D:</b> Three.js, © 2010-2024 three.js authors. Licencia MIT.</p>
+<p><b>Imagen de portada:</b> creada con Claude (Anthropic) para Mambitos Studio.</p>
+<p><b>Música y sonidos:</b> los crea el propio juego mientras juegas.</p>
+<p><b>Historia:</b> los personajes y hechos de 1810 a 1814 son reales; los diálogos y las aventuras son inventados para el juego.</p>
+<p style="font-size:12px;opacity:.8">Licencia MIT de Three.js: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+<button class="ok" id="hOk">Volver</button>`;$('helpP').classList.remove('hide');paused=true;if(document.pointerLockElement)document.exitPointerLock();$('hOk').onclick=()=>{$('helpP').classList.add('hide');paused=false;};}
+$('mPriv').onclick=()=>window.open('privacidad.html','_blank','noopener');
+$('mCred').onclick=()=>{$('menuP').classList.add('hide');paused=false;showCredits();};
 function showHelp(){$('helpBox').innerHTML=`<h3>Cómo se juega</h3>${helpHTML()}<p>Los rivales no se lastiman: cuando pierden, <b>se rinden</b>. Si tu personaje pierde toda la vida, queda fuera de combate y entra otro del equipo.</p>${playing?introHTML(false):''}<button class="ok" id="hOk">Entendido</button>`;$('helpP').classList.remove('hide');paused=true;if(document.pointerLockElement)document.exitPointerLock();$('hOk').onclick=()=>{$('helpP').classList.add('hide');paused=false;};}
 
 /* ---------- Bucle principal ---------- */

@@ -84,6 +84,10 @@ func iniciar(m) -> void:
 	_boton("Cómo se juega", func():
 		mostrar(false)
 		main.ui.mostrar_historia("Cómo se juega", main.historia.ayuda(), Callable(), "", "Seguir"))
+	_boton("Créditos y licencias", func():
+		mostrar(false)
+		main.ui.mostrar_historia("Créditos y licencias", _creditos(), Callable(), "", "Volver"))
+	_boton("Privacidad", func(): OS.shell_open("https://cr4nck.github.io/patria-vieja/privacidad.html"))
 	_btn_dif = _boton("", func():
 		var orden := ["facil", "normal", "dificil"]
 		Partida.dificultad = orden[(orden.find(Partida.dificultad) + 1) % 3]
@@ -260,3 +264,16 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			mostrar(not _panel.visible)
 		get_viewport().set_input_as_handled()
+
+
+## Créditos de lo que usa el juego. La licencia MIT de Godot pide mostrar su aviso dentro del juego.
+func _creditos() -> String:
+	var t := "Un juego de [b]Mambitos Studio by jivl[/b].\n\n"
+	t += "[b]Personajes 3D:[/b] [i]KayKit Adventurers[/i], de Kay Lousberg (kaylousberg.itch.io). Licencia CC0: de uso libre.\n\n"
+	t += "[b]Motor del juego:[/b] Godot Engine (godotengine.org). Licencia MIT.\n\n"
+	t += "[b]Imagen de portada:[/b] creada con Claude (Anthropic) para Mambitos Studio.\n\n"
+	t += "[b]Música y sonidos:[/b] los crea el propio juego mientras juegas.\n\n"
+	t += "[b]Historia:[/b] los personajes y hechos de 1810 a 1814 son reales; los diálogos y las aventuras son inventados para el juego.\n\n"
+	t += "[font_size=13]" + Engine.get_license_text().replace("[", "[lb]") + "\n\n"
+	t += "Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved.[/font_size]"
+	return t
