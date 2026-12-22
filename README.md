@@ -45,3 +45,5 @@ Los textos y datos vienen de la web: `node herramientas/exportar_datos.js` vuelv
 3. ~~Wallmapu y bando mapuche, cofres, armas y armaduras, encargos «Se busca»~~ (listo). ~~Árbol de habilidades, bloqueo y maestros~~ (listo). ~~Mitos y leyendas de Chile y música~~ (listo).
 
 Personajes 3D: [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (CC0).
+
+O'Higgins y Lautaro (en prueba, `?personajes` en el link): modelos creados con [Meshy](https://www.meshy.ai), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligerados, pintados y animados para el juego.

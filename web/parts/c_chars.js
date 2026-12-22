@@ -57,7 +57,7 @@ class Char{
     if(def.shield&&hl)hl.add(weaponFrom('Knight',def.shield));
     if(def.band){const head=root.getObjectByName('head');if(head){const t=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,24),new THREE.MeshToonMaterial({color:def.band,gradientMap:GRAD}));t.rotation.x=Math.PI/2;t.name='band';t.userData.fit=true;head.add(t);}}
     const outs=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&!o.userData.sinBorde)outs.push(o);});
-    this.meshes=outs;this.outs=[];for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
+    this.meshes=outs;this.outs=[];for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
     if(!MHEIGHT[def.model]){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
     const sc=(def.h||1.75)/MHEIGHT[def.model];root.scale.setScalar(sc);
     if(def.band){const head=root.getObjectByName('head');head.updateMatrixWorld(true);const ws=new THREE.Vector3();head.getWorldScale(ws);const t=head.getObjectByName('band');t.scale.setScalar(.3/(ws.x*sc));t.position.y=.36/(ws.y*sc);}
@@ -65,7 +65,7 @@ class Char{
     this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
     this.g.traverse(o=>{if(o.isMesh)o.userData.char=this;});
   }
-  act(n){return this.acts[n]||(this.acts[n]=this.mixer.clipAction(POSES[n]?CLIPS.Idle.clone():CLIPS[n]||CLIPS.Idle));}
+  act(n){return this.acts[n]||(this.acts[n]=this.mixer.clipAction(POSES[n]?clipDe(this.def.model,'Idle').clone():clipDe(this.def.model,n)));}
   play(n,{once=false,fade=.15,speed=1,lock=0}={}){const a=this.act(n);if(this.cur===a&&!once)return;
     a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;a.timeScale=speed;a.setEffectiveWeight(1);a.play();
     if(this.cur&&this.cur!==a)this.cur.crossFadeTo(a,fade,false);this.cur=a;this.curName=n;

@@ -224,7 +224,7 @@ function startGame(fac,keep,opt){if(!keep){S=fresh(fac);Object.assign(S,opt);}S.
   camTgt.set(pl.x,pl.y+1.4,pl.z);
   if(!keep)setTimeout(()=>{info(F.introTitle,F.name,introHTML(true),()=>{info('Cómo se juega','',`${helpHTML()}<p>Busca el <b style="color:#f6d98a">!</b> amarillo y sigue el rayo de luz dorada: te lleva a tu misión.</p>`,()=>{if(!isTouch)$('lock').classList.remove('hide');});});$('iOk').textContent='¡Vamos!';flashBanner(F.place,F.year);},300);
   else if(!isTouch)$('lock').classList.remove('hide');
-  save();}
+  zonaDetallados();save();}
 $('cards').innerHTML=Object.entries(FAC).map(([k,f])=>`<button class="card" data-f="${k}" style="--c:${f.color}"><span class="y">${esc(f.year)}</span><b>${esc(f.place)}</b><span><strong>${esc(f.name)}.</strong> ${esc(f.blurb)}</span></button>`).join('');
 $('cards').querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{tone(523,.1);openCreate(b.dataset.f);});
 const CR={fac:null,gen:'m',cls:'guerrero',w:''};
@@ -251,7 +251,7 @@ function showContinue(){const el=$('cont');const slots=[1,2,3].map(loadSlot);
   el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{SLOT=+b.dataset.n;tone(523,.1);showNew(true);});}
 $('thelp').textContent=isTouch?'Joystick para moverte, arrastra para mirar. Recomendado: celular en horizontal.':'WASD para moverte, mouse para mirar, clic para atacar, E y Q para habilidades.';
 async function boot(saved){
-  const names=['Knight','Barbarian','Mage','Rogue','Rogue_Hooded'];let done=0;
+  const names=['Knight','Barbarian','Mage','Rogue','Rogue_Hooded',...(VER_DETALLADOS?DETALLADOS:[])];let done=0;
   await Promise.all(names.map(n=>fetch('m/'+n+'.json?v=2').then(r=>r.json()).then(j=>new Promise((res,rej)=>{const bin=Uint8Array.from(atob(j.glb),c=>c.charCodeAt(0)).buffer;
     window.createImageBitmap=undefined;try{loader.parse(bin,'',g=>{MODELS[n]=g;if(n==='Knight')for(const a of g.animations)CLIPS[a.name]=a;done++;$('lbar').style.width=(30+done/names.length*60)+'%';res();},rej);}finally{delete window.createImageBitmap;}}))));
   $('ltxt').textContent='Preparando a los personajes…';await new Promise(r=>setTimeout(r,20));
