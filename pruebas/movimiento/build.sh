@@ -2,7 +2,7 @@
 # Arma la prueba de movimiento: el juego de web/ tal cual está en esta rama, con una portada
 # que parte directo al pie del cerro Santa Lucía. Sale en sale/index.html, junto a los modelos.
 cd "$(dirname "$0")" && bash ../../web/build.sh && mkdir -p sale/m
-cp ../../web/m/{Knight,Barbarian,Mage,Rogue,Rogue_Hooded}.json sale/m/
+cp ../../web/m/{Knight,Barbarian,Mage,Rogue,Rogue_Hooded,Vecino}.json sale/m/
 python3 - <<'P'
 s=open('../../web/index.html').read();p=open('prueba.js').read()
 i=s.index('<title>');j=s.index('</title>')
