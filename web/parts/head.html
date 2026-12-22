@@ -285,6 +285,15 @@ body.vista #hud,body.vista #lock{visibility:hidden}
 @media (max-aspect-ratio:95/100){.lado,#perfP .lado{left:0;right:0;top:auto;bottom:0;width:auto;height:56%;border-width:4px 0 0;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}#perfP .lado{height:58%}#cBox{width:auto;padding-bottom:calc(68px + env(safe-area-inset-bottom))}.pie{left:0;right:0;bottom:env(safe-area-inset-bottom);padding:9px 12px 11px;gap:8px;background:#1c3488}.pie input{flex:1}.editar .pie .ok{flex:1}.pie .opt,.pie .ok{padding:11px 14px!important}.pfl{right:0;bottom:58%}#pfA{bottom:10px}.cas .bx{width:62px;height:62px}.cas img{width:52px;height:52px}
   #title.heroe{align-items:stretch;justify-content:flex-end;background:linear-gradient(180deg,#0b102080,#0b102000 25%,#0b102000 45%,#0b1020e0);padding:16px 16px 20px}#title.heroe .logo{position:absolute;top:22px;left:0;right:0;text-align:center}#title.heroe #cont{width:auto}#title.heroe #modo{align-items:center}#title.heroe #mAyuda{display:none}}
 @media (prefers-reduced-motion:reduce){.dado:active,.jugar:active{transform:none}}
+#ptsB{all:unset;box-sizing:border-box;position:absolute;left:50%;bottom:142px;transform:translateX(-50%);z-index:5;pointer-events:auto;cursor:pointer;white-space:nowrap;padding:7px 14px;border-radius:18px;background:linear-gradient(180deg,#ffe28a,#f0b030);border:2px solid #fff4c8;color:#3a2806;font:700 14px system-ui;box-shadow:0 3px 0 #a87414,0 0 16px #ffd25a80;animation:ptsB 1.8s ease-in-out infinite}
+#ptsB i{font-style:normal;margin-right:5px}#ptsB kbd{margin-left:4px;color:#fff;background:#3a2806;border:0}#ptsB.hide{display:none}
+@keyframes ptsB{50%{box-shadow:0 3px 0 #a87414,0 0 26px #ffd25a}}
+@media (max-height:500px){#ptsB{bottom:110px;font-size:12px;padding:5px 11px}}
+@media (max-aspect-ratio:3/4){#ptsB{bottom:214px}}
+.sens{display:flex;align-items:center;gap:12px;flex:1}.sens input{flex:1;min-width:0;height:28px;accent-color:#ffd25a;cursor:pointer}.sens output{min-width:48px;text-align:right;font-weight:700}
+.panel :focus-visible,.libre :focus-visible,#title :focus-visible{outline:4px solid #ffe08a!important;outline-offset:2px}
+#ptsB kbd,.tops kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:4px;font:700 12px system-ui;text-align:center}.tops kbd{margin-right:6px;background:#f2ead4;color:#222}.ayk{text-align:center;margin:0}
+@media (prefers-reduced-motion:reduce){#ptsB{animation:none}}
 </style>
 </head>
 <body>

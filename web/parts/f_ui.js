@@ -111,7 +111,7 @@ function closeMenu(){$('menuP').classList.add('hide');paused=false;if(!isTouch)$
 $('pMenu').onpointerdown=e=>{e.stopPropagation();openMenu();};
 $('mResume').onclick=closeMenu;
 $('mSave').onclick=()=>{S.pos=[pl.x,pl.z,pl.face];save();tone(880,.08);$('mSave').textContent='¡Partida guardada!';setTimeout(()=>$('mSave').textContent='Guardar partida',1600);};
-function refreshMenuOpts(){$('mDiff').textContent='Dificultad: '+DF().n;$('mQ').textContent='Calidad: '+QNAME[QMODE];$('mMus').textContent='Música: '+(OPT.music?'sí':'no');$('mSfx').textContent='Sonidos: '+(OPT.sfx?'sí':'no');}
+function refreshMenuOpts(){const np=porAprender();$('mTree').textContent='Árbol de habilidades y poderes'+(np?` · ${np} punto${np===1?'':'s'} por usar`:'');$('mDiff').textContent='Dificultad: '+DF().n;$('mQ').textContent='Calidad: '+QNAME[QMODE];$('mMus').textContent='Música: '+(OPT.music?'sí':'no');$('mSfx').textContent='Sonidos: '+(OPT.sfx?'sí':'no');}
 $('mDiff').onclick=()=>{const o=['facil','normal','dificil'];OPT.diff=o[(o.indexOf(OPT.diff||'normal')+1)%3];saveOpt();refreshMenuOpts();toast('Dificultad '+DF().n+': se nota en los rivales que aparezcan desde ahora');};
 $('mKeys').onclick=()=>{$('menuP').classList.add('hide');openKeys();};
 $('mTree').onclick=()=>{$('menuP').classList.add('hide');paused=false;openTree();};
@@ -165,12 +165,12 @@ let titleA=0;
 function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-(loop.last||now))/1000));loop.last=now;T+=dt;WIND.value=T;
   if(!playing){entornoTick(dt,VISTA.on?VISTA.x:0,VISTA.on?VISTA.z:0);if(ZONE==='sur')surTick(dt);audioTick(dt,ZONE,0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
     for(const n of npcs)n.c.update(dt);sun.position.set(camera.position.x+SUN.x*120,SUN.y*120,camera.position.z+SUN.z*120);sun.target.position.set(camera.position.x,0,camera.position.z);if(VISTA.on){vistaTick(dt);vistaDibuja();}else composer.render();return;}
-  setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);
+  tomarMouse();setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);
   adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
   if(!paused){updPlayer(dt);mythTick(dt);}updBlock(dt);
   if(!paused){for(const m of S.party){if(m.cd>0)m.cd=Math.max(0,m.cd-dt);}updShots(dt);updFields(dt);}
   activeC().update(dt);updFoes(dt);wbTick(dt);updFoeShots(dt);updFX(dt);
-  for(const n of npcs){const d=Math.hypot(n.x-pl.x,n.z-pl.z);n.c.g.visible=d<(LOW?110:160);n.c.lod(d);if(d<70)n.c.update(dt);else if(d<160&&(T*10|0)%4===0)n.c.update(dt*4);}
+  for(const n of npcs){const d=Math.hypot(n.x-pl.x,n.z-pl.z);n.c.g.visible=d<(LOW?110:160);n.c.lod(d);if(n.c.curName==='Interact'&&n.c.lock<=0)n.c.play('Idle',{fade:.3});/* tras saludar, baja los brazos */if(d<70)n.c.update(dt);else if(d<160&&(T*10|0)%4===0)n.c.update(dt*4);}
   for(const w of walkers){w.t+=w.dir*w.sp*dt/Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1]);if(w.t>1||w.t<0){w.dir*=-1;w.t=clamp(w.t,0,1);}const x=lerp(w.a[0],w.b[0],w.t),z=lerp(w.a[1],w.b[1],w.t);
     w.c.g.position.set(x+(w.dir>0?1.5:-1.5)*(Math.abs(w.b[0]-w.a[0])>1?0:1),H(x,z),z+(w.dir>0?1.5:-1.5)*(Math.abs(w.b[0]-w.a[0])>1?1:0));w.c.g.rotation.y=Math.atan2((w.b[0]-w.a[0])*w.dir,(w.b[1]-w.a[1])*w.dir);
     const d=Math.hypot(x-pl.x,z-pl.z);w.c.g.visible=d<(LOW?80:120);w.c.lod(d);if(d<60)w.c.update(dt);}
@@ -193,7 +193,7 @@ function collectFicha(f){S.fichas.push(f.i);scene.remove(f.m);fichaObjs=fichaObj
   const d=FICHAS[f.i];info(d.t,`Ficha de historia ${S.fichas.length} de ${FICHAS.length}`,`<p>${esc(d.d)}</p>`+(d.q?'<p style="opacity:.8">Lee con atención: ahora viene una pregunta. Si aciertas, ganas 20 reales.</p>':''),()=>{if(d.q)trivia(d);});}
 /* Trivia: una pregunta sobre la ficha recién leída, con premio en reales */
 function trivia(d){const [q,ok,...malas]=d.q;const ops=[ok,...malas].sort(()=>rnd()-.5);
-  info('Pregunta de historia',d.t,`<p class="tq">${esc(q)}</p><div class="tops">${ops.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div><p class="tres"></p>`);
+  info('Pregunta de historia',d.t,`<p class="tq">${esc(q)}</p><div class="tops">${ops.map((o,i)=>`<button class="opt" data-o="${i}">${isTouch?'':`<kbd>${i+1}</kbd> `}${esc(o)}</button>`).join('')}</div>${isTouch?'':'<p class="sub ayk">Elige con el mouse, con los números, o con las flechas y Enter.</p>'}<p class="tres"></p>`);
   const okBtn=$('iOk');okBtn.style.display='none';
   $('iB').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const bien=ops[+b.dataset.o]===ok;
     $('iB').querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;x.classList.toggle('bien',ops[+x.dataset.o]===ok);});if(!bien)b.classList.add('mal');
@@ -298,8 +298,8 @@ function drawAj(){const sw=(k,t,ic)=>`<div class="ajt"><div class="tt">${t}</div
   const seg=(t,ic,id,keys,names,cur)=>`<div class="ajt"><div class="tt">${t}</div><div class="rw"><span class="ic">${ic}</span><div class="seg">${keys.map((k,i)=>`<button data-${id}="${k}" class="${k===cur?'on':''}">${names[i]}</button>`).join('')}</div></div></div>`;
   $('ajB').innerHTML=`<div class="ajg">${sw('music','Música','🎵')}${sw('sfx','Sonidos','🔊')}${navigator.vibrate?sw('vib','Vibración al recibir golpes','📳'):''}`
     +seg('Calidad de imagen','🖼','q',['auto','baja','media','alta'],['Auto','Baja','Media','Alta'],QMODE)
-    +seg('Dificultad','⚔','d',['facil','normal','dificil'],['Fácil','Normal','Difícil'],OPT.diff||'normal')+`</div><div class="ajn">Si el juego se pega en tu celular, baja la calidad de imagen.</div>`;
-  $('ajB').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;OPT[k]=!OPT[k];saveOpt();if(k==='vib'&&OPT.vib)try{navigator.vibrate(80);}catch(e){}drawAj();});
+    +seg('Dificultad','⚔','d',['facil','normal','dificil'],['Fácil','Normal','Difícil'],OPT.diff||'normal')+sensFila()+`</div><div class="ajn">Si el juego se pega en tu celular, baja la calidad de imagen.</div>`;
+  sensLista($('ajB'));$('ajB').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;OPT[k]=!OPT[k];saveOpt();if(k==='vib'&&OPT.vib)try{navigator.vibrate(80);}catch(e){}drawAj();});
   $('ajB').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{applyQuality(b.dataset.q);drawAj();});
   $('ajB').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{OPT.diff=b.dataset.d;saveOpt();drawAj();});}
 $('ajX').onclick=closeAj;$('mAj').onclick=()=>openAj();
