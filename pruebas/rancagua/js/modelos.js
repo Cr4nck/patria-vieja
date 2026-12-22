@@ -20,7 +20,9 @@ export async function cargarModelos(base,avance){
   await Promise.all(nombres.map(async n=>{
     const r=await fetch(base+n+'.json');if(!r.ok)throw new Error('No se pudo cargar '+n);
     const bin=Uint8Array.from(atob((await r.json()).glb),c=>c.charCodeAt(0)).buffer;
-    MODELOS[n]=await cargador.parseAsync(bin,'');
+    /* las páginas de Claude no dejan leer imágenes con fetch: sin createImageBitmap, Three.js las carga como <img> */
+    const cib=window.createImageBitmap;window.createImageBitmap=undefined;let p;try{p=cargador.parseAsync(bin,'');}finally{window.createImageBitmap=cib;}
+    MODELOS[n]=await p;
     if(n==='Knight')for(const a of MODELOS[n].animations)CLIPS[a.name]=a;
     avance(++listos/nombres.length);}));
 }
