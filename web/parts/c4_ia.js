@@ -182,15 +182,16 @@ function usarDetallados(){if(!VER_DETALLADOS)return;
   poner(LOOK.weychafe,MAPUCHES.weychafe);poner(LOOK.toki,MAPUCHES.toki);poner(NPCS.find(n=>n.id==='lonko').look,MAPUCHES.lonko);
   LOOK['mito_Dragón']={...LOOK['Dragón']};/* El Cherufe no es un soldado: conserva su cuerpo hasta tener uno propio */
   for(const k in SOLDADOS)poner(LOOK[k],SOLDADOS[k]);
-  for(const [k,l] of Object.entries({...GUARDIAS,mapuche:MAPUCHES.werken,werken2:MAPUCHES.werken,rutrafe:MAPUCHES.rutrafe,kimche:MAPUCHES.kimche,palife:MAPUCHES.palife})){const n=NPCS.find(n=>n.id===k);if(n)n.look=l;}}
+  for(const [k,l] of Object.entries({...GUARDIAS,mapuche:MAPUCHES.werken,werken2:MAPUCHES.werken,rutrafe:MAPUCHES.rutrafe,kimche:MAPUCHES.kimche,palife:MAPUCHES.palife})){const n=NPCS.find(n=>n.id===k);if(n)n.look=l;}
+  usarLisos();}
 /* Zona de prueba: todos en la Plaza, junto a la partida, turnándose posturas para verlos moverse. */
 const POSTURAS=['1H_Melee_Attack_Chop','Block','Cheer','1H_Melee_Attack_Slice_Diagonal'];
 function zonaDetallados(){
-  if(!VER_DETALLADOS)return;const nota='Estoy a prueba: dime si te gusta cómo me veo. (Modelo creado con Meshy, CC BY 4.0)';
+  if(!VER_DETALLADOS)return;const nota='Estoy a prueba en el estilo nuevo: dime si te gusta cómo me veo.';
   const x0=pl.x,z0=pl.z,f=pl.face,ad=[Math.sin(f),Math.cos(f)],la=[ad[1],-ad[0]];
-  [['ohiggins',"Bernardo O'Higgins",HISTORICOS.ohiggins,4.2],['weychafe','El weychafe',MAPUCHES.weychafe,1.4],['toki','El toki',MAPUCHES.toki,-1.4],['lonko','El lonko',MAPUCHES.lonko,-4.2]].forEach(([id,name,look,s],i)=>{
+  [['ohiggins',"Bernardo O'Higgins",HISTORICOS.ohiggins,4.6],['carrera_p','José Miguel Carrera',HISTORICOS.carrera,2.3],['venancio','Venancio Coñoepán',HISTORICOS.venancio,0],['rodriguez_p','Manuel Rodríguez',HISTORICOS.rodriguez,-2.3],['javiera_p','Javiera Carrera',HISTORICOS.javiera,-4.6]].forEach(([id,name,look,s],i)=>{
     const x=x0+ad[0]*4.5+la[0]*s,z=z0+ad[1]*4.5+la[1]*s,c=new Char(look);c.g.position.set(x,H(x,z),z);
     const el=document.createElement('div');el.className='lbl';el.innerHTML=`<span class="mk"></span>${esc(name)}<em>Personaje de prueba</em>`;$('labels').append(el);
-    const n={d:{id:'prueba_'+id,name,role:'Personaje de prueba',pos:[x,z],look,say:look.liso?'Estoy a prueba en el estilo nuevo: dime si te gusta cómo me veo.':nota},c,x,z,el,mk:el.querySelector('.mk')};
+    const n={d:{id:'prueba_'+id,name,role:'Personaje de prueba',pos:[x,z],look,say:nota},c,x,z,el,mk:el.querySelector('.mk')};
     n.face=c.g.rotation.y=f+Math.PI;npcs.push(n);CIRC.push([x,z,.5]);n.circ=CIRC[CIRC.length-1];
     let k=i*4;const reloj=setInterval(()=>{if(!npcs.includes(n)){clearInterval(reloj);return;}if(paused)return;if(k%2)c.play('Idle');else c.play(POSTURAS[k/2%POSTURAS.length],{once:true});k++;},2300);});}

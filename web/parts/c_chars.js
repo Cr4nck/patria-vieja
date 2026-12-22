@@ -42,7 +42,7 @@ const masGrande=(o,k)=>{o.scale.multiplyScalar(k);o.position.multiplyScalar(k);r
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
     const mat=recolor(def.model,def.rules,def.tinte);const show=new Set(def.show||[]);
-    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa&&!def.liso)vestir(root,def.ropa,def.model);if(def.peinado&&!def.liso)peinar(root,def);if(def.liso)armarLiso(root,def);else if(def.rostro)ponerRostro(root,def);
+    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa&&!def.liso)vestir(root,def.ropa,def.model);if(def.peinado&&!def.liso)peinar(root,def);if(def.mito)armarMito(root,def,this);else if(def.liso)armarLiso(root,def);else if(def.rostro)ponerRostro(root,def);
     for(const n of ACC[def.model]){if(!show.has(n)){const o=root.getObjectByName(n);if(o)o.visible=false;}}
     if(def.noCape){root.traverse(o=>{if(/_Cape$/.test(o.name))o.visible=false;});}
     const hr=root.getObjectByName('handslotr'),hl=root.getObjectByName('handslotl');
@@ -54,12 +54,12 @@ class Char{
     if(def.weapon==='crossbow'&&hr)hr.add(weaponFrom('Rogue','1H_Crossbow'));
     if(!aL&&def.weapon==='staff'&&hr)hr.add(weaponFrom('Mage','2H_Staff'));
     colgarArmas(this,def,root);
-    if(def.shield&&hl)hl.add(def.liso&&armaLisa(def.shield)||weaponFrom('Knight',def.shield));if(def.liso)root.traverse(o=>{if(o.isMesh)o.userData.sinBorde=true;});
+    if(def.shield&&hl)hl.add(def.liso&&armaLisa(def.shield)||weaponFrom('Knight',def.shield));if(def.liso||def.mito)root.traverse(o=>{if(o.isMesh)o.userData.sinBorde=true;});
     if(def.band){const head=root.getObjectByName('head');if(head){const t=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,24),new THREE.MeshToonMaterial({color:def.band,gradientMap:GRAD}));t.rotation.x=Math.PI/2;t.name='band';t.userData.fit=true;head.add(t);}}
     const outs=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&!o.userData.sinBorde)outs.push(o);});
     this.meshes=outs;this.outs=[];for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,o.userData.bordeFino||DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
-    if(!MHEIGHT[def.model]){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
-    const sc=(def.h||1.75)/MHEIGHT[def.model];root.scale.setScalar(sc);
+    if(!MHEIGHT[def.model]&&!def.mito){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
+    const sc=(def.h||1.75)/(def.mito?2.2:MHEIGHT[def.model]);root.scale.setScalar(sc);
     if(def.band){const head=root.getObjectByName('head');head.updateMatrixWorld(true);const ws=new THREE.Vector3();head.getWorldScale(ws);const t=head.getObjectByName('band');t.scale.setScalar(.3/(ws.x*sc));t.position.y=.36/(ws.y*sc);}
     this.g=new THREE.Group();this.g.add(root);scene.add(this.g);
     this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
@@ -71,7 +71,7 @@ class Char{
     if(this.cur&&this.cur!==a)this.cur.crossFadeTo(a,fade,false);this.cur=a;this.curName=n;
     if(this.hu&&POSES[n])this.pose={n,t:0,v:speed,w0:this.pw||0};
     if(once)this.lock=lock||((POSES[n]?.d||CLIPS[n]?.duration||1)/speed);}
-  update(dt){if(this.rel)tensar(this);if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);this.mixer.update(dt);if(this.hu)posar(this,dt);
+  update(dt){if(this.rel)tensar(this);if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);this.mixer.update(dt);if(this.hu)posar(this,dt);if(this.mito)this.mito.tick(dt);
     if(this.filo)this.filo.tick(dt,this.lock>0&&/Melee/.test(this.curName));}
   conEstela(col){const s=this.root.getObjectByName('handslotr');if(s&&!this.filo&&!this.hu)this.filo=new Estela(s,col);}
   set visible(v){this.g.visible=v;}
