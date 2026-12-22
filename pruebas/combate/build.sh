@@ -1,0 +1,23 @@
+#!/bin/bash
+# Arma una prueba: bash build.sh duelo | yerbas  ->  sale/<prueba>/index.html
+# Usa las piezas de web/parts sin tocarlas: el juego publicado no cambia.
+cd "$(dirname "$0")"
+P=${PARTES:-../../web/parts}; N=$1; mkdir -p sale/$N
+case $N in
+ duelo) T='Patria Vieja: duelo de prueba'; D='Pelea de prueba en 3D del juego Patria Vieja. Se elige una de tres clases y se superan tres rondas de entrenamiento en la Plaza de Armas, apuntando los ataques y esquivando avisos rojos en el suelo, hasta vencer al maestro de armas. Estilo caricaturesco y colorido, para celular y computador.';;
+ yerbas) T='Patria Vieja: la sorpresa de Yerbas Buenas'; D='Aventura corta en 3D del juego Patria Vieja, basada en la sorpresa de Yerbas Buenas de abril de 1813. Se entra de noche a un campamento sin ser visto, se pelea apuntando, se toman dos cañones, se vence a un jefe y se huye al amanecer. Termina con la historia real y una pregunta. Para celular y computador.';;
+ *) echo "falta: duelo o yerbas"; exit 1;;
+esac
+{
+cat $P/head.html
+cat <<'X'
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+X
+cat $P/a_world.js
+echo "await new Promise(r=>setTimeout(r,60));"
+for f in b_build c_chars b2_sur b3_valpo d_data d2_gear d3_extra e_game f_ui g_multi h_jefes; do cat $P/$f.js; done
+cat combate.js $N.js
+echo "</script>"
+echo "</body></html>"
+} | sed -e "s|<title>.*</title>|<title>$T</title>|" -e "s|<meta name=\"claude:search\" content=\"[^\"]*\">|<meta name=\"claude:search\" content=\"$D\">|" -e '/<div id="portada"/d' > sale/$N/index.html
