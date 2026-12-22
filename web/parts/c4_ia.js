@@ -4,11 +4,11 @@
    Modelos creados con Meshy (CC BY 4.0), aligerados y pintados para el juego (herramientas en herramientas/personajes/).
    Usan los mismos huesos que los demás, pero con otras medidas: por eso las animaciones se adaptan al cargar.
    ========================================================= */
-const DETALLADOS=['OHiggins','Mapuche'];for(const n of DETALLADOS)ACC[n]=[];
+const DETALLADOS=['OHiggins','Mapuche','Vecino'];for(const n of DETALLADOS)ACC[n]=[];
 /* Borde más delgado: con el normal se tapan los detalles de la cara y la ropa. */
 const OUTLINE_FINO=OUTLINE.clone();OUTLINE_FINO.onBeforeCompile=s=>{OUTLINE.onBeforeCompile(s);s.vertexShader=s.vertexShader.replace('(0.022+dz)','(0.009+dz*.4)');};
 const VER_DETALLADOS=new URLSearchParams(location.search).has('personajes');
-const SUELO={OHiggins:.035,Mapuche:.018};/* para que los pies no se hundan */
+const SUELO={OHiggins:.035,Vecino:.035,Mapuche:.018};/* para que los pies no se hundan */
 /* Copia las animaciones comunes: conserva los giros de cada hueso y solo ajusta el vaivén de la cadera al largo de sus piernas. */
 function adaptarClips(model){
   const de=n=>MODELS.Knight.scene.getObjectByName(n),a=MODELS[model].scene.getObjectByName('hips').position,b=de('hips').position,k=a.y/b.y;const out={};
@@ -112,7 +112,14 @@ const TORSOS_DET={
   coleto(P,o,rad){peto(P,rad,0x8a5a32,o.c2===0xd8432f?.012:.022);for(let i=0;i<5;i++){const y=1.38-i*.1;P.push(rp_pinta(new THREE.SphereGeometry(.014,8,6).translate(0,y,rad(0,y)+.012),LATON));}cinta(P,rad,()=>.9,.06,0x4e301c,.034);},
   coraza(P,o,rad){const c=o.cuero?0x6a4428:0xb4bec8,b=o.cuero?PLATA:LATON;peto(P,rad,c,o.cuero?.016:.035);cinta(P,rad,()=>.88,.035,b,.046);for(const s of [-1,1])for(const y of [1.36,1.1])P.push(rp_pinta(new THREE.SphereGeometry(.017,8,6).translate(s*.12,y,rad(s*.5,y)*.9+.02),b));}
 };
+TORSOS_DET.charreteras=(P,o,rad)=>{for(const s of [-1,1]){P.push(rp_pinta(new THREE.CylinderGeometry(.075,.08,.022,18).scale(1.15,1,.95).rotateZ(-s*.42).translate(s*.27,1.485,-.03),DORADO));
+    for(let i=0;i<11;i++){const a=(i/10-.5)*2.9;P.push(rp_pinta(new THREE.CylinderGeometry(.009,.007,.075,5).rotateZ(s*.12).translate(s*(.275+Math.cos(a)*.085),1.435,-.03+Math.sin(a)*.078),LATON));}}
+  TORSOS_DET.correaje(P,o,rad);for(const s of [-1,1])for(let i=0;i<4;i++){const y=1.4-i*.115,x=s*.3;P.push(rp_pinta(new THREE.SphereGeometry(.013,8,6).translate(Math.sin(x)*rad(x,y),y,-.02+Math.cos(x)*rad(x,y)+.006),LATON));}};
 TORSOS_DET.makun=(P,o,rad)=>{if(o.grueso)TORSOS_DET.manta(P,{...o,grueso:0,holgado:1,c:0x5a3a2c,c2:0xb03a34});};
+TORSOS_DET.cuello=(P,o,rad)=>{ // pañuelo al cuello, amarrado adelante
+  const aroC=[];for(let i=0;i<20;i++){const a=i/20*6.2832;aroC.push([Math.sin(a)*.165,1.5-.045*Math.cos(a)+.006*Math.sin(a*5),-.01+Math.cos(a)*.165]);}P.push(rp_pinta(tubo(aroC,.032,48,true),pano(o.c,1.42,1.56,.5)));
+  P.push(rp_pinta(sup(12,5,(u,v,w)=>{const a=3.1416+(u-.5)*2.2*(1-v*.92),y=1.5-.24*v;w.set(Math.sin(a)*(rad(a,y)+.015),y,-.02+Math.cos(a)*(rad(a,y)+.018));}).scale(1,1,1),pano(o.c,1.25,1.52,.4)));
+  P.push(rp_pinta(new THREE.SphereGeometry(.036,10,8).scale(1.1,.9,.8).translate(0,1.45,.175),o.c));for(const s of [-1,1])P.push(rp_pinta(sup(3,5,(u,v,w)=>w.set(s*(.015+.055*v)+(u-.5)*(.025+.06*Math.sin(v*2.5)),1.44-.13*v,.185+.012*Math.sin(v*4)-.01*v)),pano(o.c,1.3,1.46,.5)));};
 const peto=(P,rad,col,sep)=>P.push(rp_pinta(sup(40,12,(u,v,w)=>{const a=u*6.2832,y=.86+v*(.6-.12*Math.abs(Math.sin(a))),r=rad(a,y)+sep*Math.min(1,(1-v)*6+.2);w.set(Math.sin(a)*r,y,-.02+Math.cos(a)*r);}),pano(col,.85,1.45,.45)));
 function vestirTorso(root,r,model){if(!TORSOS_DET[r.torso])return;const m=mallaDe(root),k='torso'+model+JSON.stringify(r);
   if(!ROPA_GEO[k]){const P=[];TORSOS_DET[r.torso](P,r,radioTorso(model));if(!P.length)return;const g=rp_junta(P),p=g.attributes.position,B=m.skeleton.bones.map(b=>b.name),id=n=>B.indexOf(n),I=[],W=[],poncho=/manta|makun/.test(r.torso);
@@ -157,14 +164,19 @@ const SOLDADOS={
 const GUARDIAS={centinela:SOLDADOS['Dragón'],artillero:{...SOLDADOS['Dragón'],rules:uniforme(ROJO,AZUL_M,CASTANO),ropa:oficial(ESC_R,0xf0c04a)},
   capitan:{model:'OHiggins',rules:uniforme(0x68c8d8,0,GRIS_P),ropa:oficial(ESC_R,0xf6f2ea),h:1.85},
   maestro:{model:'OHiggins',rules:uniforme(0x8a8a98,0,GRIS_P),weapon:'sword',ropa:{barba:0xb8b2aa},h:1.85}};
-const HOMBRERAS={h:[.095,.17],sMin:.35,solo:[.262,1],l:0};/* sin galones dorados en la ropa de campo */
-/* Personajes para elegir. Los hombres usan los modelos que ya hay, sin barba y con ropa que ningún rival lleva; las mujeres esperan su propio modelo. */
+/* Personajes para elegir. Los hombres usan modelos que ningún rival usa; las mujeres esperan su propio modelo. */
 function heroDetallado(fac,cls,gen){if(!VER_DETALLADOS||gen==='f')return null;const R=fac==='realistas',w={guerrero:'sword',cazador:'bow',hierbatero:'staff'}[cls];
   if(fac==='mapuche'){const c={guerrero:0x50b4f4,cazador:0xf0507c,hierbatero:0xb4cc3c}[cls];return{model:'Mapuche',rules:[{h:MANTA,to:c,l:.05,sMin:.06},{...GASTADA,to:c,l:.05}],weapon:{guerrero:'lance',cazador:'bolas',hierbatero:'stick'}[cls],noCape:true,h:1.84,ropa:{torso:'makun',espalda:cls==='hierbatero'?'canasto':undefined,c,c2:0xd8432f}};}
-  const base={model:'OHiggins',weapon:w,noCape:true,h:1.86},c=FCOL[fac],esc=ESC[fac];
-  if(cls==='guerrero')return{...base,rules:R?uniforme(0xffffff,ROJO,CASTANO):uniforme(0,0,CASTANO),shield:R?'Round_Shield':null,ropa:{gorro:R?'chaco':'birretina',torso:'correaje',c,c2:ORO,esc,pluma:R?0xf0c04a:0xf6f2ea,pluma2:R?0xd22c34:0x4a86ea}};
-  if(cls==='cazador')return{...base,rules:[...uniforme(0xb88858,0xa87848,CASTANO),{...HOMBRERAS,to:0x9a6a3c}],ropa:{gorro:'bonete',torso:'manta',c,c2:R?0xf0c04a:0xf4c93a}};
-  return{...base,rules:[...uniforme(0xe0d0b0,0xb08850,CASTANO),{...HOMBRERAS,to:0xd8c8a4}],ropa:{gorro:'panuelo',torso:'manta',espalda:'canasto',c:R?0x7a48a8:0x2f8d6c,c2:0xf0c04a}};}
+  return vestirVecino({model:'Vecino',weapon:w,noCape:true,h:1.84},fac,cls,'ropa');}
+/* Patriotas y realistas parten como gente común, de camisa y faja. El aspecto cambia con la armadura que consiguen. */
+const LINO={h:[.085,.17],sMin:.08,solo:[.2,.685],l:-.36},FAJA={h:[.9,1],sMin:.4,solo:[.46,.545],l:.1};
+function vestirVecino(L,fac,cls,arma){const R=fac==='realistas',c=FCOL[fac],c2=R?0xf0c04a:0xf4c93a,col=cls==='hierbatero'?(R?0x7a48a8:0x2f8d6c):c,militar=arma==='casaca'||arma==='coraza',r={c:col,c2,esc:ESC[fac]};
+  const tf=R?0xc82a34:0x3f68d0;L.rules=[{...FAJA,to:tf},{...FAJA,h:[0,.04],to:tf}];
+  if(cls==='cazador')r.gorro='bonete';if(cls==='hierbatero')r.espalda='canasto';
+  if(militar){const to=R?0xf0a428:0x3f6ce0;/* amarillo, para no confundirse con los dragones rivales, que van de rojo */L.rules.push({...LINO,to},{...LINO,h:[0,1],sMin:0,sMax:.22,solo:[.262,.685],to});}
+  if(militar&&cls==='guerrero')Object.assign(r,{gorro:R?'chaco':'birretina',c,c2:ORO,pluma:R?0xf0c04a:0xf6f2ea,pluma2:R?0xd22c34:0x4a86ea});
+  r.torso={poncho:'manta',cuero:'coleto',casaca:'charreteras',coraza:'coraza'}[arma]||(cls==='hierbatero'?'cuello':undefined);
+  L.ropa=r;return L;}
 function usarDetallados(){if(!VER_DETALLADOS)return;
   const poner=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n);};
   poner(LOOK.weychafe,MAPUCHES.weychafe);poner(LOOK.toki,MAPUCHES.toki);poner(NPCS.find(n=>n.id==='lonko').look,MAPUCHES.lonko);
