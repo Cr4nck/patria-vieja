@@ -88,6 +88,7 @@ func iniciar(m) -> void:
 		mostrar(false)
 		main.ui.mostrar_historia("Créditos y licencias", _creditos(), Callable(), "", "Volver"))
 	_boton("Privacidad", func(): OS.shell_open("https://cr4nck.github.io/patria-vieja/privacidad.html"))
+	_boton("Reglas del juego", func(): OS.shell_open("https://cr4nck.github.io/patria-vieja/reglas.html"))
 	_btn_dif = _boton("", func():
 		var orden := ["facil", "normal", "dificil"]
 		Partida.dificultad = orden[(orden.find(Partida.dificultad) + 1) % 3]

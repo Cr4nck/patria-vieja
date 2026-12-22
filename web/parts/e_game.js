@@ -120,7 +120,7 @@ function clearFoes(){foes.forEach(f=>{f.c.dispose();f.el.remove();});foes=[];CAM
 const keys={};let mouseLocked=false;
 const camS={yaw:Math.PI,pitch:.32,dist:7.5};
 addEventListener('keydown',e=>{const mv=['up','down','left','right'].some(a=>BIND[a]===e.code);if(e.repeat&&!mv)return;keys[e.code]=true;if(!playing)return;
-  if(e.code==='Tab'||e.code==='Space'||/^Arrow/.test(e.code))e.preventDefault();
+  const enPanel=!!document.querySelector('.panel:not(.hide)');if((e.code==='Tab'&&!enPanel)||e.code==='Space'||/^Arrow/.test(e.code))e.preventDefault();
   if(!$('dlg').classList.contains('hide')){if(['Space','Enter',BIND.talk,BIND.s1].includes(e.code)){e.preventDefault();advDlg();}return;}
   if(!$('info').classList.contains('hide')){if(['Enter','Escape',BIND.talk].includes(e.code)){e.preventDefault();$('iOk').click();}return;}
   if(!$('menuP').classList.contains('hide')){if(['Escape',BIND.menu].includes(e.code))closeMenu();return;}
