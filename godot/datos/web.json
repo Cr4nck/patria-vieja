@@ -133,10 +133,7 @@
     }
    ],
    "weapon": "halberd",
-   "h": 3.1,
-   "show": [
-    "Barbarian_Hat"
-   ]
+   "h": 3.1
   },
   "jefe": {
    "model": "Barbarian",
@@ -150,10 +147,7 @@
     }
    ],
    "weapon": "stick",
-   "h": 2,
-   "show": [
-    "Barbarian_Hat"
-   ]
+   "h": 2
   },
   "weychafe": {
    "model": "Barbarian",
