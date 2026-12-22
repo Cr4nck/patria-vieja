@@ -82,7 +82,7 @@ function moverPunto(v,R,F,pieza){const f=suaveR(clamp((.09-v.z)/.16,0,1),.01),t=
   if(pieza){const T=pieza==='ojo'?OJO_T[F.j]:CEJA_T[F.q],c=pieza==='ojo'?R.ojo:R.ceja;if(T){const s=v.x<0?-1:1,g=(T[2]||0)*s*(pieza==='ojo'?1:-1),dx=v.x-s*c[0],dy=v.y-c[1],X=dx*T[0],Y=dy*T[1]+(T[3]?.022*(1-(dx/.055)**2):0);v.x=s*c[0]+X*Math.cos(g)-Y*Math.sin(g);v.y=c[1]+X*Math.sin(g)+Y*Math.cos(g);if(T[1]>1.2||T[0]>1.2)v.z+=.004;}}
   return v;}
 const ROSTRO_GEO={},hayRostro=F=>!!F&&RASGOS.some(k=>F[k]);
-const claveRostro=F=>RASGOS.map(k=>F[k]).join('');
+const claveRostro=F=>RASGOS.map(k=>F[k]||0).join('');
 function ponerRostro(root,def){const F=def.rostro,C=CUERPOS[def.model];if(!C||!hayRostro(F))return;const R=C.rostro,K=C.k,pint=F.j||F.q;
   if(F.r||F.n||!C.det&&pint)root.traverse(o=>{if(!o.isSkinnedMesh||o.userData.ropa||!C.det&&!/Head/.test(o.name))return;const key=def.model+o.name+(def.peinado?1:0)+F.r+F.n+(C.det?'':'-'+F.j+F.q);
     if(!ROSTRO_GEO[key]){const hb=o.skeleton.bones.findIndex(b=>b.name==='head'),M=new THREE.Matrix4().multiplyMatrices(o.skeleton.boneInverses[hb],o.bindMatrix),Mi=M.clone().invert(),g=o.geometry.clone(),P=g.attributes.position,U=g.attributes.uv,I=g.attributes.skinIndex,W=g.attributes.skinWeight,A=new Float32Array(P.count*3),v=new THREE.Vector3(),v0=new THREE.Vector3();

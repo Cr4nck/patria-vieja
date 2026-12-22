@@ -37,3 +37,19 @@ function gorroL(fac,cls,gen,arma,g,tela,h){const R=fac==='realistas',M=fac==='ma
 function lisoDe(fac,cls,gen,arma,ap){ap=limpiaAp(ap);const B=baseL(fac,gen),cara={piel:ap.p?PIELES[ap.p]:B.piel,ojos:ap.o?OJOS[ap.o]:B.ojos,d:ap.d};for(const k of ['r','j','q','n','m'])cara[k]=ap[k]?ap[k]:B.cara[k]||0;
   if(gen!=='f'&&ap.b)cara.barba=BARBAS[ap.b][0];const tela=ap.t?TELAS[ap.t]:0,h=ap.h?PEINADOS[ap.h][0]:B.h;
   const g=gorroL(fac,cls,gen,arma,ap.g,tela,h);return{cuerpo:{edad:'joven',mujer:gen==='f'?1:0},cara,pelo:{estilo:h,color:ap.c?PELOS[ap.c]:B.pelo,largo:fac==='mapuche'&&!ap.h?1:0},gorro:g||undefined,ropa:ropaL(fac,cls,gen,arma,tela),aros:gen==='f'?(fac==='mapuche'?0xdfe5ea:0xe6b548):0};}
+/* pasa el aspecto del jugador (arma y escudo ya elegidos en L) al estilo liso */
+const ANCHO_L=[1,.9,1.16];
+function elegible(L,fac,cls,gen,arma,ap){ap=limpiaAp(ap);const D=lisoDe(fac,cls,gen,arma,ap);D.cuerpo.ancho=ANCHO_L[ap.w];return{model:'Vecino',h:(gen==='f'?1.8:1.84)*ESTATURA[ap.e],weapon:L.weapon,fino:L.fino,shield:L.shield,noCape:true,liso:D};}
+/* borra de la memoria las caras, pelos y ropas que ya nadie lleva puestos */
+function soltarLisos(...mundos){const m=new Set([LISO_MAT]),g=new Set();for(const w of mundos)w&&w.traverse(o=>{if(o.isMesh){m.add(o.material);g.add(o.geometry);}});
+  for(const k in LISO_M)if(!m.has(LISO_M[k])){LISO_M[k].map&&LISO_M[k].map.dispose();LISO_M[k].dispose();delete LISO_M[k];}for(const k in LISO_G)if(!g.has(LISO_G[k])&&!/^(arma|orejas)/.test(k)){LISO_G[k].dispose();delete LISO_G[k];}}
+
+/* ---------- Fotos chicas de la cabeza, para los botones de la creación y los retratos ---------- */
+const MINI={};
+/* zona: [altura que se mira, alto que se ve, giro] */
+const ZONAS={todo:[.33,.98,.32],retrato:[.36,1.12,.32],cara:[.24,.7,.28],r:[.2,.72,.1],j:[.235,.36,.12],q:[.29,.36,.12],n:[.17,.34,.5],m:[.1,.34,.12],d:[.17,.56,.25]};
+function fotoLisa(D,zona='todo',px=128){if(!MINI.r){const r=MINI.r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(px,px);const sc=MINI.sc=new THREE.Scene(),dl=new THREE.DirectionalLight(0xfff0d2,2.15);dl.position.set(-2.2,3,5);sc.add(new THREE.HemisphereLight(0xeaf6ff,0xc2b48a,1.35),dl);MINI.cam=new THREE.PerspectiveCamera(16,1,.1,20);}
+  const [y,al,gi]=ZONAS[zona],raiz=new THREE.Group(),h=new THREE.Group(),antes=new Set(Object.keys(LISO_M)),c0=CAL;h.name='head';raiz.add(h);CAL=.7;try{cabezaLisa(raiz,D);}finally{CAL=c0;}
+  raiz.rotation.y=gi;MINI.sc.add(raiz);const d=al*1.1/2/Math.tan(8*Math.PI/180);const x=/[jqnm]/.test(zona)&&zona.length<2?Math.sin(gi)*.25:0;MINI.cam.position.set(x,y*1.1-.045,d+.2);MINI.cam.lookAt(x,y*1.1-.045,0);MINI.r.render(MINI.sc,MINI.cam);const u=MINI.r.domElement.toDataURL();MINI.sc.remove(raiz);
+  for(const k in LISO_M)if(k.startsWith('cara')&&!antes.has(k)){LISO_M[k].map.dispose();LISO_M[k].dispose();delete LISO_M[k];}return u;}
+function soltarMini(){if(MINI.r){MINI.r.dispose();MINI.r.forceContextLoss();MINI.r=null;}}

@@ -164,7 +164,7 @@ function updCamera(dt){const tx=pl.x,ty=pl.y+1.45,tz=pl.z;camTgt.lerp(_p.set(tx,
 let titleA=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-(loop.last||now))/1000);loop.last=now;T+=dt;WIND.value=T;
   if(!playing){entornoTick(dt,VISTA.on?VISTA.x:0,VISTA.on?VISTA.z:0);if(ZONE==='sur')surTick(dt);audioTick(dt,ZONE,0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
-    for(const n of npcs)n.c.update(dt);sun.position.set(camera.position.x+SUN.x*120,SUN.y*120,camera.position.z+SUN.z*120);sun.target.position.set(camera.position.x,0,camera.position.z);if(VISTA.on)vistaTick(dt);composer.render();return;}
+    for(const n of npcs)n.c.update(dt);sun.position.set(camera.position.x+SUN.x*120,SUN.y*120,camera.position.z+SUN.z*120);sun.target.position.set(camera.position.x,0,camera.position.z);if(VISTA.on){vistaTick(dt);vistaDibuja();}else composer.render();return;}
   setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);
   adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
   if(!paused){updPlayer(dt);mythTick(dt);}updBlock(dt);
@@ -185,7 +185,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-(loop.
     const dq=q?Math.round(Math.hypot(q.x-pl.x,q.z-pl.z)):0;$('qd').textContent=q&&S.stage<8?`${q.name} · ${dq} m`:'';refreshPartyHP();}
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('show');}
   saveT-=dt;if(saveT<=0){saveT=4;S.pos=[pl.x,pl.z,pl.face];save();}
-  composer.render();}
+  if(VISTA.on)vistaDibuja();else composer.render();}
 function refreshPartyHP(){const bars=$('party').querySelectorAll('.pm');S.party.forEach((m,i)=>{const b=bars[i];if(!b)return;b.querySelector('.hpb i').style.width=(m.hp/maxHp(m)*100)+'%';b.classList.toggle('ko',m.hp<=0);});
   const m=activeM();const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;
   if(!paused){for(const p of S.party){if(p!==m&&p.hp>0&&p.hp<maxHp(p))p.hp=Math.min(maxHp(p),p.hp+1);}}}
@@ -229,7 +229,7 @@ $('cards').innerHTML=Object.entries(FAC).map(([k,f])=>`<button class="card" data
 $('cards').querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{tone(523,.1);openCreate(b.dataset.f);});
 $('thelp').textContent=isTouch?'Joystick para moverte, arrastra para mirar. Recomendado: celular en horizontal.':'WASD para moverte, mouse para mirar, clic para atacar, E y Q para habilidades.';
 async function boot(saved){
-  const names=['Knight','Barbarian','Mage','Rogue','Rogue_Hooded',...(VER_DETALLADOS?DETALLADOS:[])];let done=0;
+  const names=['Knight','Barbarian','Mage','Rogue','Rogue_Hooded',...(VER_DETALLADOS?DETALLADOS:['Vecino'])];let done=0;
   await Promise.all(names.map(n=>fetch('m/'+n+'.json?v=2').then(r=>r.json()).then(j=>new Promise((res,rej)=>{const bin=Uint8Array.from(atob(j.glb),c=>c.charCodeAt(0)).buffer;
     window.createImageBitmap=undefined;try{loader.parse(bin,'',g=>{MODELS[n]=g;if(n==='Knight')for(const a of g.animations)CLIPS[a.name]=a;done++;$('lbar').style.width=(30+done/names.length*60)+'%';res();},rej);}finally{delete window.createImageBitmap;}}))));
   $('ltxt').textContent='Preparando a los personajes…';await new Promise(r=>setTimeout(r,20));

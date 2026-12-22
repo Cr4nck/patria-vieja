@@ -12,7 +12,7 @@ function validP(p){if(!p||typeof p!=='object')return null;const f=p.f,c=p.c,g=p.
 function validWB(w){const o={};if(!w||typeof w!=='object')return o;for(const b of WBOSS){const v=w[b.id];if(Array.isArray(v)&&Number.isInteger(v[0])&&v[0]>=0&&v[0]<1e6&&typeof v[1]==='number'&&isFinite(v[1])&&v[1]>=0&&v[1]<1e7)o[b.id]=[v[0],v[1]];}return o;}
 function mpOther(peer,p){let o=MP.others.get(peer);const key=p.f+p.c+p.g+JSON.stringify(p.k);
   if(o&&o.key!==key){o.c.dispose();o.el.remove();MP.others.delete(peer);o=null;}
-  if(!o){const c=new Char(conAspecto(heroLook(p.f,p.c,p.g),p.f,p.g,p.k));const el=document.createElement('div');el.className='lbl mp';el.innerHTML='<span class="mk"></span><b></b><em></em>';$('labels').append(el);
+  if(!o){const c=new Char({...elegible(heroLook(p.f,p.c,p.g),p.f,p.c,p.g,'ropa',p.k),cal:.62});const el=document.createElement('div');el.className='lbl mp';el.innerHTML='<span class="mk"></span><b></b><em></em>';$('labels').append(el);
     o={c,el,key,x:p.x,z:p.z,y:p.y,r:p.r,anim:''};c.g.position.set(p.x,p.y,p.z);MP.others.set(peer,o);
     if(playing)toast(`${p.n} entró al juego`);}
   o.p=p;o.el.querySelector('b').textContent=p.n;o.el.querySelector('em').textContent=`${FAC[p.f].name} · Nv. ${p.lv}`;

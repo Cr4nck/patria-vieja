@@ -29,8 +29,9 @@ const TELAS=[0,0xb3262f,0xe07b2a,0xe2b23c,0x3f8a4a,0x1f8f96,0x2f62c8,0x6d48a8,0x
 const PEINADOS=[['propio','Natural'],['corto','Corto'],['lado','De lado'],['rulos','Rulos'],['cola','Cola baja'],['melena','Melena'],['trenza','Trenza'],['trenzas','Dos trenzas'],['mono','Moño'],['parado','Parado']];
 const BARBAS=[['','Sin barba'],['barba','Barba'],['chiva','Chiva']];
 const GORRAS={criollo:[['','De tu clase'],['nada','Sin gorro'],['panuelo','Pañuelo'],['bonete','Bonete']],mapuche:[['','De tu clase'],['nada','Sin cintillo'],['trarilonko','Trarilonko'],['trariplata','De plata']]};
+const CONTEXTURAS=['Mediana','Delgada','Fuerte'];
 const ESTATURAS=['Mediana','Baja','Alta'],ESTATURA=[1,.94,1.06];
-const AP_MAX={p:PIELES.length,h:PEINADOS.length,c:PELOS.length,o:OJOS.length,b:BARBAS.length,g:4,t:TELAS.length,e:3};
+const AP_MAX={p:PIELES.length,h:PEINADOS.length,c:PELOS.length,o:OJOS.length,b:BARBAS.length,g:4,t:TELAS.length,e:3,w:3};
 /* deja solo números conocidos: sirve para partidas antiguas y para lo que mandan otros jugadores */
 function limpiaAp(a){const o={};for(const k in AP_MAX){const v=a&&a[k];o[k]=Number.isInteger(v)&&v>=0&&v<AP_MAX[k]?v:0;}return o;}
 /* el aspecto propio de un modelo (base) reemplaza a los 0: así cambia su cara sin tocar lo que se guarda */

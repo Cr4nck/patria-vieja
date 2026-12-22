@@ -267,4 +267,7 @@ const ARMAS_L={
 function armaLisa(n){if(!ARMAS_L[n])return null;const m=new THREE.Mesh(geoLiso('arma'+n,()=>{const P=[];ARMAS_L[n](P);return rp_junta(P);}),LISO_MAT);m.userData.sinBorde=true;m.castShadow=true;return m;}
 /* brazos relajados junto al cuerpo cuando está quieto */
 const rl_q=new THREE.Quaternion(),rl_r=new THREE.Quaternion(),rl_e=new THREE.Euler();
-function relajar(ch,k=1){for(const [n,s] of [['l',1],['r',-1]])for(const [h,x,z] of [['upperarm',0,-.36],['lowerarm',-.12,-.1]]){const b=ch.root.getObjectByName(h+n);if(!b)continue;ch.g.updateMatrixWorld(true);b.parent.getWorldQuaternion(rl_q);ch.g.getWorldQuaternion(rl_r);rl_q.premultiply(rl_r.invert());rl_r.setFromEuler(rl_e.set(x*k,0,s*z*k));b.quaternion.premultiply(rl_q.clone().invert().multiply(rl_r).multiply(rl_q));}}
+function relajar(ch,k=1){ch.rel=[];const ar=/lance|staff|stick|halberd/.test(ch.def.weapon)?[-1.45,0]:/sword|axe/.test(ch.def.weapon)?[.55,-.85]:null;
+  for(const [n,s] of [['l',1],['r',-1]])for(const [h,x,z,y=0] of [['upperarm',0,-.36],['lowerarm',-.12,-.1],...(ar&&n==='r'?[['handslot',ar[0],0,ar[1]]]:[])]){const b=ch.root.getObjectByName(h+n);if(!b)continue;ch.rel.push([b,b.quaternion.clone()]);ch.g.updateMatrixWorld(true);b.parent.getWorldQuaternion(rl_q);ch.g.getWorldQuaternion(rl_r);rl_q.premultiply(rl_r.invert());rl_r.setFromEuler(rl_e.set(x*k,y*k,s*z*k,'YXZ'));b.quaternion.premultiply(rl_q.clone().invert().multiply(rl_r).multiply(rl_q));}}
+/* deshace relajar, para que la animación siga desde su propia pose */
+function tensar(ch){for(const [b,q] of ch.rel)b.quaternion.copy(q);ch.rel=null;}

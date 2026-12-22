@@ -71,18 +71,18 @@ class Char{
     if(this.cur&&this.cur!==a)this.cur.crossFadeTo(a,fade,false);this.cur=a;this.curName=n;
     if(this.hu&&POSES[n])this.pose={n,t:0,v:speed,w0:this.pw||0};
     if(once)this.lock=lock||((POSES[n]?.d||CLIPS[n]?.duration||1)/speed);}
-  update(dt){if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);this.mixer.update(dt);if(this.hu)posar(this,dt);
+  update(dt){if(this.rel)tensar(this);if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);this.mixer.update(dt);if(this.hu)posar(this,dt);
     if(this.filo)this.filo.tick(dt,this.lock>0&&/Melee/.test(this.curName));}
   conEstela(col){const s=this.root.getObjectByName('handslotr');if(s&&!this.filo&&!this.hu)this.filo=new Estela(s,col);}
   set visible(v){this.g.visible=v;}
   lod(d){const sh=d<(LOW?22:38),ol=d<(LOW?35:60);if(sh!==this._sh){this._sh=sh;for(const m of this.meshes)m.castShadow=sh;}if(ol!==this._ol){this._ol=ol;for(const m of this.outs)m.visible=ol;}}
-  dispose(){scene.remove(this.g);if(this.filo)this.filo.quitar();this.mixer.stopAllAction();}
+  dispose(){this.g.removeFromParent();if(this.filo)this.filo.quitar();this.mixer.stopAllAction();}
 }
 /* Retratos para la barra del equipo */
 function portraits(defs,cuerpo){const out={};try{const r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(cuerpo?220:128,cuerpo?280:128);r.setPixelRatio(1);r.toneMapping=THREE.ACESFilmicToneMapping;
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x8899aa,2.2));const dl=new THREE.DirectionalLight(0xfff2dd,2);dl.position.set(1,2,3);sc.add(dl);
   const cam=new THREE.PerspectiveCamera(30,cuerpo?220/280:1,.1,20);
-  for(const [k,def] of Object.entries(defs)){const c=new Char(def);scene.remove(c.g);sc.add(c.g);c.mixer.update(.5);c.g.updateMatrixWorld(true);
+  for(const [k,def] of Object.entries(defs)){if(def.liso){out[k]=fotoLisa(def.liso,'retrato');continue;}const c=new Char(def);scene.remove(c.g);sc.add(c.g);c.mixer.update(.5);c.g.updateMatrixWorld(true);
     const hd=c.root.getObjectByName('head');const p=new THREE.Vector3();hd.getWorldPosition(p);const lejos=def.ropa?2.5:1.25;/* con gorro se aleja para que se vea entero */p.y+=(def.h||1.75)*(def.ropa?.19:.1);cam.position.set(p.x+.2*lejos,p.y+.05,p.z+lejos);cam.lookAt(p);if(cuerpo){c.g.rotation.y=.3;cam.position.set(0,1.3,4.3);cam.lookAt(0,1.13,0);}
     r.render(sc,cam);out[k]=r.domElement.toDataURL();sc.remove(c.g);}
   r.dispose();r.forceContextLoss();}catch(e){console.warn(e);}return out;}
