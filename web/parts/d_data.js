@@ -116,7 +116,7 @@ const NPCS=[
   {id:'rayen',name:'Rayén',role:'Niña del lof',pos:[LOF.x+10,LOF.z+14],face:Math.PI/2,look:{model:'Rogue',rules:[{h:GR,to:0x6a3a8a}],h:1.3},say:'Mi abuela dice que el pehuén es un árbol sagrado. ¡Los piñones cocidos son lo más rico que hay!'},
   {id:'kuku',name:'La kuku',role:'Abuela que cuenta epew',pos:[LOF.x-18,LOF.z+16],face:Math.PI/2,heal:1,look:{model:'Mage',rules:[{h:PU,to:0x4a2a3a}],band:0xe8e8f0,h:1.58},say:'Te cuento un epew, un relato antiguo: hace mucho, la serpiente del agua, Kai Kai, hizo subir el mar, y la serpiente de la tierra, Treng Treng, levantó los cerros para salvar a la gente. Toma esta agüita de hierbas. (Tu equipo recupera toda la vida.)'},
   {id:'palife',name:'Jugador de palín',role:'Cancha de palín',pos:[PALIN.x-20,PALIN.z-16],face:0,look:{model:'Rogue',rules:[{h:GR,to:0x2a4a6a}],weapon:'stick',band:0xdadbe4,h:1.75},say:'¿Juegas palín? Se juega con un wiño, un palo curvo, y una pelotita llamada pali. Antes de un partido grande, los dos lof se visitan y se hacen amigos.'},
-  {id:'armero',name:'El armero',role:'Armas y armaduras',shop:1,pos:[-16,-6],face:Math.PI/2,look:{model:'Barbarian',rules:[{h:BL,to:0x4a3a2a}],h:1.85,noCape:true,show:['Barbarian_Hat']},say:'¡Pase, pase! Aquí tengo sables, lanzas, ballestas y armaduras.'},
+  {id:'armero',name:'El armero',role:'Armas y armaduras',shop:1,pos:[-16,-6],face:Math.PI/2,look:{model:'Barbarian',rules:[{h:BL,to:0x4a3a2a}],h:1.85,noCape:true},say:'¡Pase, pase! Aquí tengo sables, lanzas, arcos y armaduras.'},
   {id:'maestro',name:'El maestro de armas',role:'Entrenamiento y habilidades',train:1,pos:[-16,9],face:Math.PI/2,look:{model:'Knight',rules:[{h:BL,to:0x3a3a4a}],h:1.8,noCape:true},say:'Un buen soldado entrena todos los días. ¿Practicamos?',say2:'Te pongo un rival de tu nivel. Si lo haces rendirse, aprendes el doble. También puedo ayudarte a ordenar tus habilidades.'},
   {id:'pregonero',name:'El pregonero',role:'Encargos «Se busca»',board:1,pos:[15,4],face:-Math.PI/2,look:{model:'Mage',rules:[{h:PU,to:0x7a5a2a}],h:1.75},say:'¡Se buscan bandidos! Quien los haga rendirse recibirá una recompensa.'},
   {id:'rutrafe',name:'El rütrafe',role:'Platero y armero del lof',shop:1,pos:[LOF.x+14,LOF.z-16],face:Math.PI,look:{model:'Barbarian',rules:[{h:BL,to:0x3a2a3a}],band:0xe8e8f0,h:1.8,noCape:true},say:'Mari mari. Hago joyas de plata, lanzas y corazas de cuero. ¿Qué necesitas?'},
@@ -174,22 +174,22 @@ const FOE_BYE=['¡Me rindo, me rindo!','¡Está bien, ya nos vamos!','¡Basta! �
 /* ---------- Creación de personaje: clases con nombres de época ---------- */
 const CLASSES={
   guerrero:{n:{patriotas:['Granadero','Granadera'],realistas:['Dragón','Dragona'],mapuche:['Weychafe','Weychafe']},d:'Lucha cuerpo a cuerpo con sable. Mucha vida.',dm:'Guerrero del lof, con lanza de colihue. Mucha vida.',ic:'⚔'},
-  cazador:{n:{patriotas:['Cazador','Cazadora'],realistas:['Cazador','Cazadora'],mapuche:['Werken','Werken']},d:'Ataca a distancia con ballesta de caza. Rápido y certero.',dm:'Mensajero veloz que ataca a distancia con boleadoras.',ic:'➶'},
+  cazador:{n:{patriotas:['Cazador','Cazadora'],realistas:['Cazador','Cazadora'],mapuche:['Werken','Werken']},d:'Ataca a distancia con arco de caza. Rápido y certero.',dm:'Mensajero veloz que ataca a distancia con boleadoras.',ic:'➶'},
   hierbatero:{n:{patriotas:['Hierbatero','Hierbatera'],realistas:['Hierbatero','Hierbatera'],mapuche:['Lawentuchefe','Lawentuchefe']},d:'Cura al equipo y lanza chispas de ánimo con su bastón de hierbas.',dm:'Conoce el lawen, las hierbas que curan. Cuida al equipo.',ic:'✿'}
 };
 const FCOL={patriotas:0x2650b0,realistas:0xb3262f,mapuche:0x23233f};
 function heroLook(fac,cls,gen){const col=FCOL[fac];const f=gen==='f';
   if(fac==='mapuche'){const B=0xdadbe4;
     if(cls==='guerrero')return f?{model:'Rogue',rules:[{h:GR,to:0x23233f}],weapon:'lance',band:B,h:1.72}:{model:'Barbarian',rules:[{h:BL,to:0x23233f}],weapon:'lance',band:B,h:1.82,noCape:true};
-    if(cls==='cazador')return f?{model:'Rogue',rules:[{h:GR,to:0x8a2a2a}],band:B,h:1.72}:{model:'Rogue_Hooded',rules:[{h:GR,to:0x8a2a2a}],band:B,h:1.78,noCape:true};
+    if(cls==='cazador')return f?{model:'Rogue',rules:[{h:GR,to:0x8a2a2a}],weapon:'bolas',band:B,h:1.72}:{model:'Rogue_Hooded',rules:[{h:GR,to:0x8a2a2a}],weapon:'bolas',band:B,h:1.78,noCape:true};
     return f?{model:'Rogue_Hooded',rules:[{h:GR,to:0x3c6a3a}],weapon:'stick',band:B,h:1.7,noCape:true}:{model:'Mage',rules:[{h:PU,to:0x3c6a3a}],weapon:'stick',band:B,h:1.78};}
   if(cls==='guerrero')return f?{model:'Rogue',rules:[{h:GR,to:col}],weapon:'sword',shield:fac==='realistas'?'Round_Shield':null,h:1.72}:{model:'Knight',rules:[{h:[.93,1],to:col},{h:[0,.04],to:col}],weapon:'sword',shield:fac==='realistas'?'Round_Shield':null,h:1.8};
-  if(cls==='cazador')return f?{model:'Rogue',rules:[{h:GR,to:col}],weapon:'crossbow',h:1.72}:{model:'Barbarian',rules:[{h:BL,to:col}],weapon:'crossbow',h:1.8};
+  if(cls==='cazador')return f?{model:'Rogue',rules:[{h:GR,to:col}],weapon:'bow',h:1.72}:{model:'Barbarian',rules:[{h:BL,to:col}],weapon:'bow',h:1.8};
   return f?{model:'Rogue_Hooded',rules:[{h:GR,to:fac==='patriotas'?0x2f7d68:0x6a3a8c}],weapon:'staff',h:1.72}:{model:'Mage',rules:[{h:PU,to:fac==='patriotas'?0x2f7d68:0x6a3a8c},{h:[.9,1],to:0x7a5a3a}],weapon:'staff',h:1.78};}
 function heroKit(fac,cls,gen){const role=CLASSES[cls].n[fac][gen==='f'?1:0];const base={name:role,role:role+({patriotas:' patriota',realistas:' realista',mapuche:' mapuche'})[fac]};
   if(fac==='mapuche'){if(cls==='guerrero')return Object.assign(base,{hp:140,atk:14,range:'melee',skill:{n:'Carga de lanza',cd:7,fn:'dash'},burst:{n:'Fuerza del lof',fn:'wave'}});
     if(cls==='cazador')return Object.assign(base,{hp:110,atk:13,range:'bolt',bolas:1,skill:{n:'Lluvia de boleadoras',cd:8,fn:'volley'},burst:{n:'Tiro certero',fn:'snipe'}});
     return Object.assign(base,{hp:105,atk:11,range:'ranged',skill:{n:'Lawen',cd:9,fn:'heal'},burst:{n:'Ramas de canelo',fn:'field'}});}
   if(cls==='guerrero')return Object.assign(base,{hp:135,atk:14,range:'melee',skill:fac==='patriotas'?{n:'Carga',cd:7,fn:'dash'}:{n:'Escudo',cd:8,fn:'shield'},burst:{n:fac==='patriotas'?'¡Viva la Junta!':'¡Por el Rey!',fn:'wave'}});
-  if(cls==='cazador')return Object.assign(base,{hp:110,atk:13,range:'bolt',skill:{n:'Lluvia de virotes',cd:8,fn:'volley'},burst:{n:'Tiro certero',fn:'snipe'}});
+  if(cls==='cazador')return Object.assign(base,{hp:110,atk:13,range:'bolt',skill:{n:'Lluvia de flechas',cd:8,fn:'volley'},burst:{n:'Tiro certero',fn:'snipe'}});
   return Object.assign(base,{hp:105,atk:11,range:'ranged',skill:{n:'Hierbas curativas',cd:9,fn:'heal'},burst:{n:'Jardín de ánimo',fn:'field'}});}
