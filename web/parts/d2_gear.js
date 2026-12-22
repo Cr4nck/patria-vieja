@@ -28,20 +28,19 @@ function startW(cls,fac){return (fac==='mapuche'?START_WM:START_W)[cls];}
 function wName(k,fac){return k==='lanza'&&fac==='mapuche'?'Lanza de colihue':WEAPONS[k].n;}
 const ARMORS={
   ropa:{n:'Ropa de diario',def:0,price:0,d:'Sin protección.'},
-  poncho:{n:'Poncho grueso de lana',nm:'Makuñ grueso de lana',def:.1,price:80,lvl:1,tint:0x8a3a2a,d:'Abriga y protege un poco.'},
-  cuero:{n:'Coleto de cuero',def:.18,price:170,lvl:3,tint:0x6a4428,d:'Chaqueta gruesa de cuero.'},
-  casaca:{n:'Casaca reforzada y rodela',nm:'Coraza de cuero de lobo marino y rodela',def:.27,price:320,lvl:5,tint:'fac',shield:'Round_Shield',d:'Con escudo redondo si eres guerrero.'},
-  coraza:{n:'Coraza de acero y casco',nm:'Coraza doble de cuero y escudo',def:.36,price:540,lvl:7,tint:0x8a9098,tintm:0x4a3222,shield:'Badge_Shield',helmet:1,d:'La mejor protección del juego.'}
+  poncho:{n:'Poncho grueso de lana',nm:'Makuñ grueso de lana',def:.1,price:80,lvl:1,ve:'manta',d:'Abriga y protege un poco.'},
+  cuero:{n:'Coleto de cuero',def:.18,price:170,lvl:3,ve:'coleto',d:'Chaqueta gruesa de cuero.'},
+  casaca:{n:'Casaca reforzada y rodela',nm:'Coraza de cuero de lobo marino y rodela',def:.27,price:320,lvl:5,ve:'charreteras',shield:'Round_Shield',d:'Con escudo redondo si eres guerrero.'},
+  coraza:{n:'Coraza de acero',nm:'Coraza doble de cuero y escudo',def:.36,price:540,lvl:7,ve:'coraza',shield:'Badge_Shield',d:'La mejor protección del juego.'}
 };
 const armorName=(id,fac)=>fac==='mapuche'&&ARMORS[id].nm||ARMORS[id].n;
 function ensureGear(){S.eq=S.eq||{};S.inv=S.inv||[];if(!S.eq.w||!WEAPONS[S.eq.w]||WEAPONS[S.eq.w].cls!==S.cls)S.eq.w=startW(S.cls,S.fac)[0];if(!S.eq.a||!ARMORS[S.eq.a])S.eq.a='ropa';
   for(const k of [S.eq.w,S.eq.a])if(!S.inv.includes(k))S.inv.push(k);if(!S.inv.includes('ropa'))S.inv.push('ropa');}
 function gearLook(fac,cls,gen){const L=Object.assign({},heroLook(fac,cls,gen));const w=WEAPONS[S.eq.w],a=ARMORS[S.eq.a];
   if(w){L.weapon=w.vis;L.fino=w.fino;}
-  if(a&&a.tint){const col=a.tint==='fac'?new THREE.Color(FCOL[fac]).multiplyScalar(.7).getHex():(fac==='mapuche'&&a.tintm?a.tintm:a.tint);L.rules=(L.rules||[]).map((r,i)=>i===0?Object.assign({},r,{to:col}):r);
-    if(fac!=='mapuche'&&!L.band)L.band=FCOL[fac];}
+  /* la armadura se ve encima, sin quitar el gorro ni los colores propios del personaje */
+  if(a&&a.ve){const r=L.ropa=Object.assign({},L.ropa);if(a.ve==='manta'){r.torso=fac==='mapuche'?'makun':'manta';r.grueso=1;}else if(!(a.ve==='charreteras'&&r.torso==='correaje'))r.torso=a.ve;if(fac==='mapuche'){r.cuero=1;if(a.ve==='charreteras')r.torso='coleto';}}
   if(a&&a.shield&&cls==='guerrero')L.shield=a.shield;
-  if(a&&a.helmet&&L.model==='Knight')L.show=['Knight_Helmet'];
   return L;}
 const wpn=()=>WEAPONS[S.eq&&S.eq.w]||WEAPONS.sable;
 const armorDef=()=>(ARMORS[S.eq&&S.eq.a]||ARMORS.ropa).def;

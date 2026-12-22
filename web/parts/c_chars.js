@@ -23,9 +23,9 @@ function recolor(model,rules){const key=model+JSON.stringify(rules||[]);if(MATC[
   let tex=base;
   if(rules&&rules.length){const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(base.image,0,0,S,S);
     const id=g.getImageData(0,0,S,S),d=id.data,tc=new THREE.Color();
-    const R=rules.map(r=>{tc.set(r.to);return{h0:r.h[0],h1:r.h[1],sMin:r.sMin??.18,hsl:tc.getHSL({}),l:r.l??.1}});
+    const R=rules.map(r=>{tc.set(r.to);return{h0:r.h[0],h1:r.h[1],sMin:r.sMin??.18,hsl:tc.getHSL({}),l:r.l??.1,lMax:r.lMax??1}});
     for(let i=0;i<d.length;i+=4){const [h,s,l]=rgb2hsl(d[i]/255,d[i+1]/255,d[i+2]/255);
-      for(const r of R){if(s>=r.sMin&&h>=r.h0&&h<=r.h1){tc.setHSL(r.hsl.h,Math.min(1,r.hsl.s*(.6+s*.6)),clamp(r.hsl.l+(l-.42)*.85+r.l,0,1));d[i]=tc.r*255;d[i+1]=tc.g*255;d[i+2]=tc.b*255;break;}}}
+      for(const r of R){if(s>=r.sMin&&h>=r.h0&&h<=r.h1&&l<=r.lMax){tc.setHSL(r.hsl.h,Math.min(1,r.hsl.s*(.6+s*.6)),clamp(r.hsl.l+(l-.42)*.85+r.l,0,1));d[i]=tc.r*255;d[i+1]=tc.g*255;d[i+2]=tc.b*255;break;}}}
     g.putImageData(id,0,0);tex=new THREE.CanvasTexture(c);tex.flipY=base.flipY;tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.LinearFilter;}
   return MATC[key]=toon(tex);}
 const ROG=['Knife_Offhand','1H_Crossbow','2H_Crossbow','Knife','Throwable'];
@@ -42,7 +42,7 @@ const masGrande=(o,k)=>{o.scale.multiplyScalar(k);o.position.multiplyScalar(k);r
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
     const mat=recolor(def.model,def.rules);const show=new Set(def.show||[]);
-    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});
+    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa)vestir(root,def.ropa);
     for(const n of ACC[def.model]){if(!show.has(n)){const o=root.getObjectByName(n);if(o)o.visible=false;}}
     if(def.noCape){root.traverse(o=>{if(/_Cape$/.test(o.name))o.visible=false;});}
     const hr=root.getObjectByName('handslotr'),hl=root.getObjectByName('handslotl');
@@ -83,6 +83,6 @@ function portraits(defs){const out={};try{const r=new THREE.WebGLRenderer({alpha
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x8899aa,2.2));const dl=new THREE.DirectionalLight(0xfff2dd,2);dl.position.set(1,2,3);sc.add(dl);
   const cam=new THREE.PerspectiveCamera(30,1,.1,20);
   for(const [k,def] of Object.entries(defs)){const c=new Char(def);scene.remove(c.g);sc.add(c.g);c.mixer.update(.5);c.g.updateMatrixWorld(true);
-    const hd=c.root.getObjectByName('head');const p=new THREE.Vector3();hd.getWorldPosition(p);p.y+=(def.h||1.75)*.1;cam.position.set(p.x+.25,p.y+.05,p.z+1.25);cam.lookAt(p);
+    const hd=c.root.getObjectByName('head');const p=new THREE.Vector3();hd.getWorldPosition(p);const lejos=def.ropa?2.5:1.25;/* con gorro se aleja para que se vea entero */p.y+=(def.h||1.75)*(def.ropa?.19:.1);cam.position.set(p.x+.2*lejos,p.y+.05,p.z+lejos);cam.lookAt(p);
     r.render(sc,cam);out[k]=r.domElement.toDataURL();sc.remove(c.g);}
   r.dispose();r.forceContextLoss();}catch(e){console.warn(e);}return out;}
