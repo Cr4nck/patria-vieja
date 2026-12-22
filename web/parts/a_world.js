@@ -72,14 +72,14 @@ sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.04;
 scene.add(sun,sun.target);
 const WIND={value:0};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{sunDir:{value:SUN},t:WIND},
+  uniforms:{sunDir:{value:SUN},t:WIND,cAlto:{value:new THREE.Color().setRGB(.16,.46,.90)},cMedio:{value:new THREE.Color().setRGB(.44,.74,.98)},cHor:{value:new THREE.Color().setRGB(.82,.92,.97)}},
   vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,
-  fragmentShader:`varying vec3 vP;uniform vec3 sunDir;uniform float t;
+  fragmentShader:`varying vec3 vP;uniform vec3 sunDir,cAlto,cMedio,cHor;uniform float t;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.05;a*=.5;}return s;}
   void main(){vec3 d=normalize(vP);float y=max(d.y,0.);
-    vec3 top=vec3(.22,.48,.86),mid=vec3(.52,.74,.95),hor=vec3(.80,.88,.93);
+    vec3 top=cAlto,mid=cMedio,hor=cHor;
     vec3 c=mix(hor,mid,smoothstep(0.,.18,y));c=mix(c,top,smoothstep(.15,.75,y));
     float s=max(dot(d,sunDir),0.);c+=vec3(1.,.85,.6)*pow(s,8.)*.35+vec3(1.,.95,.8)*pow(s,900.)*6.;
     if(d.y>0.){vec2 uv=d.xz/(d.y+.12)*1.2+vec2(t*.004,t*.002);float cl=smoothstep(.5,.78,fb(uv*1.3));
@@ -129,7 +129,14 @@ const RIVER={z0:-266,z1:-222}, BRIDGE={x0:-35,x1:-25};
 const CANADA={z0:205,z1:245};
 const HILL={x:228,z:92,r:64,h:44};
 const SPECIAL={'0,0':'plaza','-1,0':'catedral','0,-1':'cabildo','-2,1':'consulado','-3,3':'moneda','1,-2':'santodomingo','1,1':'merced','1,2':'sanagustin'};
-function hillH(x,z){const d=Math.hypot(x-HILL.x,z-HILL.z)/HILL.r;if(d>=1)return 0;const t=1-d;return HILL.h*(t*t*(3-2*t))*(0.86+0.28*vnoise(x*.08,z*.08));}
+/* El lado norponiente del cerro es un peñón: paredes de roca con descansos de pasto, para trepar.
+   Por el sur sigue el sendero de siempre. PENON.a es hacia dónde mira. */
+const PENON={a:-2.45,ancho:.7,borde:1.02,alto:11};
+const suav=(a,b,v)=>{const k=clamp((v-a)/(b-a),0,1);return k*k*(3-2*k);};
+function enPenon(x,z){const dx=x-HILL.x,dz=z-HILL.z,d=Math.hypot(dx,dz);if(d>=HILL.r||d<4)return 0;let a=Math.atan2(dz,dx)-PENON.a;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));return 1-suav(PENON.ancho,PENON.borde,a);}
+function hillH(x,z){const d=Math.hypot(x-HILL.x,z-HILL.z)/HILL.r;if(d>=1)return 0;const t=1-d;const h=HILL.h*(t*t*(3-2*t))*(0.86+0.28*vnoise(x*.08,z*.08));
+  const w=enPenon(x,z);if(!w)return h;const a=Math.atan2(z-HILL.z,x-HILL.x),L=PENON.alto,q=Math.max(0,h+(vnoise(a*20+50,3.3)-.5)*2.6*suav(0,4,h))/L,i=Math.floor(q),f=q-i;
+  return lerp(h,L*(i+suav(.36,.45,f)*.88+f*.12),w);}
 function baseH(x,z){
   const inCity=x>-240&&x<190&&z>-218&&z<252;if(inCity)return 0;
   if(z<RIVER.z1+4&&z>RIVER.z0-4)return -2.2;
@@ -148,7 +155,7 @@ const zoneOf=(x,z)=>x<-1500?'valpo':z>1500?'sur':'stgo';
 function H(x,z){if(x<-1500)return valpoH(x,z);if(z>1500)return surH(x,z);return Math.max(baseH(x,z),hillH(x,z),bridgeH(x,z));}
 
 /* colisiones: rectángulos [x0,z0,x1,z1] y círculos */
-const RECTS=[],CIRC=[];
+const RECTS=[],CIRC=[],EGRID=new Map();   // EGRID: cosas chicas de b4_entorno.js, en grilla de 20 m
 for(const i of BI)for(const j of BJ){const k=i+','+j;if(k==='0,0')continue;RECTS.push([i*P-HB,j*P-HB,i*P+HB,j*P+HB]);}
 RECTS.push([-600,RIVER.z0-1,BRIDGE.x0,RIVER.z1+1.2],[BRIDGE.x1,RIVER.z0-1,600,RIVER.z1+1.2]);
 function blocked(x,z,r){
@@ -157,6 +164,7 @@ function blocked(x,z,r){
   if(x<-330||x>360||z<-380||z>330)return true;
   for(const q of RECTS)if(x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
   for(const c of CIRC)if(Math.hypot(x-c[0],z-c[1])<c[2]+r)return true;
+  const e=EGRID.get(Math.floor(x/20)+','+Math.floor(z/20));if(e)for(const c of e)if(Math.hypot(x-c[0],z-c[1])<c[2]+r)return true;
   if(x>BRIDGE.x0-r&&x<BRIDGE.x1+r&&z>RIVER.z0-1&&z<RIVER.z1+1.2&&(x<BRIDGE.x0+r||x>BRIDGE.x1-r))return true;
   return false;
 }
