@@ -18,6 +18,7 @@ Desde la carpeta principal del repositorio: `python3 -m http.server 8000` y abri
 | `js/modelos.js` | Convierte los personajes del juego (`web/m/`) en tropas livianas: guarda sus animaciones en una textura y dibuja a todos los iguales juntos. |
 | `js/villa.js`, `js/escena.js` | Casas, trincheras, cámara, luces, humo. |
 | `js/pantalla.js`, `js/controles.js` | Botones y tarjetas; mouse, teclado y dedos. |
+| `js/manual.js`, `img/` | El manual «Cómo se juega» y los retratos de las tropas. |
 | `js/sonido.js` | Sonidos fabricados en el momento. |
 | `js/principal.js` | Une todo y lleva el reloj. |
 

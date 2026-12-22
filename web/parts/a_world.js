@@ -129,7 +129,14 @@ const RIVER={z0:-266,z1:-222}, BRIDGE={x0:-35,x1:-25};
 const CANADA={z0:205,z1:245};
 const HILL={x:228,z:92,r:64,h:44};
 const SPECIAL={'0,0':'plaza','-1,0':'catedral','0,-1':'cabildo','-2,1':'consulado','-3,3':'moneda','1,-2':'santodomingo','1,1':'merced','1,2':'sanagustin'};
-function hillH(x,z){const d=Math.hypot(x-HILL.x,z-HILL.z)/HILL.r;if(d>=1)return 0;const t=1-d;return HILL.h*(t*t*(3-2*t))*(0.86+0.28*vnoise(x*.08,z*.08));}
+/* El lado norponiente del cerro es un peñón: paredes de roca con descansos de pasto, para trepar.
+   Por el sur sigue el sendero de siempre. PENON.a es hacia dónde mira. */
+const PENON={a:-2.45,ancho:.7,borde:1.02,alto:11};
+const suav=(a,b,v)=>{const k=clamp((v-a)/(b-a),0,1);return k*k*(3-2*k);};
+function enPenon(x,z){const dx=x-HILL.x,dz=z-HILL.z,d=Math.hypot(dx,dz);if(d>=HILL.r||d<4)return 0;let a=Math.atan2(dz,dx)-PENON.a;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));return 1-suav(PENON.ancho,PENON.borde,a);}
+function hillH(x,z){const d=Math.hypot(x-HILL.x,z-HILL.z)/HILL.r;if(d>=1)return 0;const t=1-d;const h=HILL.h*(t*t*(3-2*t))*(0.86+0.28*vnoise(x*.08,z*.08));
+  const w=enPenon(x,z);if(!w)return h;const a=Math.atan2(z-HILL.z,x-HILL.x),L=PENON.alto,q=Math.max(0,h+(vnoise(a*20+50,3.3)-.5)*2.6*suav(0,4,h))/L,i=Math.floor(q),f=q-i;
+  return lerp(h,L*(i+suav(.36,.45,f)*.88+f*.12),w);}
 function baseH(x,z){
   const inCity=x>-240&&x<190&&z>-218&&z<252;if(inCity)return 0;
   if(z<RIVER.z1+4&&z>RIVER.z0-4)return -2.2;

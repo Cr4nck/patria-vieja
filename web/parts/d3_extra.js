@@ -25,9 +25,9 @@ function refreshKeyHints(){const s=(id,a)=>{const el=$(id)&&$(id).querySelector(
 function closeKeys(){rebinding=null;$('keysP').classList.add('hide');paused=false;if(!isTouch)$('lock').classList.remove('hide');}
 function openKeys(){paused=true;if(document.pointerLockElement)document.exitPointerLock();rebinding=null;drawKeys();$('keysP').classList.remove('hide');}
 function drawKeys(){
-  $('kB').innerHTML=ACTIONS.map(([a,n])=>`<div class="it krow"><div class="tx"><b>${esc(n)}</b></div><button class="${rebinding===a?'ok':'opt'}" data-k="${a}">${rebinding===a?'Presiona una tecla…':esc(keyName(BIND[a]))}</button></div>`).join('')
+  $('kB').innerHTML=sensFila()+ACTIONS.map(([a,n])=>`<div class="it krow"><div class="tx"><b>${esc(n)}</b></div><button class="${rebinding===a?'ok':'opt'}" data-k="${a}">${rebinding===a?'Presiona una tecla…':esc(keyName(BIND[a]))}</button></div>`).join('')
     +'<p class="sub" style="margin-top:10px">Toca un botón y luego presiona la tecla o el botón del mouse que quieras. Esc cancela. Las flechas siempre sirven para moverse.</p>';
-  $('kB').querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();rebinding=b.dataset.k;drawKeys();});}
+  sensLista($('kB'));$('kB').querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();rebinding=b.dataset.k;drawKeys();});}
 function setBind(code){const a=rebinding;rebinding=null;if(!a)return;
   for(const k in BIND)if(BIND[k]===code&&k!==a)BIND[k]=BIND[a];/* si la tecla ya estaba en uso, se intercambian */
   BIND[a]=code;saveBinds();drawKeys();tone(740,.08,'triangle',.04);}
@@ -91,6 +91,11 @@ let _ts=null,_tsKey='';
 function TS(k){const key=(S.tree||[]).join(',')+S.cls;if(key!==_tsKey){_tsKey=key;_ts={};for(const br of TREE[S.cls]||[])for(const n of br.nodes)if((S.tree||[]).includes(n.id))for(const s in n.fx)_ts[s]=(_ts[s]||0)+n.fx[s];}
   let v=_ts[k]||0;if(k==='crit'&&_ts.ira){const h=activeM();if(h&&h.id==='yo'&&h.hp<maxHp(h)*.4)v+=_ts.ira;}return v;}
 function canLearn(br,i){const n=br.nodes[i],h=heroM();if((S.tree||[]).includes(n.id))return false;if(i>0&&!S.tree.includes(br.nodes[i-1].id))return false;return h&&h.lvl>=TREE_LV[i]&&treePts()>0;}
+/* cuántos puntos se pueden gastar ahora mismo (0 si ninguna habilidad está al alcance todavía) */
+function porAprender(){return S.cls&&heroM()&&(TREE[S.cls]||[]).some(br=>br.nodes.some((n,i)=>canLearn(br,i)))?treePts():0;}
+/* aviso sobre la barra de habilidades mientras quede algún punto por usar */
+function updPuntos(){let el=$('ptsB');if(!el){el=document.createElement('button');el.id='ptsB';el.type='button';el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(playing&&!paused)openTree();});$('hud').append(el);}
+  const n=porAprender(),k=n?n+BIND.tree:'';if(el.dataset.k===k)return;el.dataset.k=k;el.classList.toggle('hide',!n);if(n)el.innerHTML=`<i>⬆</i>${n===1?'Tienes 1 punto':`Tienes ${n} puntos`} para mejorar${isTouch?'':` <kbd>${esc(keyName(BIND.tree))}</kbd>`}`;}
 function openTree(){if(!playing)return;paused=true;if(document.pointerLockElement)document.exitPointerLock();S.tree=S.tree||[];drawTree();$('treeP').classList.remove('hide');}
 function drawTree(){const h=heroM(),pts=treePts();const cn=CLASSES[S.cls].n[S.fac][S.gen==='f'?1:0];const B=BLOCKS[S.cls];
   $('trS').innerHTML=`${esc(S.name)} · ${esc(cn)} · Nivel ${h?h.lvl:1} · <b style="color:#f6d98a">${pts} punto${pts===1?'':'s'} libre${pts===1?'':'s'}</b>`;
@@ -163,7 +168,7 @@ function mythDefeated(w){S.myths=S.myths||[];if(S.myths.includes(w.myth))return 
   setTimeout(()=>info('Mito de Chile: '+w.name,'Venciste a una leyenda · Nuevo poder',w.story.map(t=>`<p>${t}</p>`).join('')+
     `<div class="bty"><b>${P.ic} Nuevo poder: ${esc(P.n)}</b><p>${esc(P.d)} ${free!==null?'Quedó en la casilla '+(free+3)+' (tecla '+esc(keyName(BIND['s'+(free+3)]))+').':'Cámbialo en el árbol de habilidades.'}</p></div>`,()=>drawSbar()),2600);
   return true;}
-function tintBoss(f,w){f.c.root.scale.multiplyScalar(w.scale/1.3);f.c.g.traverse(o=>{if(o.userData.ropa)o.visible=false;/* los mitos no llevan gorro */if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color&&o.material.color.lerp(new THREE.Color(w.tint),.75);if('emissive' in o.material){o.material.emissive=new THREE.Color(w.glow);o.material.emissiveIntensity=.18;}}});
+function tintBoss(f,w){if(!f.c.def.mito)f.c.root.scale.multiplyScalar(w.scale/1.3);if(!f.c.def.mito)f.c.g.traverse(o=>{if(o.userData.ropa)o.visible=false;/* los mitos no llevan gorro */if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color&&o.material.color.lerp(new THREE.Color(w.tint),.75);if('emissive' in o.material){o.material.emissive=new THREE.Color(w.glow);o.material.emissiveIntensity=.18;}}});
   const r=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:w.glow,transparent:true,opacity:.45,depthWrite:false,blending:THREE.AdditiveBlending}));r.scale.set(3,1,3);r.position.y=.12;f.c.g.add(r);}
 /* Barra de habilidades 1-2-3-4: teclas en el PC y casillas en el celular */
 function drawSbar(){let el=$('sbar');if(!el){el=document.createElement('div');el.id='sbar';$('hud').append(el);}
@@ -172,7 +177,7 @@ function drawSbar(){let el=$('sbar');if(!el){el=document.createElement('div');el
   el.innerHTML=`<div class="eqg"><div class="sq inv" data-inv="1" title="Inventario"><span class="ic">🎒</span><span class="nm">Inventario</span></div></div>`+sl.map((s,i)=>`<div class="sq${s.empty?' empty':''}" data-s="${s.fn}"><span class="ic">${s.ic}</span><span class="nm">${esc(s.n)}</span><span class="kk">${esc(keyName(BIND[s.fn]))}</span><div class="cd hide"></div></div>`).join('');
   el.querySelectorAll('.sq').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!playing||paused)return;if(b.dataset.inv)return openShop(null);if(b.classList.contains('empty'))return toast('Casilla cerrada: vence a un mito de Chile 👑 para ganar su poder');useSlot(b.dataset.s);}));el.dataset.k=m.id+S.mslot.join()+S.eq.w+S.eq.a;}
 function useSlot(s){if(s==='s1')skill();else if(s==='s2')burstAtk();else useMyth((S.mslot||[])[+s.slice(1)-3]);}
-function updSbar(){const el=$('sbar'),m=activeM();if(!el||!m)return;if(el.dataset.k!==m.id+(S.mslot||[]).join()+S.eq.w+S.eq.a)drawSbar();const q=el.querySelectorAll('.sq:not([data-inv])');if(q.length<4)return;
+function updSbar(){updPuntos();const el=$('sbar'),m=activeM();if(!el||!m)return;if(el.dataset.k!==m.id+(S.mslot||[]).join()+S.eq.w+S.eq.a)drawSbar();const q=el.querySelectorAll('.sq:not([data-inv])');if(q.length<4)return;
   const set=(b,v,txt,pct)=>{const c=b.querySelector('.cd');b.classList.toggle('ready',!v);if(v){c.classList.remove('hide');c.textContent=txt;c.style.background=pct!==undefined?`linear-gradient(0deg,#f6d98a55 ${pct}%,#000a ${pct}%)`:'';}else c.classList.add('hide');};
   set(q[0],m.cd>0,m.cd.toFixed(m.cd<1?1:0));set(q[1],m.energy<100,Math.floor(m.energy)+'%',m.energy);
   for(let i=0;i<2;i++){const id=(S.mslot||[])[i];if(id)set(q[2+i],(mcd[id]||0)>0,Math.ceil(mcd[id]||0));}}
