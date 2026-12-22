@@ -16,7 +16,7 @@ const d=vm.runInNewContext(pre+pre2+src+post,{Math});
 // colores numéricos (0xRRGGBB) -> "#rrggbb"
 const hex=v=>'#'+v.toString(16).padStart(6,'0');
 const conv=(o,k)=>{if(Array.isArray(o))return o.map(x=>conv(x));if(o&&typeof o==='object'){const r={};for(const[kk,v]of Object.entries(o))r[kk]=conv(v,kk);return r;}
-  if(typeof o==='number'&&['to','band','sombrero'].includes(k))return hex(o);return o;};
+  if(typeof o==='number'&&['to','band'].includes(k))return hex(o);return o;};
 fs.mkdirSync(path.join(raiz,'godot/datos'),{recursive:true});
 fs.writeFileSync(path.join(raiz,'godot/datos/web.json'),JSON.stringify(conv(d),null,1));
 console.log('ok',Object.keys(d).join(' '));

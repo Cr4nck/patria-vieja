@@ -38,11 +38,6 @@ function stickFrom(len=1.05,col=0x7a5232){const sw=weaponFrom('Knight','1H_Sword
   if(ax==='x')geo.rotateZ(Math.PI/2);if(ax==='z')geo.rotateX(Math.PI/2);
   const mid=bb.getCenter(new THREE.Vector3());const m=new THREE.Mesh(geo,new THREE.MeshToonMaterial({color:col,gradientMap:GRAD}));
   sw.updateMatrix();const inv=new THREE.Matrix4().copy(sw.matrix).invert();m.position.copy(mid.applyMatrix4(inv));m.castShadow=true;g.add(m);return g;}
-/* sombrero de paja (en vez del gorro de oso del modelo original: en Chile no hay osos) */
-const SOMBRERO_Y=.98;
-function sombreroPaja(col){const g=new THREE.Group(),paja=new THREE.MeshToonMaterial({color:col,gradientMap:GRAD}),cinta=new THREE.MeshToonMaterial({color:0x4a2a1a,gradientMap:GRAD});
-  for(const [r1,r2,h,y,m] of [[.98,1.04,.07,0,paja],[.5,.6,.36,.2,paja],[.605,.615,.1,.08,cinta]]){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,24),m);o.position.y=y;o.castShadow=true;g.add(o);}
-  g.rotation.x=-.08;return g;}
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
     const mat=recolor(def.model,def.rules);const show=new Set(def.show||[]);
@@ -64,7 +59,6 @@ class Char{
     if(!MHEIGHT[def.model]){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
     const sc=(def.h||1.75)/MHEIGHT[def.model];root.scale.setScalar(sc);
     if(def.band){const head=root.getObjectByName('head');head.updateMatrixWorld(true);const ws=new THREE.Vector3();head.getWorldScale(ws);const t=head.getObjectByName('band');t.scale.setScalar(.3/(ws.x*sc));t.position.y=.36/(ws.y*sc);}
-    if(def.sombrero){const head=root.getObjectByName('head');if(head){head.updateMatrixWorld(true);const ws=new THREE.Vector3();head.getWorldScale(ws);const t=sombreroPaja(def.sombrero);t.scale.setScalar(sc/ws.x);t.position.y=SOMBRERO_Y*sc/ws.y;head.add(t);}}
     this.g=new THREE.Group();this.g.add(root);scene.add(this.g);
     this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
     this.g.traverse(o=>{if(o.isMesh)o.userData.char=this;});

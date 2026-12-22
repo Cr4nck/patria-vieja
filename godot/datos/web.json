@@ -147,8 +147,7 @@
     }
    ],
    "weapon": "stick",
-   "h": 2,
-   "sombrero": "#d8b25a"
+   "h": 2
   },
   "weychafe": {
    "model": "Barbarian",
@@ -1679,8 +1678,7 @@
      }
     ],
     "h": 1.85,
-    "noCape": true,
-    "sombrero": "#d8b25a"
+    "noCape": true
    },
    "say": "¡Pase, pase! Aquí tengo sables, lanzas, ballestas y armaduras."
   },
