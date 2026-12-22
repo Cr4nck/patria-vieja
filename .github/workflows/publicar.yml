@@ -90,7 +90,7 @@ jobs:
 
       - name: Copiar versión web actual
         run: |
-          cp -r web/index.html web/privacidad.html web/m web/portada.jpg build/
+          cp -r web/index.html web/privacidad.html web/reglas.html web/m web/portada.jpg build/
           sed -i "s#__PV_SERVIDOR__#${{ needs.servidor.outputs.url }}#" build/index.html
           # evento aparte, sin enlace desde el juego: /patria-vieja/rancagua/
           cp -r pruebas/rancagua build/rancagua

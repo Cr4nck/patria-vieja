@@ -169,6 +169,8 @@ body:not(.desk) .ab .kk{display:none}
 #helpBox kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:4px;background:#f2ead4;color:#222;font:700 12px system-ui;text-align:center}
 #cName{width:100%;font:16px system-ui;padding:10px 12px;border-radius:10px;border:1px solid #ffffff44;background:#0b1020;color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button:focus-visible,.opt:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffe7a8;outline-offset:2px}
 .opt{all:unset;cursor:pointer;padding:9px 18px;border-radius:20px;background:#ffffff18;border:1px solid #ffffff33;font-size:15px}
 .opt.on{background:#f6d98a;color:#1a1a1a;font-weight:700}
 .clsrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -297,7 +299,7 @@ body.vista #hud,body.vista #lock{visibility:hidden}
 </style>
 </head>
 <body>
-<div id="portada" onclick="this.remove()"><button type="button">Toca para comenzar</button></div>
+<div id="portada" onclick="this.remove()"><p class="sr">Portada de Patria Vieja: «1810, el despertar de la patria».</p><button type="button">Toca para comenzar</button></div>
 <div id="load"><h1>Patria Vieja</h1><p class="serif"><i>Santiago y el Wallmapu, 1810</i></p><div class="bar"><i id="lbar"></i></div><p id="ltxt" style="font-size:13px">Cargando el mundo…</p></div>
 <div id="title" class="hide">
   <div class="logo"><h1>Patria Vieja</h1><div>Santiago y el Wallmapu, 1810</div></div>
@@ -308,7 +310,7 @@ body.vista #hud,body.vista #lock{visibility:hidden}
   <div id="modo" class="hide"><div class="mb"><button type="button" class="opt" id="mSolo">Jugar solo</button><button type="button" class="opt" id="mLinea">Jugar en línea</button></div>
     <div id="mSala" class="hide"><input id="mCodigo" maxlength="24" placeholder="Código de sala (opcional)" autocomplete="off" autocapitalize="off"></div><div id="mAyuda"></div></div>
   <div class="help" id="thelp"></div>
-  <div class="help" style="margin-top:6px"><a href="privacidad.html" target="_blank" rel="noopener" style="color:#9fe3ff">Privacidad</a></div>
+  <div class="help" style="margin-top:6px"><a href="privacidad.html" target="_blank" rel="noopener" style="color:#9fe3ff">Privacidad</a> · <a href="reglas.html" target="_blank" rel="noopener" style="color:#9fe3ff">Reglas del juego</a></div>
 </div>
 <div id="hud" class="hide">
   <canvas id="mini" width="300" height="300"></canvas>
@@ -344,7 +346,7 @@ body.vista #hud,body.vista #lock{visibility:hidden}
 <div id="dlg" class="hide"><div class="who" id="dWho"></div><div class="role" id="dRole"></div><div class="txt" id="dTxt"></div><div class="nx">▼ toca para seguir</div></div>
 <div id="info" class="panel hide"><div class="box"><h3 id="iT"></h3><div class="sub" id="iS"></div><div id="iB"></div><button class="ok" id="iOk">Seguir</button></div></div>
 <div id="map" class="panel hide"><div class="box"><div class="mh"><b class="serif" style="font-size:20px;color:#f6d98a">Santiago, 1810</b><small id="mapHint">Toca un farol encendido para viajar</small><button class="x" id="mapX">Cerrar</button></div><canvas id="mapc" width="900" height="900"></canvas></div></div>
-<div id="menuP" class="panel hide" style="z-index:45"><div class="box"><h3>Juego en pausa</h3><div class="sub" id="mSub"></div><div class="mcol"><button class="ok" id="mResume">Seguir jugando</button><button class="opt" id="mSave">Guardar partida</button><button class="opt" id="mTree">Árbol de habilidades y poderes</button><button class="opt" id="mEquip">Inventario (armas y armaduras)</button><button class="opt" id="mKeys">Controles (cambiar teclas)</button><button class="opt" id="mGroup">Jugar en grupo y jefes de mundo</button><button class="opt" id="mAlbum">Álbum de historia</button><button class="opt" id="mHelp">Cómo se juega</button><button class="opt" id="mCred">Créditos y licencias</button><button class="opt" id="mPriv">Privacidad</button><button class="opt" id="mAj">Ajustes (música, sonido, imagen)</button><div class="mrow hide"><button class="opt" id="mQ"></button><button class="opt" id="mMus"></button><button class="opt" id="mSfx"></button><button class="opt" id="mDiff"></button></div><button class="opt" id="mExit">Guardar y salir al inicio</button></div></div></div>
+<div id="menuP" class="panel hide" style="z-index:45"><div class="box"><h3>Juego en pausa</h3><div class="sub" id="mSub"></div><div class="mcol"><button class="ok" id="mResume">Seguir jugando</button><button class="opt" id="mSave">Guardar partida</button><button class="opt" id="mTree">Árbol de habilidades y poderes</button><button class="opt" id="mEquip">Inventario (armas y armaduras)</button><button class="opt" id="mKeys">Controles (cambiar teclas)</button><button class="opt" id="mGroup">Jugar en grupo y jefes de mundo</button><button class="opt" id="mAlbum">Álbum de historia</button><button class="opt" id="mHelp">Cómo se juega</button><button class="opt" id="mCred">Créditos y licencias</button><button class="opt" id="mPriv">Privacidad</button><button class="opt" id="mReglas">Reglas del juego</button><button class="opt" id="mAj">Ajustes (música, sonido, imagen)</button><div class="mrow hide"><button class="opt" id="mQ"></button><button class="opt" id="mMus"></button><button class="opt" id="mSfx"></button><button class="opt" id="mDiff"></button></div><button class="opt" id="mExit">Guardar y salir al inicio</button></div></div></div>
 <div id="keysP" class="panel hide" style="z-index:47"><div class="box" style="max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h3>Controles</h3><div class="sub">Cada jugador puede elegir sus teclas</div></div><div style="display:flex;gap:6px"><button class="opt" id="kR">Restablecer</button><button class="ok" id="kX">Listo</button></div></div><div id="kB"></div></div></div>
 <div id="treeP" class="panel hide" style="z-index:46"><div class="box" style="max-width:860px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h3>Árbol de habilidades</h3><div class="sub" id="trS"></div></div><button class="ok" id="trX">Listo</button></div><div id="trB"></div></div></div>
 <div id="shopP" class="panel hide" style="z-index:46"><div class="box" style="max-width:720px"><div class="mh" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h3 id="shT"></h3><div class="sub" id="shS"></div></div><button class="xr" id="shX" aria-label="Cerrar">✕</button></div><div id="shB"></div></div></div>
@@ -3708,7 +3710,7 @@ function clearFoes(){foes.forEach(f=>{f.c.dispose();f.el.remove();});foes=[];CAM
 const keys={};let mouseLocked=false;
 const camS={yaw:Math.PI,pitch:.32,dist:7.5};
 addEventListener('keydown',e=>{const mv=['up','down','left','right'].some(a=>BIND[a]===e.code);if(e.repeat&&!mv)return;keys[e.code]=true;if(!playing)return;
-  if(e.code==='Tab'||e.code==='Space'||/^Arrow/.test(e.code))e.preventDefault();
+  const enPanel=!!document.querySelector('.panel:not(.hide)');if((e.code==='Tab'&&!enPanel)||e.code==='Space'||/^Arrow/.test(e.code))e.preventDefault();
   if(!$('dlg').classList.contains('hide')){if(['Space','Enter',BIND.talk,BIND.s1].includes(e.code)){e.preventDefault();advDlg();}return;}
   if(!$('info').classList.contains('hide')){if(['Enter','Escape','Space',BIND.talk].includes(e.code)){e.preventDefault();if($('iOk').style.display!=='none')$('iOk').click();}return;}
   if(!$('menuP').classList.contains('hide')){if(['Escape',BIND.menu].includes(e.code))closeMenu();return;}
@@ -4431,6 +4433,7 @@ function showCredits(){$('helpBox').innerHTML=`<h3>Créditos y licencias</h3>
 <p><b>Historia:</b> los personajes y hechos de 1810 a 1814 son reales; los diálogos y las aventuras son inventados para el juego.</p>
 <p style="font-size:12px;opacity:.8">Licencia MIT de Three.js: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
 <button class="ok" id="hOk">Volver</button>`;$('helpP').classList.remove('hide');paused=true;if(document.pointerLockElement)document.exitPointerLock();$('hOk').onclick=()=>{$('helpP').classList.add('hide');paused=false;};}
+$('mReglas').onclick=()=>window.open('reglas.html','_blank','noopener');
 $('mPriv').onclick=()=>window.open('privacidad.html','_blank','noopener');
 $('mCred').onclick=()=>{$('menuP').classList.add('hide');paused=false;showCredits();};
 function showHelp(){$('helpBox').innerHTML=`<h3>Cómo se juega</h3>${helpHTML()}<p>Los rivales no se lastiman: cuando pierden, <b>se rinden</b>. Si tu personaje pierde toda la vida, queda fuera de combate y entra otro del equipo.</p>${playing?introHTML(false):''}<button class="ok" id="hOk">Entendido</button>`;$('helpP').classList.remove('hide');paused=true;if(document.pointerLockElement)document.exitPointerLock();$('hOk').onclick=()=>{$('helpP').classList.add('hide');paused=false;};}
