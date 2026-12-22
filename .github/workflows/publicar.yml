@@ -92,6 +92,12 @@ jobs:
         run: |
           cp -r web/index.html web/m web/portada.jpg build/
           sed -i "s#__PV_SERVIDOR__#${{ needs.servidor.outputs.url }}#" build/index.html
+          # aventura de prueba con amigos: /patria-vieja/amigos/
+          bash pruebas/combate/build.sh amigos
+          mkdir -p build/amigos
+          cp pruebas/combate/sale/amigos/index.html build/amigos/
+          cp -r web/m build/amigos/
+          sed -i "s#__PV_SERVIDOR__#${{ needs.servidor.outputs.url }}#" build/amigos/index.html
           touch build/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3

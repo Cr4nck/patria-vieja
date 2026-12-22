@@ -168,7 +168,7 @@ damageFoe=function(f,mult,stun=0,extra){if(f.state==='down'||!f.rol)return;const
   if(f.vigia&&Math.hypot(f.x-pl.x,f.z-pl.z)<6.5){f.hp=1;popNum(f.x,2.7,f.z,'¡Sorpresa!','c');}
   if(f.sana>0){f.sana=0;f.tSana=5;f.stun=Math.max(f.stun,.9);popNum(f.x,2.7,f.z,'¡Curación cortada!','c');}
   if(stun&&!f.boss)sueltaAviso(f);
-  danoBase(f,mult,stun,extra);activeM().energy=Math.min(100,activeM().energy+3);};
+  (aplicaDano||danoBase)(f,mult,stun,extra);activeM().energy=Math.min(100,activeM().energy+3);};
 foeDown=function(f){f.state='down';f.t=0;sueltaAviso(f);f.c.play('Sit_Floor_Down',{once:true});say3D(f,FOE_BYE[(rnd()*FOE_BYE.length)|0]);burst(f.x,2,f.z,0xffe28a,12,2,1,1);
   if(f.boss)for(const o of foes)if(o!==f&&o.state!=='down')foeDown(o);
   if(DU.activa)alCaer(f,!foes.some(o=>o.state!=='down'));};
@@ -188,7 +188,7 @@ function rumbo(f,tx,tz){const a=Math.atan2(tx-f.x,tz-f.z),d=Math.hypot(tx-f.x,tz
   for(const [ox,oz,or] of ARENA.obst){const qx=ox-f.x,qz=oz-f.z,t=qx*Math.sin(a)+qz*Math.cos(a);if(t<=0||t>=d+or)continue;if(Math.abs(qx*Math.cos(a)-qz*Math.sin(a))>or+.9)continue;if(!mejor||t<mejor[0])mejor=[t,qx,qz,or];}
   if(!mejor)return a;const [,qx,qz,or]=mejor,r=Math.hypot(qx,qz),lado=(qx*Math.cos(a)-qz*Math.sin(a))>=0?-1:1;return Math.atan2(qx,qz)+lado*Math.min(1.75,Math.asin(Math.min(1,(or+1)/Math.max(r,or+1)))+.1);}
 const enCono=(f,r,a)=>{const dx=pl.x-f.x,dz=pl.z-f.z;if(Math.hypot(dx,dz)>r)return false;let d=Math.atan2(dx,dz)-f.face;d=Math.atan2(Math.sin(d),Math.cos(d));return Math.abs(d)<a;};
-const pega=(f,mult=1)=>{DU.ultimo=f.rol;hurtPlayer(Math.round(ROL[f.rol].dmg*mult),f.x,f.z);};
+let pega=(f,mult=1)=>{DU.ultimo=f.rol;hurtPlayer(Math.round(ROL[f.rol].dmg*mult),f.x,f.z);};
 function prepara(f,estado,t,tipo,a,b,x=f.x,z=f.z){f.state=estado;f.t=t;f.av=aviso(tipo,x,z,f.face,a,b,t);}
 function corre(f,a,v,dt){f.quieto=anda(f,a,v,dt);if(f.c.lock<=0)f.c.play(v>2.2?'Running_A':'Walking_A');}
 const PERS={
@@ -213,7 +213,7 @@ const PERS={
     gira(f,a,7,dt);if(d>3.2)corre(f,rumbo(f,pl.x,pl.z),R.v*(furia?1.2:1),dt);else if(f.c.lock<=0)f.c.play('Idle');}
 };
 /* como mucho dos rivales atacan a la vez: difícil, pero siempre hay cómo esquivar */
-const turno=f=>f.boss||foes.filter(o=>o!==f&&['tajo','toma','embiste'].includes(o.state)).length<2;
+let turno=f=>f.boss||foes.filter(o=>o!==f&&['tajo','toma','embiste'].includes(o.state)).length<2;
 /* golpes que no vienen de un rival a la vista: descargas y cañonazos */
 let tapa=()=>false;const PELIGROS=[];
 function peligro(tipo,x,z,ang,a,b,t,dmg,quien){PELIGROS.push({v:aviso(tipo,x,z,ang,a,b,t),tipo,x,z,ang,a,b,t,dmg,quien});}
@@ -225,8 +225,8 @@ const ONDAS=[],geoOnda=new THREE.CylinderGeometry(1,1,.55,56,1,true);
 function onda(x,z){const m=forma(geoOnda,matOnda,x,z,0,.3);m.scale.set(.5,1,.5);ONDAS.push({m,x,z,r:.5,ok:false});tone(90,.4,'sawtooth',.07,-40);}
 function updOndas(dt){for(let i=ONDAS.length-1;i>=0;i--){const o=ONDAS[i];o.r+=Math.min(10,4.5+o.r*.9)*dt; /* parte lento para que de cerca también alcances a saltar */ o.m.scale.set(o.r,1,o.r);const d=Math.hypot(pl.x-o.x,pl.z-o.z);
   if(!o.ok&&Math.abs(d-o.r)<.55){if(pl.y<.45&&pl.inv<=0){o.ok=true;DU.ultimo='onda';hurtPlayer(38,undefined,undefined);}}if(o.r>24){scene.remove(o.m);ONDAS.splice(i,1);}}}
-updFoes=function(dt){if(!DU.activa&&!foes.length)return;const quieto=paused||!DU.activa;
-  for(let i=foes.length-1;i>=0;i--){const f=foes[i],c=f.c;if(!f.rol)continue;const R=ROL[f.rol],dx=pl.x-f.x,dz=pl.z-f.z,d=Math.hypot(dx,dz),a=Math.atan2(dx,dz);if(!paused)c.update(dt);
+updFoes=function(dt){if(!DU.activa&&!foes.length)return;const quieto=parado()||!DU.activa;
+  for(let i=foes.length-1;i>=0;i--){const f=foes[i],c=f.c;if(!f.rol)continue;const vuelve=blanco&&f.state!=='down'?blanco(f):null,R=ROL[f.rol],dx=pl.x-f.x,dz=pl.z-f.z,d=Math.hypot(dx,dz),a=Math.atan2(dx,dz);if(!parado())c.update(dt);
     if(f.state==='down'){f.t+=dt;if(f.t>.9&&c.curName!=='Sit_Floor_Idle'&&c.lock<=0)c.play('Sit_Floor_Idle');if(f.t>4)c.g.position.y-=dt*1.5;if(f.t>5.5){c.dispose();f.el.remove();foes.splice(i,1);}continue;}
     if(!quieto){
       if(f.kb.lengthSq()>.01){const nx=f.x+f.kb.x*dt,nz=f.z+f.kb.z*dt;if(dentro(nx,nz)&&!blocked(nx,nz,.4)){f.x=nx;f.z=nz;}f.kb.multiplyScalar(Math.max(0,1-dt*8));}
@@ -234,9 +234,10 @@ updFoes=function(dt){if(!DU.activa&&!foes.length)return;const quieto=paused||!DU
       else{f.el.classList.remove('stun');f.t-=dt;
         if(f.state==='chase'||f.state==='idle'){f.state='chase';PERS[f.rol](f,R,d,a,dt);}
         else ESTADO[f.state]?.(f,R,d,a,dt);}}
-    else if(!paused&&c.lock<=0)c.play('Idle');
+    else if(!parado()&&c.lock<=0)c.play('Idle');
+    if(vuelve)vuelve();
     c.g.position.set(f.x,f.alto||0,f.z);let g=f.face-c.g.rotation.y;g=Math.atan2(Math.sin(g),Math.cos(g));c.g.rotation.y+=g*Math.min(1,dt*14);}
-  if(!paused){updAvisos(dt);updOndas(dt);updPeligros(dt);if(DU.activa){DU.t+=dt;camSigue(dt);}}mira();};
+  if(!parado()){updAvisos(dt);updOndas(dt);updPeligros(dt);if(DU.activa){DU.t+=dt;camSigue(dt);}}mira();};
 const ESTADO={
   tajo(f,R){if(f.t<=.18&&!f.ya){f.ya=true;f.c.play(f.boss?'2H_Melee_Attack_Spin':'1H_Melee_Attack_Slice_Horizontal',{once:true,speed:1.5});}
     if(f.t>0)return;f.ya=false;f.av=null;SFX.swing();if(enCono(f,f.boss?4.5:f.rol==='escudo'?3.3:3.1,f.boss?1.1:1.05))pega(f);
@@ -258,6 +259,9 @@ const ESTADO={
   tira(f,R){f.face=Math.atan2(pl.x-f.x,pl.z-f.z);if(f.t>0)return;foeThrow(f,R.dmg);DU.ultimo='cura';f.state='chase';f.t=1.7+rnd();}
 };
 
+let parado=()=>paused;    /* ¿el mundo está detenido? (con amigos no se detiene) */
+let blanco=null;          /* con amigos: a quién persigue cada rival */
+let aplicaDano=null;      /* con amigos: quién descuenta la vida */
 let alCaer=function(){};  /* cada prueba decide qué pasa cuando un rival se rinde */
 /* ---------- Limpieza ---------- */
 function limpia(){for(const f of foes)sueltaAviso(f);clearFoes();while(AV.length)quitaAviso(AV[0]);for(const o of ONDAS)scene.remove(o.m);ONDAS.length=0;PELIGROS.length=0;for(const l of [shots,fshots]){for(const s of l)scene.remove(s.m);l.length=0;}

@@ -13,6 +13,9 @@ const TR=[
   {t:'El capitán de la guardia',z0:112,z1:149,o:'Mira el suelo rojo. Los anillos de polvo se saltan.'},
   {t:'¡Son miles!',z0:0,z1:149,o:'Amaneció. Corre de vuelta, hacia la luz dorada. No tienes que pelear.'}
 ];
+let ESPEJO=false,updEspejo=null;      /* con amigos: este aparato copia a los rivales que calcula otro */
+let JUG=()=>[pl];                    /* quiénes juegan y siguen de pie */
+let vidaJefe=()=>S.cls==='guerrero'?1450:2100,masRivales=()=>{},llegaron=()=>pl.z<8,LLAVE='pv3d-yb';
 const YB={n:0,libre:false,luz:0,luzA:0,alarma:0,can:[],cae:0,trivia:false,armado:false,prueba:false};
 
 /* ---------- El lugar ---------- */
@@ -109,9 +112,9 @@ const DURO=[.6,.55,.65,1,.7],_hp=hurtPlayer;hurtPlayer=function(d,...r){return _
 const _hf=damageFoe;damageFoe=function(f,...r){const v=f.vigia,x=_hf(f,...r);if(v&&f.state!=='down')alarma(f);return x;};
 
 /* ---------- Avance: si la página se cierra o se recarga, se sigue en la misma parte ---------- */
-const guarda=()=>{try{localStorage.setItem('pv3d-yb',JSON.stringify({n:YB.n,cls:S.cls,t:DU.t,intentos:DU.intentos,alarma:YB.alarma}));}catch(e){}};
-const olvida=()=>{try{localStorage.removeItem('pv3d-yb');}catch(e){}};
-const guardado=()=>{try{const g=JSON.parse(localStorage.getItem('pv3d-yb')||'null');return g&&g.n>0&&g.n<TR.length&&HAB[g.cls]?{n:g.n|0,cls:g.cls,t:+g.t||0,intentos:g.intentos|0||1,alarma:g.alarma|0}:null;}catch(e){return null;}};
+const guarda=()=>{try{localStorage.setItem(LLAVE,JSON.stringify({n:YB.n,cls:S.cls,t:DU.t,intentos:DU.intentos,alarma:YB.alarma}));}catch(e){}};
+const olvida=()=>{try{localStorage.removeItem(LLAVE);}catch(e){}};
+const guardado=()=>{try{const g=JSON.parse(localStorage.getItem(LLAVE)||'null');return g&&g.n>0&&g.n<TR.length&&HAB[g.cls]?{n:g.n|0,cls:g.cls,t:+g.t||0,intentos:g.intentos|0||1,alarma:g.alarma|0}:null;}catch(e){return null;}};
 
 /* ---------- Tramos ---------- */
 function pared(z){muro.position.z=z;muro.visible=true;}
@@ -123,26 +126,30 @@ questTarget=function(){return YB.meta||null;};
 function tramo(n,reinicio){YB.n=n;YB.libre=false;DU.activa=true;const t=TR[n],m=S.party[0];m.hp=maxHp(m);
   if(reinicio){DU.vez=(DU.vez||0)+1;for(const f of foes)sinVigia(f);limpia();m.cd=0;const z=n===4?143:t.z0+3.5;Object.assign(pl,{x:AX,z,y:0,vy:0,face:n===4?Math.PI:0,ground:true,glide:false,dash:0,skillDash:false,inv:0,stam:100,combo:0});camS.yaw=n===4?0:Math.PI;camS.pitch=.42;camS.dist=9;camTgt.set(pl.x,1.45,pl.z);paused=false;}
   limites(n);DU.guia=null;YB.meta=null;pared(t.z1);letrero();flashBanner(t.t,n===4?'¡A correr!':`Parte ${n+1} de 5`);YB.luzA=n<3?0:n===3?.22:1;
-  if(n===0){centinela([[-10,20],[3,20]]);centinela([[9,27],[-4,27]]);centinela([[-9,34],[-9,24]]);centinela([[6,40],[-2,36]]);meta(0,45);}
-  if(n===1){pon('sable',AX-5,70);pon('escudo',AX+3,66);pon('fusilero',AX+9,75);pon('cura',AX-9,76);}
-  if(n===2){for(const c of YB.can){c.k=0;c.zona.visible=true;c.barra.scale.setScalar(.01);}pon('escudo',AX-7,103);pon('fusilero',AX+8,106);pon('toro',AX+2,108);meta(-9,97);YB.refuerzo=0;}
-  if(n===3){const f=pon('maestro',AX,142,'yb_capitan');f.descarga=descarga;f.max=f.hp=S.cls==='guerrero'?1450:2100;}
-  if(n===4){sinAmigos();amigo('yb_bueras','Santiago Bueras','Capitán patriota',3,5,0);meta(0,5);DU.guia={x:AX,z:5};muro.visible=false;YB.cae=1.5;
-    for(const x of [-10,-4,4,10])pon('sable',AX+x,148);pon('toro',AX-6,104);pon('fusilero',AX+7,92);pon('toro',AX+6,62);pon('escudo',AX-3,60);pon('fusilero',AX-6,30);pon('toro',AX+5,20);}
+  if(n===0)meta(0,45);
+  if(n===2){for(const c of YB.can){c.k=0;c.zona.visible=true;c.barra.scale.setScalar(.01);}meta(-9,97);YB.refuerzo=0;}
+  if(n===4){sinAmigos();amigo('yb_bueras','Santiago Bueras','Capitán patriota',3,5,0);meta(0,5);DU.guia={x:AX,z:5};muro.visible=false;YB.cae=1.5;}
+  if(!ESPEJO){rivales(n);masRivales(n);}
   refreshParty();guarda();}
+function rivales(n){
+  if(n===0){centinela([[-10,20],[3,20]]);centinela([[9,27],[-4,27]]);centinela([[-9,34],[-9,24]]);centinela([[6,40],[-2,36]]);}
+  if(n===1){pon('sable',AX-5,70);pon('escudo',AX+3,66);pon('fusilero',AX+9,75);pon('cura',AX-9,76);}
+  if(n===2){pon('escudo',AX-7,103);pon('fusilero',AX+8,106);pon('toro',AX+2,108);}
+  if(n===3){const f=pon('maestro',AX,142,'yb_capitan');f.descarga=descarga;f.max=f.hp=vidaJefe();}
+  if(n===4){for(const x of [-10,-4,4,10])pon('sable',AX+x,148);pon('toro',AX-6,104);pon('fusilero',AX+7,92);pon('toro',AX+6,62);pon('escudo',AX-3,60);pon('fusilero',AX-6,30);pon('toro',AX+5,20);}}
 function abre(txt){YB.libre=true;const s=TR[YB.n+1];limites(YB.n,s.z0+6);muro.visible=false;meta(0,s.z0+5);letrero(txt);SFX.lvl();flashBanner('¡Camino libre!','Sigue la luz dorada');}
 alCaer=function(f,todos){sinVigia(f);if(YB.n===1&&todos)abre('Avanza hacia los cañones.');if(YB.n===2)revisaCan();if(YB.n===3&&f.boss)amanece();};
 function revisaCan(){if(YB.n===2&&!YB.libre&&YB.can.every(c=>c.k>=1)&&!foes.some(f=>f.state!=='down'))abre('Los cañones son nuestros. Falta el capitán.');}
 function charla(id,name,role,l,cb){if(document.pointerLockElement){paused=true;document.exitPointerLock();}for(const k in keys)keys[k]=false;openDlg({name,role},l,()=>{captura();cb&&cb();});}
 function amanece(){DU.activa=false;YB.luzA=1;const v=DU.vez;setTimeout(()=>{if(v!==DU.vez)return;charla('b','Santiago Bueras','Capitán patriota',['¡Mira allá atrás! Está aclarando…','Creímos que era una avanzada. ¡Es el ejército realista completo, son miles!','Ya vieron que somos pocos. ¡Atrás todos, al Maule! ¡Yo les muestro el camino!'],()=>tramo(4,true));},3200);}
-function tickYB(dt){luz(dt);velaCarpas();if(!DU.activa||paused)return;const n=YB.n;
+function tickYB(dt){luz(dt);velaCarpas();if(!DU.activa||parado())return;const n=YB.n;
   if(YB.meta)DU.guia=(n===4||YB.libre||n===0)&&!(n===0&&nearestFoe(7))?YB.meta:null;
-  if(n===0&&pl.z>42.5){if(foes.some(f=>f.state!=='down'&&!f.vigia)){letrero('Primero ríndelos: te siguen.');return;}for(const f of [...foes]){sinVigia(f);if(f.state!=='down'){f.c.dispose();f.el.remove();foes.splice(foes.indexOf(f),1);}}tramo(1);return;}
-  if(YB.libre&&pl.z>TR[n+1].z0+2.5){tramo(n+1);return;}
-  if(n===2){let faltan=0;for(const c of YB.can){if(c.k>=1)continue;faltan++;if(Math.hypot(pl.x-c.x,pl.z-c.z)<3.7){c.k+=dt/4;c.barra.scale.setScalar(Math.max(.01,3.6*Math.min(1,c.k)));if(c.k>=1){c.zona.visible=false;SFX.chest();popNum(c.x,2.4,c.z,'¡Cañón tomado!','c');burst(c.x,1.5,c.z,0xffe08a,20,4,.8);if(YB.refuerzo++===0){toast('¡Vienen refuerzos!');pon('toro',AX-3,112);pon('sable',AX+5,112);pon('cura',AX,113);}revisaCan();}}}
+  if(!ESPEJO&&n===0&&JUG().some(p=>p.z>42.5)){if(foes.some(f=>f.state!=='down'&&!f.vigia)){letrero('Primero ríndelos: te siguen.');return;}for(const f of [...foes]){sinVigia(f);if(f.state!=='down'){f.c.dispose();f.el.remove();foes.splice(foes.indexOf(f),1);}}tramo(1);return;}
+  if(!ESPEJO&&YB.libre&&JUG().some(p=>p.z>TR[n+1].z0+2.5)){tramo(n+1);return;}
+  if(n===2){let faltan=0;for(const c of YB.can){if(c.k>=1)continue;faltan++;if(!ESPEJO&&JUG().some(p=>Math.hypot(p.x-c.x,p.z-c.z)<3.7)){c.k+=dt/4;c.barra.scale.setScalar(Math.max(.01,3.6*Math.min(1,c.k)));if(c.k>=1){c.zona.visible=false;SFX.chest();popNum(c.x,2.4,c.z,'¡Cañón tomado!','c');burst(c.x,1.5,c.z,0xffe08a,20,4,.8);if(YB.refuerzo++===0){toast('¡Vienen refuerzos!');pon('toro',AX-3,112);pon('sable',AX+5,112);pon('cura',AX,113);}revisaCan();}}}
     const c=YB.can.filter(c=>c.k<1).sort((a,b)=>Math.hypot(pl.x-a.x,pl.z-a.z)-Math.hypot(pl.x-b.x,pl.z-b.z))[0];if(!YB.libre){YB.meta=c?{x:c.x,z:c.z,name:''}:null;const s=faltan?`Quédate junto a cada cañón hasta tomarlo. Van ${2-faltan} de 2.`:'¡Tomados los dos! Vence a los que quedan.';if(YB.tx!==s){YB.tx=s;letrero(s);}}}
-  if(n===4){YB.cae-=dt;if(YB.cae<=0){YB.cae=.8;const x=pl.x+(rnd()-.5)*7,z=pl.z-3-rnd()*9;peligro('circulo',clamp(x,ARENA.x0+1,ARENA.x1-1),Math.max(8,z),0,2.7,0,1,40,'canon');}if(pl.z<8)llega();}}
-const _uf=updFoes;updFoes=function(dt){_uf(dt);if(YB.armado&&playing&&!document.hidden)tickYB(dt);};
+  if(n===4&&!ESPEJO){YB.cae-=dt;if(YB.cae<=0){const js=JUG(),p=js[(rnd()*js.length)|0]||pl;YB.cae=.8/Math.max(1,js.length*.75);const x=p.x+(rnd()-.5)*7,z=p.z-3-rnd()*9;peligro('circulo',clamp(x,ARENA.x0+1,ARENA.x1-1),Math.max(8,z),0,2.7,0,1,40,'canon');}if(llegaron(dt))llega();}}
+const _uf=updFoes;updFoes=function(dt){(ESPEJO?updEspejo:_uf)(dt);if(YB.armado&&playing&&!document.hidden)tickYB(dt);};
 
 /* ---------- Perder, llegar y contar la historia ---------- */
 const CONSEJO_YB={sable:'Cuando el suelo se pinte rojo, sal de ahí y golpea después.',escudo:'Rodéalo, o rómpele la guardia con tu habilidad 1.',toro:'Si lo esquivas junto a una carreta, choca y queda mareado.',cura:'No te quedes quieto, y golpéalo mientras cura.',fusilero:'Sal de la franja roja o ponte detrás de una carreta.',maestro:'Esquiva hacia el lado, no hacia atrás.',onda:'Los anillos de polvo se saltan justo cuando llegan a tus pies.',canon:'Corre en zigzag y guarda energía para esquivar.'};
