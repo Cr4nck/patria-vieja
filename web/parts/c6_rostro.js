@@ -14,7 +14,7 @@ const FORMAS=['Natural','Redonda','Alargada','Cuadrada','En punta'];
 const OJOS_F=['Naturales','Grandes','Chicos','Rasgados','Alegres','Caídos'];
 const CEJAS=['Naturales','Gruesas','Finas','Arqueadas','Firmes'];
 const NARICES=['Natural','Chica','Ancha','Larga','Respingada'];
-const BOCAS=['Natural','Sonriente','Seria','Chica','Labios gruesos'];
+const BOCAS=['Natural','Sonriente','Seria','Chica','Labios gruesos','Con dientes'];
 const DETALLES=['Nada','Pecas','Lunar','Cicatriz','Chapitas'];
 Object.assign(AP_MAX,{r:FORMAS.length,j:OJOS_F.length,q:CEJAS.length,n:NARICES.length,m:BOCAS.length,d:DETALLES.length});
 /* caras listas: un toque y después se ajusta lo que uno quiera */
@@ -24,9 +24,31 @@ const RASGOS=['r','j','q','n','m','d'];
 /* qué hace cada opción: escala x, escala y, giro (hacia afuera), curva */
 const OJO_T=[0,[1.38,1.38,0],[.74,.74,0],[1.2,.64,.14],[1.14,1.1,.27],[1.08,.9,-.27]];
 const CEJA_T=[0,[1.08,1.7,0,0],[1,.55,0,0],[1.04,.95,0,.55],[1.06,1.25,.26,0]];
-const BOCA_T=[0,[1.42,1.15,0,.42],[1.08,.95,0,-.32],[.72,1,0,0],[1.02,1.85,0,.05]];
+const BOCA_T=[0,[1.42,1.15,0,.42],[1.08,.95,0,-.32],[.72,1,0,0],[1.02,1.85,0,.05],[1,1,0,.3]];
 const suaveR=(r,a=.55)=>r<=a?1:r>=1?0:(k=>k*k*(3-2*k))((1-r)/(1-a));
 const campana=(x,c,s)=>Math.exp(-(((x-c)/s)**2));
+
+/* borra pintura de una zona y la rellena con la piel de alrededor. m: 1 = borrar */
+function rellenar(d,S,x0,y0,x1,y1,m){const w=x1-x0,h=y1-y0,A=new Float32Array(w*h*3),L=[];let n=0;const s=[0,0,0];
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=j*w+i,p=((j+y0)*S+i+x0)*4;if(m[q]){if(i&&j&&i<w-1&&j<h-1)L.push(q);}else if(d[p]>150&&d[p]>d[p+2]*1.25){n++;for(let z=0;z<3;z++)s[z]+=d[p+z];}for(let z=0;z<3;z++)A[q*3+z]=d[p+z];}
+  for(let q=0;q<m.length;q++)if(m[q])for(let z=0;z<3;z++)A[q*3+z]=s[z]/n;
+  for(let k=0;k<50;k++)for(let e=0;e<L.length;e++){const q=L[k&1?L.length-1-e:e]*3;for(let z=0;z<3;z++)A[q+z]=(A[q-3+z]+A[q+3+z]+A[q-w*3+z]+A[q+w*3+z])/4;}
+  for(const q of L){const p=(((q/w|0)+y0)*S+q%w+x0)*4;for(let z=0;z<3;z++)d[p+z]=A[q*3+z];}}
+/* con otro peinado, la chasquilla y las patillas pintadas sobran (adelante y en los costados de atrás) */
+function limpiarFrente(d,S,model){const C=CUERPOS[model],R=C&&C.rostro;if(!R||!R.tx)return;for(const at of [0,.5]){const X=u=>(u-at)*R.tx[0]+R.tx[1],U=x=>((x-R.tx[1])/R.tx[0]+at)*S|0,V=y=>(y-R.ty[1])/R.ty[0]*S|0,x0=Math.max(1,U(-.3)),x1=U(.3),y0=Math.max(1,V(at?.24:.56)),y1=V(R.menton-.03),w=x1-x0,h=y1-y0,m=new Uint8Array(w*h),g=S/1024*7|0;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=((j+y0)*S+i+x0)*4,x=Math.abs(X((i+x0)/S)),y=(j+y0)/S*R.ty[0]+R.ty[1];if(at?x<.12:y<R.ceja[1]+.032&&x<(y>R.boca+.07?.165:.105))continue;
+    const r=d[p],G=d[p+1],b=d[p+2],M=Math.max(r,G,b),c=M-Math.min(r,G,b),H=c?(M===r?((G-b)/c+6)%6:M===G?(b-r)/c+2:(r-G)/c+4)/6:0,e=C.es(H,M?c/M:0,M/255,(i+x0)/S,(j+y0)/S);
+    if(e==='pelo'||e==='cinta'||x>.15&&y>R.boca&&M>140&&c/M<.17)for(let a=-g;a<=g;a++)for(let q=-g;q<=g;q++){const Y=j+q,Z=i+a;if(Z>=0&&Y>=0&&Z<w&&Y<h)m[Y*w+Z]=1;}}
+  rellenar(d,S,x0,y0,x1,y1,m);}}
+/* sonrisa con dientes: borde de arriba y de abajo según t, de -1 a 1 */
+const RISA={w:.082,arriba:t=>.004+.02*t*t,abajo:t=>.004+.02*t*t-.044*Math.pow(1-t*t,.7)};
+function pintarRisa(d,S,R){const px=1/R.tx[0]*S,U=x=>(x-R.tx[1])*px,py=S/R.ty[0],V=y=>(y-R.ty[1])*py,x0=U(-.125)|0,x1=U(.125)|0,y0=V(R.boca+.036)|0,y1=V(R.boca-.055)|0,w=x1-x0,h=y1-y0,m=new Uint8Array(w*h);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=(i+x0)/px+R.tx[1],y=(j+y0)/py+R.ty[1]-R.boca;if((x/.118)**2+((y-.004)/.024)**2<1)m[j*w+i]=1;}
+  rellenar(d,S,x0,y0,x1,y1,m);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=(i+x0)/px+R.tx[1],y=(j+y0)/py+R.ty[1]-R.boca,t=x/RISA.w,p=((j+y0)*S+i+x0)*4;const pon=(c,a)=>{a=clamp(a,0,1);for(let z=0;z<3;z++)d[p+z]=d[p+z]*(1-a)+c[z]*a;};
+    if(Math.abs(t)>=1){const e=Math.hypot(Math.abs(x)-RISA.w,y-.024);pon([120,58,48],(.0075-e)/.004);continue;}
+    const a=RISA.arriba(t),b=RISA.abajo(t),D=Math.min(a-y,y-b);pon([158,74,66],(D+.0085)/.004);pon([92,34,34],(D+.001)/.0025);
+    const diente=Math.min(a-.003-y,y-b-.0075);pon([250,246,236],diente/.003);if(diente>.002){const k=Math.abs(((x/.0165+.5)%1+1)%1-.5);pon([205,196,186],(k-.45)*9*(1-t*t));}}}
 
 /* ---------- Pintura: se estira alrededor de cada rasgo ---------- */
 function pintarRostro(d,S,model,F){const C=CUERPOS[model],R=C&&C.rostro;if(!R||!R.tx)return;const U=x=>(x-R.tx[1])/R.tx[0],V=y=>(y-R.ty[1])/R.ty[0],ax=1/R.tx[0],ay=1/-R.ty[0],Z=[];
@@ -37,6 +59,7 @@ function pintarRostro(d,S,model,F){const C=CUERPOS[model],R=C&&C.rostro;if(!R||!
     for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const x=i/S,y=j/S;let qx=x,qy=y;
       for(const z of Z){const dx=x-z.x,dy=y-z.y,nx=dx/z.rx,ny=dy/z.ry,w=suaveR(Math.hypot(nx,ny));if(!w)continue;const co=Math.cos(z.g),si=Math.sin(z.g),cy=dy+(z.c?z.c*z.ry*(Math.abs(z.c)>.5?1-nx*nx*2.2:nx*nx*2.2-.35):0),a=(dx*co+cy*si)/z.sx,b0=(-dx*si+cy*co)/z.sy,b=z.tope>0?Math.min(b0,Math.max(dy,z.tope)):z.tope<0?Math.max(b0,Math.min(dy,z.tope)):b0;/* la ceja no copia pintura del ojo, ni al revés */qx+=(a-dx)*w;qy+=(b-dy)*w;}
       if(qx===x&&qy===y)continue;const X=clamp(qx*S,0,S-1.01),Y=clamp(qy*S,0,S-1.01),a=X|0,b=Y|0,f=X-a,g=Y-b,q=(j*S+i)*4,p=(b*S+a)*4;for(let k=0;k<3;k++)d[q+k]=(o[p+k]*(1-f)+o[p+4+k]*f)*(1-g)+(o[p+S*4+k]*(1-f)+o[p+S*4+4+k]*f)*g;}}
+  if(F.m===5)pintarRisa(d,S,R);
   /* detalles de la piel, encima de todo */
   const gota=(x,y,rx,ry,col,k,duro)=>{const cx=U(x)*S,cy=V(y)*S,w=rx*ax*S,h=ry*ay*S;for(let j=Math.max(0,cy-h|0);j<=Math.min(S-1,cy+h+1);j++)for(let i=Math.max(0,cx-w|0);i<=Math.min(S-1,cx+w+1);i++){const r=Math.hypot((i-cx)/w,(j-cy)/h);if(r>=1)continue;const a=k*(duro?Math.min(1,(1-r)*3):(1-r)*(1-r*.4)),q=(j*S+i)*4;for(let z=0;z<3;z++)d[q+z]=d[q+z]*(1-a)+d[q+z]*col[z]*a;}};
   for(const [x,y,rx,ry,col,k,duro] of detalles(R,F.d))gota(x,y,rx,ry,col,k,duro);}
@@ -71,7 +94,8 @@ function ponerRostro(root,def){const F=def.rostro,C=CUERPOS[def.model];if(!C||!h
     o.geometry=ROSTRO_GEO[key];});
   /* los modelos antiguos no tienen boca ni manchas pintadas: van como piezas chicas pegadas a la cara */
   if(!C.det&&(F.m||F.d)){const b=root.getObjectByName('head'),k='rasgos'+def.model+F.r+F.n+F.m+F.d;if(!ROPA_GEO[k]){const z=frenteZ(def.model),P=[],v=new THREE.Vector3(),en=(x,y,e)=>{v.set(x,y,z(x,y));moverPunto(v,R,F);return[v.x,v.y,v.z+e];};
-      if(F.m){const T=BOCA_T[F.m],w=.042*T[0],pts=[];for(let i=0;i<=12;i++){const t=i/6-1;pts.push(en(t*w,R.boca+T[3]*.045*(t*t-.4),.002));}P.push(rp_pinta(tubo(pts,.0045*T[1],24),0x8a3f38));}
+      if(F.m===5){for(const [g,e,c] of [[.006,.002,0x8a3f38],[-.003,.006,BLANCO]])P.push(rp_pinta(sup(16,5,(u,v,o)=>{const t=(u*2-1)*.995,a=RISA.arriba(t)+g,b=Math.min(a-.001,RISA.abajo(t)-g);o.set(...en(t*(RISA.w*.8+g),R.boca-.004+b+(a-b)*v,e));}),c));}
+      else if(F.m){const T=BOCA_T[F.m],w=.042*T[0],pts=[];for(let i=0;i<=12;i++){const t=i/6-1;pts.push(en(t*w,R.boca+T[3]*.045*(t*t-.4),.002));}P.push(rp_pinta(tubo(pts,.0045*T[1],24),0x8a3f38));}
       for(const [x,y,rx,ry,col,,duro] of detalles(R,F.d)){const q=en(x,y,.0025),n=new THREE.Vector3(q[0]*.9,0,q[2]+.04).normalize();P.push(rp_pinta(new THREE.CircleGeometry(1,12).scale(rx*(duro?.8:F.d===4?.62:.5),ry*(duro?.8:F.d===4?.5:.5),1).lookAt(n).translate(q[0]+n.x*.002,q[1],q[2]+(F.d===4?.004:.001)),F.d===4?0xf09a86:F.d===3?0xb8685a:F.d===2?0x4a2a22:0xb07850));}
       ROPA_GEO[k]=rp_junta(P);}
     const m=new THREE.Mesh(ROPA_GEO[k],ROPA_MAT);m.scale.setScalar(K);m.userData.sinBorde=true;m.name='rasgos';b.add(m);}}
@@ -92,4 +116,4 @@ function dibujoCara(F,piel,pelo,ojos,K){const h=c=>'#'+new THREE.Color(c).getHex
   const cej=s=>`<path transform="translate(${45+s*11.5} 28) rotate(${s*ce[2]*57})" d="M${-7*ce[0]} 1Q0 ${-3-ce[3]*8} ${7*ce[0]} 1" fill="none" stroke="${h(pelo)}" stroke-width="${3*ce[1]}" stroke-linecap="round"/>`;
   const na=['M45 42Q49 51 44 52','M45 46Q47.500 51 44 51.500','M45 42L45 47M38.500 51Q41 54.500 45 52.500Q49 54.500 51.500 51','M45 40Q53 53 43 55','M44 42Q46 47 51 48Q49 53 43 52'][F.n],w=8.5*bo[0],c=F.m===0?3:bo[3]*(bo[3]<0?9:20);
   const de=['',[[-15,49],[-11,51],[-13,46],[15,49],[11,51],[13,46]].map(p=>`<circle cx="${45+p[0]}" cy="${p[1]}" r="1.300" fill="#8a4a2a"/>`).join(''),'<circle cx="55" cy="56" r="1.900" fill="#3a1f18"/>','<path d="M27 43L35 54M28 50L33 46" stroke="#a04a40" stroke-width="1.800" stroke-linecap="round"/>','<ellipse cx="29" cy="50" rx="6" ry="4.500" fill="#f0604a" opacity=".5"/><ellipse cx="61" cy="50" rx="6" ry="4.500" fill="#f0604a" opacity=".5"/>'][F.d];
-  return `<svg viewBox="10 6 70 74" aria-hidden="true"><path d="M13 42C8 4 82 4 77 42L70 40L20 40Z" fill="${h(pelo)}"/><path d="${cara}" fill="${h(piel)}"/><path d="M19 30C24 14 66 14 71 30C60 22 32 22 19 30Z" fill="${h(pelo)}"/>${ojo(-1)}${ojo(1)}${cej(-1)}${cej(1)}<path d="${na}" fill="none" stroke="#0005" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M${45-w} ${60-c/2}Q45 ${60+c} ${45+w} ${60-c/2}" fill="none" stroke="#8a3f38" stroke-width="${2.2*Math.max(1,bo[1]*1.1)}" stroke-linecap="round"/>${de}</svg>`;}
+  return `<svg viewBox="10 6 70 74" aria-hidden="true"><path d="M13 42C8 4 82 4 77 42L70 40L20 40Z" fill="${h(pelo)}"/><path d="${cara}" fill="${h(piel)}"/><path d="M19 30C24 14 66 14 71 30C60 22 32 22 19 30Z" fill="${h(pelo)}"/>${ojo(-1)}${ojo(1)}${cej(-1)}${cej(1)}<path d="${na}" fill="none" stroke="#0005" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>${F.m===5?'<path d="M35 57Q45 60 55 57Q53 67 45 67Q37 67 35 57Z" fill="#fff" stroke="#8a3f38" stroke-width="2" stroke-linejoin="round"/>':`<path d="M${45-w} ${60-c/2}Q45 ${60+c} ${45+w} ${60-c/2}" fill="none" stroke="#8a3f38" stroke-width="${2.2*Math.max(1,bo[1]*1.1)}" stroke-linecap="round"/>`}${de}</svg>`;}
