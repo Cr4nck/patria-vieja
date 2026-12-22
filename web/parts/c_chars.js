@@ -30,7 +30,7 @@ function recolor(model,rules,tinte){const key=model+JSON.stringify(rules||[])+(t
   return MATC[key]=toon(tex);}
 const ROG=['Knife_Offhand','1H_Crossbow','2H_Crossbow','Knife','Throwable'];
 const ACC={Knight:['1H_Sword_Offhand','Badge_Shield','Rectangle_Shield','Round_Shield','Spike_Shield','1H_Sword','2H_Sword','Knight_Helmet'],Barbarian:['1H_Axe_Offhand','Barbarian_Round_Shield','1H_Axe','2H_Axe','Mug','Barbarian_Hat'],Mage:['Spellbook','Spellbook_open','1H_Wand','2H_Staff','Mage_Hat'],Rogue:ROG,Rogue_Hooded:ROG};
-const MHEIGHT={};
+const MHEIGHT={},ALTO_LISO=2.3;/* alto de una persona lisa con pelo, en medidas del modelo: igual para todos, lleven o no gorro */
 function weaponFrom(model,node){const n=MODELS[model].scene.getObjectByName(node);const c=n.clone(true);c.traverse(o=>{if(o.isMesh){o.material=recolor(model);o.castShadow=true;}});c.visible=true;return c;}
 function stickFrom(len=1.05,col=0x7a5232){const sw=weaponFrom('Knight','1H_Sword');const bb=new THREE.Box3().setFromObject(sw);const sz=bb.getSize(new THREE.Vector3());
   const g=new THREE.Group();g.position.copy(sw.position);g.quaternion.copy(sw.quaternion);g.scale.copy(sw.scale);
@@ -60,8 +60,8 @@ class Char{
     this.meshes=outs;this.outs=[];this.som=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&o.castShadow)this.som.push(o);});/* también las piezas sin borde dejan de dar sombra de lejos */
     /* lo que queda fuera de la pantalla no se dibuja; el cuerpo lleva una esfera holgada para que quepan los golpes y saltos */
     if(def.liso)for(const m of this.som){m.frustumCulled=true;if(m.isSkinnedMesh)m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),1.9);}for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,o.userData.bordeFino||DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
-    if(!MHEIGHT[def.model]&&!def.mito){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
-    const sc=(def.h||1.75)/(def.mito?2.2:MHEIGHT[def.model]);root.scale.setScalar(sc);
+    if(!MHEIGHT[def.model]&&!def.mito&&!def.liso){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
+    const sc=(def.h||1.75)/(def.mito?2.2:def.liso?ALTO_LISO:MHEIGHT[def.model]);root.scale.setScalar(sc);
     if(def.band){const head=root.getObjectByName('head');head.updateMatrixWorld(true);const ws=new THREE.Vector3();head.getWorldScale(ws);const t=head.getObjectByName('band');t.scale.setScalar(.3/(ws.x*sc));t.position.y=.36/(ws.y*sc);}
     this.g=new THREE.Group();this.g.add(root);scene.add(this.g);
     if(def.liso)prepararBrazos(this);this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);

@@ -89,6 +89,8 @@ const NPCS=[
   {id:'ruiz',only:'realistas',name:'Sargento Ruiz',role:'Guardia de La Moneda',pos:[-188,211],look:LOOK.ruiz,join:1,say:'¿Carta del oidor? Dígale que la guardia es leal. Y yo mismo lo acompaño: un sargento no deja solo a un compañero.'},
   {id:'carrera',only:'patriotas',name:'José Miguel Carrera',role:'El mejor soldado patriota',pos:[60,222],look:LOOK.carrera,join:1,champ:1,say:'¿Figueroa quiere derribar la Junta? Entonces vamos juntos, {n}. ¡A la Plaza de Armas!',wait:'Soy José Miguel Carrera, soldado. Si algún día la Patria me necesita, aquí estaré.'},
   {id:'figueroa',only:'realistas',name:'Tomás de Figueroa',role:'El mejor soldado del rey',pos:[-22,-208],look:LOOK.figueroa,join:1,champ:1,say:'El oidor te manda, ¿eh? Bien, {n}. Marchemos a la Plaza de Armas. ¡Por el rey!',wait:'Soy el coronel Tomás de Figueroa. Vigilo el puente por orden del rey.'},
+  {id:'ohiggins',name:"Bernardo O'Higgins",role:'Viene del sur',pos:[-9,-14],face:0,look:HISTORICOS.ohiggins,say:'Soy Bernardo O\'Higgins. Vengo del sur, de la hacienda Las Canteras, cerca de Los Ángeles. En Santiago se habla de cambios, y quiero ayudar.'},
+  {id:'venancio',name:'Venancio Coñoepán',role:'Lonko',pos:[LOF.x+12,LOF.z+3],face:-Math.PI/2,look:HISTORICOS.venancio,say:'Mari mari. Soy Venancio Coñoepán, lonko. Con los años, mi gente y yo seremos aliados de los patriotas de Santiago. Conversar también es una forma de cuidar la tierra.'},
   {id:'nina',name:'Catalina',role:'Niña de Santiago',pos:[-9,11],look:{model:'Rogue',rules:[{h:GR,to:0xd0607a}],h:1.3},say:'¿Sabías que en las tertulias la gente conversa de política hasta tarde? Mi mamá dice que antes eso no pasaba.'},
   {id:'centinela',name:'Centinela',role:'Dragón de la guardia',pos:[-168,212],look:{model:'Knight',ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},h:1.85},say:'Esta es la Real Casa de Moneda. La diseñó el arquitecto Joaquín Toesca y se terminó en 1805.'},
   {id:'aguatero',name:'El aguatero',role:'Vende agua',pos:[6,6],heal:1,look:{model:'Barbarian',rules:[{h:BL,to:0xb08a5a}],h:1.75,noCape:true},say:'¡Agua fresquita de la pila! Tome, que el día está caluroso. (Tu equipo recupera toda la vida.)'},
@@ -182,8 +184,7 @@ const FCOL={patriotas:0x2650b0,realistas:0xb3262f,mapuche:0x23233f};
 /* pelo y cuero castaño oscuro: la melena colorada queda para otros personajes */
 const PELO={h:[0,.075],to:0x4a2c1c,sMin:.3,lMax:.66,l:.02};
 /* El jugador solo usa los cuerpos Mage y Rogue, que ningún rival usa, y siempre lleva ropa propia (c3_ropa.js). */
-function heroLook(fac,cls,gen){const det=heroDetallado(fac,cls,gen);if(det)return det;
-  const f=gen==='f',M=fac==='mapuche',R=fac==='realistas';
+function heroLook(fac,cls,gen){  const f=gen==='f',M=fac==='mapuche',R=fac==='realistas';
   const base=(col,l)=>f?{model:'Rogue',rules:[{h:GR,to:col,l},PELO],h:1.74,noCape:true}:{model:'Mage',rules:[{h:PU,to:col,l}],h:2.06,noCape:true};
   if(M){const c={guerrero:0x2b2f5e,cazador:0xa8322c,hierbatero:0x2f7a4a}[cls],c2={guerrero:0xd8432f,cazador:0x26233a,hierbatero:0xe2b23c}[cls];
     return Object.assign(base(c),{weapon:{guerrero:'lance',cazador:'bolas',hierbatero:'stick'}[cls],ropa:{gorro:'trarilonko',plata:f?1:0,torso:'makun',espalda:cls==='hierbatero'?'canasto':undefined,joya:f?'trapelacucha':undefined,c,c2}});}

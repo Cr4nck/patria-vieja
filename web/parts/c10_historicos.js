@@ -1,7 +1,7 @@
 
 /* =========================================================
    PERSONAJES HISTÓRICOS EN ESTILO LISO (constructor en c7_liso.js, guía en docs/PERSONAJES.md)
-   La ropa y los rasgos siguen los dibujos aprobados por Josi. En prueba: solo aparecen con ?personajes en el link.
+   La ropa y los rasgos siguen los dibujos aprobados por Josi.
    ========================================================= */
 /* Rizos: mechones que salen de la cabeza y se enroscan, más ordenados que 'rulos' */
 PELOS_LISOS.rizos=(P,o)=>{const pt=baseLisa(P,o.mujer?LINEA_M:LINEA_H,(a,v)=>.014+.03*Math.sin(Math.min(1,v*1.3)*1.57),o.bajo);if(o.bajo)return;
@@ -266,7 +266,7 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
   const W=[mapuchitaL({},{c:0x3f5ab0,cara:mp(1,0,0,1,1)}),mapuchitaL({},{c:0xa82a4a,edad:'viejo',cara:mp(2,0,0,2,0),pelo:0x8a8486}),mapucheL({weapon:'stick'},{c:0xb0343c,edad:'joven',cara:mp(4,0,1,2,1),man:.85}),mapucheL({weapon:'stick'},{c:0x3a6a9a,edad:'joven',cara:mp(1,4,0,2,5),man:.85}),mapucheL({},{c:0x4a3a3a,c2:0xe0a030,cara:mp(3,0,1,2,0)}),mapuchitaL({},{c:0x6a4a8a,cara:mp(1,1,0,0,1),plata:0})];
   for(const l of [...S,...W])l.h=(l.liso.cuerpo.mujer?1.62:1.74)+(l.liso.cara.r%3)*.03;
   return{L,N,S,W};})();
-/* Con ?personajes en el link: todos pasan al estilo liso. Se llama desde usarDetallados (c4_ia.js). */
+/* Todos los vecinos, soldados, rivales y mitos pasan al estilo liso. Se llama una vez, al cargar el juego. */
 function usarLisos(){const LISOS=lisos();const poner=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n);};
   for(const k in LISOS.L)poner(LOOK[k]??(LOOK[k]={}),LISOS.L[k]);for(const n of NPCS)if(LISOS.N[n.id])n.look=LISOS.N[n.id];
   WALK_LOOKS.splice(0,WALK_LOOKS.length,...LISOS.S);WALKERS.filter(p=>p[2]).forEach((p,i)=>{p[2]=LISOS.W[i%LISOS.W.length];});

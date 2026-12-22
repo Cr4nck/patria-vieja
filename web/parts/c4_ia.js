@@ -1,13 +1,12 @@
 
 /* =========================================================
-   PERSONAJES DETALLADOS (O'Higgins y la base de los personajes mapuche). En prueba: solo aparecen con ?personajes en el link.
+   PERSONAJES DETALLADOS (O'Higgins y la base de los personajes mapuche).
    Modelos creados con Meshy (CC BY 4.0), aligerados y pintados para el juego (herramientas en herramientas/personajes/).
    Usan los mismos huesos que los demás, pero con otras medidas: por eso las animaciones se adaptan al cargar.
    ========================================================= */
 const DETALLADOS=['OHiggins','Mapuche','Vecino'];for(const n of DETALLADOS)ACC[n]=[];
 /* Borde más delgado: con el normal se tapan los detalles de la cara y la ropa. */
 const OUTLINE_FINO=OUTLINE.clone();OUTLINE_FINO.onBeforeCompile=s=>{OUTLINE.onBeforeCompile(s);s.vertexShader=s.vertexShader.replace('(0.022+dz)','(0.009+dz*.4)');};
-const VER_DETALLADOS=new URLSearchParams(location.search).has('personajes');
 const SUELO={OHiggins:.035,Vecino:.035,Mapuche:.018};/* para que los pies no se hundan */
 /* Copia las animaciones comunes: conserva los giros de cada hueso y solo ajusta el vaivén de la cadera al largo de sus piernas. */
 function adaptarClips(model){
@@ -147,8 +146,8 @@ function vestirDetallado(root,r,model){const b=root.getObjectByName('head');if(!
   if(GORROS_DET[r.gorro])colgarDetalle(b,'det'+JSON.stringify(r),P=>GORROS_DET[r.gorro](P,r));
   vestirTorso(root,r,model);if(r.espalda==='canasto')canastoDetallado(root);
   if(r.barba)colgarDetalle(b,'barba'+model+r.barba+(r.chiva||'')+(r.rostro?r.rostro.r:''),P=>{barba(P,r.barba,model,r.chiva);barbaRostro(P,model,r.rostro);}).userData.sinBorde=true;}
-/* En prueba: los mismos gorros en los personajes comunes, agrandados a su cabeza. */
-const gorroNuevo=r=>VER_DETALLADOS&&!!GORROS_DET[r.gorro];
+/* Los mismos gorros en los personajes comunes, agrandados a su cabeza. */
+const gorroNuevo=r=>!!GORROS_DET[r.gorro];
 function gorroGrande(b,r){const m=colgarDetalle(b,'det'+JSON.stringify(r),P=>GORROS_DET[r.gorro](P,r));m.scale.setScalar(1.95);m.position.y=.7-.35*1.95;}
 /* Soldados: el modelo de O'Higgins con otro uniforme, pelo, gorro y bigote. */
 const uniforme=(casaca,vivos,pelo)=>[{h:[0,.09],sMin:.25,lMax:.5,solo:[0,.262],to:pelo,l:0,no:[.225,.165,.28,.2135]}/* la nariz no se tiñe */,...(casaca?[{h:[.54,.74],sMin:.2,solo:[.262,1],to:casaca,l:.02}]:[]),...(vivos?[{h:[.86,1],sMin:.25,solo:[.262,1],to:vivos,l:0},{h:[0,.035],sMin:.5,lMax:.6,solo:[.262,1],to:vivos,l:0}]:[])];
@@ -164,33 +163,3 @@ const SOLDADOS={
 const GUARDIAS={centinela:SOLDADOS['Dragón'],artillero:{...SOLDADOS['Dragón'],rules:uniforme(ROJO,AZUL_M,CASTANO),ropa:oficial(ESC_R,0xf0c04a)},
   capitan:{model:'OHiggins',rules:uniforme(0x68c8d8,0,GRIS_P),ropa:oficial(ESC_R,0xf6f2ea),h:1.85},
   maestro:{model:'OHiggins',rules:uniforme(0x8a8a98,0,GRIS_P),weapon:'sword',ropa:{barba:0xb8b2aa},h:1.85}};
-/* Personajes para elegir. Los hombres usan modelos que ningún rival usa; las mujeres esperan su propio modelo. */
-function heroDetallado(fac,cls,gen){if(!VER_DETALLADOS||gen==='f')return null;const R=fac==='realistas',w={guerrero:'sword',cazador:'bow',hierbatero:'staff'}[cls];
-  if(fac==='mapuche'){const c={guerrero:0x50b4f4,cazador:0xf0507c,hierbatero:0xb4cc3c}[cls];return{model:'Mapuche',rules:[{h:MANTA,to:c,l:.05,sMin:.06},{...GASTADA,to:c,l:.05}],weapon:{guerrero:'lance',cazador:'bolas',hierbatero:'stick'}[cls],noCape:true,h:1.84,ropa:{torso:'makun',espalda:cls==='hierbatero'?'canasto':undefined,c,c2:0xd8432f}};}
-  return vestirVecino({model:'Vecino',weapon:w,noCape:true,h:1.84},fac,cls,'ropa');}
-/* Patriotas y realistas parten como gente común, de camisa y faja. El aspecto cambia con la armadura que consiguen. */
-const LINO={h:[.085,.17],sMin:.08,solo:[.2,.685],l:-.36},FAJA={h:[.9,1],sMin:.4,solo:[.46,.545],l:.1};
-function vestirVecino(L,fac,cls,arma){const R=fac==='realistas',c=FCOL[fac],c2=R?0xf0c04a:0xf4c93a,col=cls==='hierbatero'?(R?0x7a48a8:0x2f8d6c):c,militar=arma==='casaca'||arma==='coraza',r={c:col,c2,esc:ESC[fac]};
-  const tf=R?0xc82a34:0x3f68d0;L.rules=[{...FAJA,to:tf},{...FAJA,h:[0,.04],to:tf}];
-  if(cls==='cazador')r.gorro='bonete';if(cls==='hierbatero')r.espalda='canasto';
-  if(militar){const to=R?0xf0a428:0x3f6ce0;/* amarillo, para no confundirse con los dragones rivales, que van de rojo */L.rules.push({...LINO,to},{...LINO,h:[0,1],sMin:0,sMax:.22,solo:[.262,.685],to});}
-  if(militar&&cls==='guerrero')Object.assign(r,{gorro:R?'chaco':'birretina',c,c2:ORO,pluma:R?0xf0c04a:0xf6f2ea,pluma2:R?0xd22c34:0x4a86ea});
-  r.torso={poncho:'manta',cuero:'coleto',casaca:'charreteras',coraza:'coraza'}[arma]||(cls==='hierbatero'?'cuello':undefined);
-  L.ropa=r;return L;}
-function usarDetallados(){if(!VER_DETALLADOS)return;
-  const poner=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n);};
-  poner(LOOK.weychafe,MAPUCHES.weychafe);poner(LOOK.toki,MAPUCHES.toki);poner(NPCS.find(n=>n.id==='lonko').look,MAPUCHES.lonko);
-  LOOK['mito_Dragón']={...LOOK['Dragón']};/* El Cherufe no es un soldado: conserva su cuerpo hasta tener uno propio */
-  for(const k in SOLDADOS)poner(LOOK[k],SOLDADOS[k]);
-  for(const [k,l] of Object.entries({...GUARDIAS,mapuche:MAPUCHES.werken,werken2:MAPUCHES.werken,rutrafe:MAPUCHES.rutrafe,kimche:MAPUCHES.kimche,palife:MAPUCHES.palife})){const n=NPCS.find(n=>n.id===k);if(n)n.look=l;}
-  usarLisos();}
-/* Zona de prueba: todos en la Plaza, junto a la partida, de pie y con un saludo o un golpe de vez en cuando. */
-function zonaDetallados(){
-  if(!VER_DETALLADOS)return;const nota='Estoy a prueba en el estilo nuevo: dime si te gusta cómo me veo.';
-  const x0=pl.x,z0=pl.z,f=pl.face,ad=[Math.sin(f),Math.cos(f)],la=[ad[1],-ad[0]];
-  [['ohiggins',"Bernardo O'Higgins",HISTORICOS.ohiggins,4.6],['carrera_p','José Miguel Carrera',HISTORICOS.carrera,2.3],['venancio','Venancio Coñoepán',HISTORICOS.venancio,0],['rodriguez_p','Manuel Rodríguez',HISTORICOS.rodriguez,-2.3],['javiera_p','Javiera Carrera',HISTORICOS.javiera,-4.6]].forEach(([id,name,look,s],i)=>{
-    const x=x0+ad[0]*4.5+la[0]*s,z=z0+ad[1]*4.5+la[1]*s,c=new Char(look);c.g.position.set(x,H(x,z),z);
-    const el=document.createElement('div');el.className='lbl';el.innerHTML=`<span class="mk"></span>${esc(name)}<em>Personaje de prueba</em>`;$('labels').append(el);
-    const n={d:{id:'prueba_'+id,name,role:'Personaje de prueba',pos:[x,z],look,say:nota},c,x,z,el,mk:el.querySelector('.mk')};
-    n.face=c.g.rotation.y=f+Math.PI;npcs.push(n);CIRC.push([x,z,.5]);n.circ=CIRC[CIRC.length-1];
-    let k=i*3;const reloj=setInterval(()=>{if(!npcs.includes(n)){clearInterval(reloj);return;}if(paused)return;/* casi siempre de pie; cada tanto saluda, y si lleva sable da un golpe */if(c.lock<=0&&c.curName!=='Idle')c.play('Idle',{fade:.3});if(++k%22===0)c.play(look.weapon==='sword'&&k%44?'1H_Melee_Attack_Chop':'Cheer',{once:true,fade:.2});},300);});}

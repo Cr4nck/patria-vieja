@@ -38,7 +38,6 @@ function ensureGear(){S.eq=S.eq||{};S.inv=S.inv||[];if(!S.eq.w||!WEAPONS[S.eq.w]
   for(const k of [S.eq.w,S.eq.a])if(!S.inv.includes(k))S.inv.push(k);if(!S.inv.includes('ropa'))S.inv.push('ropa');}
 function gearLook(fac,cls,gen){const L=Object.assign({},heroLook(fac,cls,gen));const w=WEAPONS[S.eq.w],a=ARMORS[S.eq.a];
   if(w){L.weapon=w.vis;L.fino=w.fino;}
-  if(L.model==='Vecino'){vestirVecino(L,fac,cls,S.eq.a);if(a&&a.shield&&cls==='guerrero')L.shield=a.shield;return L;}
   /* la armadura se ve encima, sin quitar el gorro ni los colores propios del personaje */
   if(a&&a.ve){const r=L.ropa=Object.assign({},L.ropa);if(a.ve==='manta'){r.torso=fac==='mapuche'?'makun':'manta';r.grueso=1;}else if(!(a.ve==='charreteras'&&r.torso==='correaje'))r.torso=a.ve;if(fac==='mapuche'){r.cuero=1;if(a.ve==='charreteras')r.torso='coleto';}}
   if(a&&a.shield&&cls==='guerrero')L.shield=a.shield;
