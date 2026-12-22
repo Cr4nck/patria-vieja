@@ -178,7 +178,7 @@ function menuYB(){playing=false;DU.activa=false;DU.vez=(DU.vez||0)+1;for(const f
     <div class="cs">${ks.map(k=>`<button type="button" data-c="${k}"><img src="${RET[k]||''}" alt=""><b>${esc(CLASSES[k].n.patriotas[0])}</b><span>${HAB[k].map(h=>`<b style="font:700 13px system-ui">${esc(h.n)}.</b> ${esc(h.d)}`).join('<br>')}</span></button>`).join('')}</div></div>`;
   if(sg)$('ybSigue').onclick=()=>{m.classList.add('hide');tone(659,.12);empieza(sg.cls,sg);};
   m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{m.classList.add('hide');tone(659,.12);empieza(b.dataset.c);});}
-function empieza(cls,sg){S=fresh('patriotas');Object.assign(S,{name:'Tú',cls,stage:0,tree:[],mslot:[null,null]});if(cls==='guerrero')S.eq={w:'sable',a:'cuero'};ensureGear();buildHero();S.party=[newMember('yo',5)];
+function empieza(cls,sg){S=fresh('patriotas');Object.assign(S,{name:'Tú',cls,stage:0,tree:[],mslot:[null,null]});if(cls==='guerrero')S.eq={w:'sable',a:'cuero'};ensureGear();buildHero();LOOK.yo={...LOOK.yo,liso:heroe(cls).liso};S.party=[newMember('yo',5)];
   $('hud').classList.remove('hide');for(const n of npcs){n.c.dispose();n.el.remove();}npcs=[];amigos.length=0;for(const w of walkers)w.c.dispose();walkers=[];for(const k in partyChars){partyChars[k].dispose();delete partyChars[k];}
   armaLugar();ensurePartyChars();S.active=0;activeC().visible=true;playing=true;Object.assign(DU,{t:0,intentos:1,cls});YB.alarma=0;YB.luz=YB.luzA=0;refreshSkills();refreshKeyHints();
   if(sg){Object.assign(DU,{t:sg.t,intentos:sg.intentos});YB.alarma=sg.alarma;tramo(sg.n,true);YB.luz=YB.luzA;captura();return;}

@@ -36,7 +36,7 @@ if(isTouch)document.body.classList.add('touch');
 /* ---------- Apariencia de los rivales ---------- */
 const cara_=(p,...a)=>caraL([0xf0c09c,0xe4ae84,0xd69a6c][p],0x4a2a16,...a),corto_=c=>({estilo:'corto',color:c}),ROJO_=0xc22f3a,AMA_=0xf0c04a;
 /* el jugador, con el mismo aspecto liso del juego */
-const heroe=k=>elegible(heroLook('patriotas',k,'m'),'patriotas',k,'m','ropa');
+const ROPA_={guerrero:'casaca',cazador:'cuero',hierbatero:'poncho'},heroe=k=>elegible(heroLook('patriotas',k,'m'),'patriotas',k,'m',ROPA_[k]);
 Object.assign(LOOK,{
   du_sable:vecinoL({weapon:'sword',h:1.76},{c:0xb58a2e,c2:0x6a4a1c,cara:cara_(1,2,3,4,1,2,1),pelo:0x33261e,gorro:{gorro:'panuelo',c:0xc9962e,c2:0x6a4a1c}}),
   du_escudo:vecinoL({weapon:'sword',shield:'Rectangle_Shield',h:1.9},{c:0x4a5a7a,c2:0xc8d0e0,ancho:1.16,cara:cara_(0,3,0,1,2,2,0,'barba'),pelo:0x2a2020,bota:1}),

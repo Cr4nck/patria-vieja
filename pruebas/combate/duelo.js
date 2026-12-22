@@ -39,7 +39,7 @@ function menuDuelo(){playing=false;DU.activa=false;limpia();$('hud').classList.a
     <div class="cs">${Object.keys(defs).map(k=>`<button type="button" data-c="${k}"><img src="${RET[k]||''}" alt=""><b>${esc(CLASSES[k].n.patriotas[0])}</b><span>${HAB[k].map(h=>`<b style="font:700 13px system-ui">${esc(h.n)}.</b> ${esc(h.d)}`).join('<br>')}</span></button>`).join('')}</div></div>`;
   m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{m.classList.add('hide');tone(659,.12);captura();empieza(b.dataset.c);});}
 function empieza(cls){S=fresh('patriotas');Object.assign(S,{name:'Tú',cls,stage:8,tree:[],mslot:[null,null]});if(cls==='guerrero')S.eq={w:'sable',a:'cuero'}; /* pelea pegado al rival: aguanta un poco más */
-  ensureGear();buildHero();S.party=[newMember('yo',5)];
+  ensureGear();buildHero();LOOK.yo={...LOOK.yo,liso:heroe(cls).liso};S.party=[newMember('yo',5)];
   $('hud').classList.remove('hide');for(const n of npcs){n.c.dispose();n.el.remove();}npcs=[];for(const w of walkers)w.c.dispose();walkers=[];
   for(const k in partyChars){partyChars[k].dispose();delete partyChars[k];}ensurePartyChars();S.active=0;activeC().visible=true;playing=true;Object.assign(DU,{t:0,intentos:1,cls});
   refreshSkills();refreshKeyHints();ronda(0);}
