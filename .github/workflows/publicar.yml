@@ -92,6 +92,9 @@ jobs:
         run: |
           cp -r web/index.html web/m web/portada.jpg build/
           sed -i "s#__PV_SERVIDOR__#${{ needs.servidor.outputs.url }}#" build/index.html
+          # evento aparte, sin enlace desde el juego: /patria-vieja/rancagua/
+          cp -r pruebas/rancagua build/rancagua
+          cp -r web/m build/rancagua/
           touch build/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
