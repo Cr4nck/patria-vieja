@@ -182,7 +182,8 @@ const FCOL={patriotas:0x2650b0,realistas:0xb3262f,mapuche:0x23233f};
 /* pelo y cuero castaño oscuro: la melena colorada queda para otros personajes */
 const PELO={h:[0,.075],to:0x4a2c1c,sMin:.3,lMax:.66,l:.02};
 /* El jugador solo usa los cuerpos Mage y Rogue, que ningún rival usa, y siempre lleva ropa propia (c3_ropa.js). */
-function heroLook(fac,cls,gen){const f=gen==='f',M=fac==='mapuche',R=fac==='realistas';
+function heroLook(fac,cls,gen){const det=heroDetallado(fac,cls,gen);if(det)return det;
+  const f=gen==='f',M=fac==='mapuche',R=fac==='realistas';
   const base=(col,l)=>f?{model:'Rogue',rules:[{h:GR,to:col,l},PELO],h:1.74,noCape:true}:{model:'Mage',rules:[{h:PU,to:col,l}],h:2.06,noCape:true};
   if(M){const c={guerrero:0x2b2f5e,cazador:0xa8322c,hierbatero:0x2f7a4a}[cls],c2={guerrero:0xd8432f,cazador:0x26233a,hierbatero:0xe2b23c}[cls];
     return Object.assign(base(c),{weapon:{guerrero:'lance',cazador:'bolas',hierbatero:'stick'}[cls],ropa:{gorro:'trarilonko',plata:f?1:0,torso:'makun',espalda:cls==='hierbatero'?'canasto':undefined,joya:f?'trapelacucha':undefined,c,c2}});}

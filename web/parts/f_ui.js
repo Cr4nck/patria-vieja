@@ -229,9 +229,12 @@ $('cards').innerHTML=Object.entries(FAC).map(([k,f])=>`<button class="card" data
 $('cards').querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{tone(523,.1);openCreate(b.dataset.f);});
 const CR={fac:null,gen:'m',cls:'guerrero',w:''};
 function openCreate(fac){CR.fac=fac;CR.w='';$('create').classList.remove('hide');drawCreate();setTimeout(()=>{if(!isTouch)$('cName').focus();},50);}
-function drawCreate(){const F=FAC[CR.fac];$('cSub').textContent=F.name+' · '+F.place+', 1810';const md=CR.fac==='mapuche';
+/* En prueba: cada clase muestra a su personaje de cuerpo entero */
+const CR_FOTO={};
+function fotosCreate(){if(!VER_DETALLADOS)return null;const k=CR.fac+CR.gen;return CR_FOTO[k]||(CR_FOTO[k]=portraits(Object.fromEntries(Object.keys(CLASSES).map(c=>[c,heroLook(CR.fac,c,CR.gen)])),true));}
+function drawCreate(){const FO=fotosCreate();const F=FAC[CR.fac];$('cSub').textContent=F.name+' · '+F.place+', 1810';const md=CR.fac==='mapuche';
   $('cGen').innerHTML=[['m','Hombre'],['f','Mujer']].map(([k,t])=>`<button class="opt${CR.gen===k?' on':''}" data-g="${k}">${t}</button>`).join('');
-  $('cCls').innerHTML=Object.entries(CLASSES).map(([k,c])=>`<button class="cls${CR.cls===k?' on':''}" data-c="${k}"><span class="ci">${c.ic}</span><b>${esc(c.n[CR.fac][CR.gen==='f'?1:0])}</b><span>${esc(md&&c.dm?c.dm:c.d)}</span></button>`).join('');
+  $('cCls').innerHTML=Object.entries(CLASSES).map(([k,c])=>`<button class="cls${CR.cls===k?' on':''}" data-c="${k}">${FO&&FO[k]?`<img class="cf" src="${FO[k]}" alt="">`:`<span class="ci">${c.ic}</span>`}<b>${esc(c.n[CR.fac][CR.gen==='f'?1:0])}</b><span>${esc(md&&c.dm?c.dm:c.d)}</span></button>`).join('');
   if(!startW(CR.cls,CR.fac).includes(CR.w))CR.w=startW(CR.cls,CR.fac)[0];
   $('cWpn').innerHTML=startW(CR.cls,CR.fac).map(k=>{const w=WEAPONS[k];return `<button class="cls${CR.w===k?' on':''}" data-w="${k}"><b>${esc(wName(k,CR.fac))}</b><span>${esc(w.d)}</span></button>`;}).join('');
   $('cWpn').querySelectorAll('button').forEach(b=>b.onclick=()=>{CR.w=b.dataset.w;drawCreate();});
