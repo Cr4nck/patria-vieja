@@ -75,7 +75,7 @@ const ESPALDAS={
 const JOYAS={trapelacucha(P){ // joya de plata del pecho
   P.push(rp_pinta(caja(.26,.05,.03,0,1.15,.37),PLATA),rp_pinta(new THREE.CylinderGeometry(.09,.09,.03,14).rotateX(Math.PI/2-.4).translate(0,.93,.47),PLATA));for(const s of [-1,0,1])P.push(rp_pinta(new THREE.BoxGeometry(.03,.18,.02).rotateX(-.4).translate(s*.08,1.05,.42),PLATA),rp_pinta(bola(.032,s*.07,.81,.52),PLATA));}};
 const ROPA_GEO={};
-function vestir(root,r){root.updateMatrixWorld(true);
+function vestir(root,r,model){const det=DETALLADOS.includes(model);if(det){vestirDetallado(root,r);return;}root.updateMatrixWorld(true);
   const pon=(hueso,lista,tipo,d)=>{const b=root.getObjectByName(hueso);if(!b||!lista[tipo])return;const k=hueso+tipo+JSON.stringify(r);
     if(!ROPA_GEO[k]){const P=[];lista[tipo](P,r);ROPA_GEO[k]=rp_junta(P).translate(0,-d,0);}
     const m=new THREE.Mesh(ROPA_GEO[k],ROPA_MAT);m.name='ropa_'+tipo;m.userData.ropa=true;b.add(m);};

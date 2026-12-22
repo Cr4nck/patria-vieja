@@ -713,7 +713,7 @@ function rgb2hsl(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0;
 function recolor(model,rules){const key=model+JSON.stringify(rules||[]);if(MATC[key])return MATC[key];
   let base=null;MODELS[model].scene.traverse(o=>{if(o.isMesh&&o.material.map&&!base)base=o.material.map;});
   let tex=base;
-  if(rules&&rules.length){const S=DETALLADOS.includes(model)?1024:256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(base.image,0,0,S,S);
+  if(rules&&rules.length){const S=DETALLADOS.includes(model)?(LOW?512:1024):256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(base.image,0,0,S,S);
     const id=g.getImageData(0,0,S,S),d=id.data,tc=new THREE.Color();
     const R=rules.map(r=>{tc.set(r.to);return{h0:r.h[0],h1:r.h[1],sMin:r.sMin??.18,hsl:tc.getHSL({}),l:r.l??.1,lMax:r.lMax??1,sMax:r.sMax??1,no:r.no,solo:r.solo}});
     for(let i=0;i<d.length;i+=4){const [h,s,l]=rgb2hsl(d[i]/255,d[i+1]/255,d[i+2]/255);
@@ -734,7 +734,7 @@ const masGrande=(o,k)=>{o.scale.multiplyScalar(k);o.position.multiplyScalar(k);r
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
     const mat=recolor(def.model,def.rules);const show=new Set(def.show||[]);
-    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa)vestir(root,def.ropa);
+    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa)vestir(root,def.ropa,def.model);
     for(const n of ACC[def.model]){if(!show.has(n)){const o=root.getObjectByName(n);if(o)o.visible=false;}}
     if(def.noCape){root.traverse(o=>{if(/_Cape$/.test(o.name))o.visible=false;});}
     const hr=root.getObjectByName('handslotr'),hl=root.getObjectByName('handslotl');
@@ -749,7 +749,7 @@ class Char{
     if(def.shield&&hl)hl.add(weaponFrom('Knight',def.shield));
     if(def.band){const head=root.getObjectByName('head');if(head){const t=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,24),new THREE.MeshToonMaterial({color:def.band,gradientMap:GRAD}));t.rotation.x=Math.PI/2;t.name='band';t.userData.fit=true;head.add(t);}}
     const outs=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&!o.userData.sinBorde)outs.push(o);});
-    this.meshes=outs;this.outs=[];for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
+    this.meshes=outs;this.outs=[];for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,o.userData.bordeFino?OUTLINE_FINO:OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
     if(!MHEIGHT[def.model]){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
     const sc=(def.h||1.75)/MHEIGHT[def.model];root.scale.setScalar(sc);
     if(def.band){const head=root.getObjectByName('head');head.updateMatrixWorld(true);const ws=new THREE.Vector3();head.getWorldScale(ws);const t=head.getObjectByName('band');t.scale.setScalar(.3/(ws.x*sc));t.position.y=.36/(ws.y*sc);}
@@ -1003,7 +1003,7 @@ const ESPALDAS={
 const JOYAS={trapelacucha(P){ // joya de plata del pecho
   P.push(rp_pinta(caja(.26,.05,.03,0,1.15,.37),PLATA),rp_pinta(new THREE.CylinderGeometry(.09,.09,.03,14).rotateX(Math.PI/2-.4).translate(0,.93,.47),PLATA));for(const s of [-1,0,1])P.push(rp_pinta(new THREE.BoxGeometry(.03,.18,.02).rotateX(-.4).translate(s*.08,1.05,.42),PLATA),rp_pinta(bola(.032,s*.07,.81,.52),PLATA));}};
 const ROPA_GEO={};
-function vestir(root,r){root.updateMatrixWorld(true);
+function vestir(root,r,model){const det=DETALLADOS.includes(model);if(det){vestirDetallado(root,r);return;}root.updateMatrixWorld(true);
   const pon=(hueso,lista,tipo,d)=>{const b=root.getObjectByName(hueso);if(!b||!lista[tipo])return;const k=hueso+tipo+JSON.stringify(r);
     if(!ROPA_GEO[k]){const P=[];lista[tipo](P,r);ROPA_GEO[k]=rp_junta(P).translate(0,-d,0);}
     const m=new THREE.Mesh(ROPA_GEO[k],ROPA_MAT);m.name='ropa_'+tipo;m.userData.ropa=true;b.add(m);};
@@ -1029,14 +1029,42 @@ function adaptarClips(model){
   return out;}
 const CLIPS_DE={};
 const clipDe=(model,n)=>{const C=DETALLADOS.includes(model)?(CLIPS_DE[model]||(CLIPS_DE[model]=adaptarClips(model))):CLIPS;return C[n]||C.Idle;};
+const ESC_R=[0xd22c34,0xf0c04a],ESC_P=[0xf4c93a,0xf6f2ea,0x2f62c8];
 /* Un mismo modelo para los personajes mapuche; cambian el color de la manta y el pelo. */
 const MANTA=[.6,.8],GASTADA={h:[0,1],sMin:0,sMax:.22,lMax:.5,solo:[.35,.56]},CANAS={h:[0,1],sMin:0,sMax:.3,lMax:.2,to:0xdedbd6,l:0,solo:[0,.35],no:[.19,.155,.31,.19]};/* solo: franja de la textura; no: los ojos no se tocan */
 const MAPUCHES={weychafe:{model:'Mapuche',weapon:'lance',h:1.84},
   toki:{model:'Mapuche',rules:[{h:MANTA,to:0xd8383c,l:0,sMin:.06},{...GASTADA,to:0xd8383c,l:0}],weapon:'lance',h:1.95},
-  lonko:{model:'Mapuche',rules:[{h:MANTA,to:0x6a6460,l:.02,sMin:.06},{...GASTADA,to:0x6a6460,l:.02},CANAS],h:1.85}};
+  lonko:{model:'Mapuche',rules:[{h:MANTA,to:0x6a6460,l:.02,sMin:.06},{...GASTADA,to:0x6a6460,l:.02},CANAS],h:1.85},
+  werken:{model:'Mapuche',rules:[{h:MANTA,to:0x58d890,l:.06,sMin:.06},{...GASTADA,to:0x58d890,l:.06}],h:1.78},
+  rutrafe:{model:'Mapuche',rules:[{h:MANTA,to:0xe09050,l:.03,sMin:.06},{...GASTADA,to:0xe09050,l:.03}],h:1.82},
+  kimche:{model:'Mapuche',rules:[{h:MANTA,to:0xa878e0,l:.04,sMin:.06},{...GASTADA,to:0xa878e0,l:.04},CANAS],h:1.76},
+  palife:{model:'Mapuche',rules:[{h:MANTA,to:0xe0a030,l:0,sMin:.06},{...GASTADA,to:0xe0a030,l:0}],weapon:'stick',h:1.8}};
+/* Gorros sobre los modelos detallados, que tienen la cabeza más chica: se achican y se apoyan sobre la frente. */
+const BIGOTE=(P,o)=>{for(const s of [-1,1])P.push(rp_pinta(new THREE.SphereGeometry(.05,10,6).scale(1.25,.42,.5).rotateZ(-s*.35).rotateY(s*.35).translate(s*.05,.145,.262),o.bigote));};
+function vestirDetallado(root,r){const b=root.getObjectByName('head');if(!b)return;
+  const pon=(k,arma)=>{if(!ROPA_GEO[k]){const P=[];arma(P);ROPA_GEO[k]=rp_junta(P);}const m=new THREE.Mesh(ROPA_GEO[k],ROPA_MAT);m.name='ropa_det';m.userData.ropa=m.userData.bordeFino=true;b.add(m);return m;};
+  if(r.gorro){const m=pon('det'+r.gorro+JSON.stringify(r),P=>GORROS[r.gorro](P,r));m.scale.setScalar(.58);m.position.set(0,.41-1.94*.58,.015);}
+  if(r.bigote)pon('bigote'+r.bigote,P=>BIGOTE(P,r)).userData.sinBorde=true;}
+/* Soldados: el modelo de O'Higgins con otro uniforme, pelo, gorro y bigote. */
+const uniforme=(casaca,vivos,pelo)=>[{h:[0,.09],sMin:.25,lMax:.5,solo:[0,.262],to:pelo,l:0},...(casaca?[{h:[.54,.74],sMin:.2,solo:[.262,1],to:casaca,l:.02}]:[]),...(vivos?[{h:[.86,1],sMin:.25,solo:[.262,1],to:vivos,l:0},{h:[0,.035],sMin:.5,lMax:.6,solo:[.262,1],to:vivos,l:0}]:[])];
+const NEGRO_P=0x6a5a50,CASTANO=0xa8744c,GRIS_P=0xe4e0da,ROJO=0xe8343c,AZUL_M=0x4a5a9c;
+const oficial=(esc,pluma,mas)=>Object.assign({gorro:'bicornio',c2:ORO,esc,pluma},mas);
+const SOLDADOS={
+  'Dragón':{model:'OHiggins',rules:uniforme(ROJO,AZUL_M,NEGRO_P),weapon:'sword',ropa:oficial(ESC_R,0xf0c04a,{bigote:0x2a2020}),h:1.82},
+  figueroa:{model:'OHiggins',rules:uniforme(ROJO,AZUL_M,GRIS_P),weapon:'sword',shield:'Round_Shield',ropa:oficial(ESC_R,0xd22c34,{bigote:0xb8b2aa}),h:1.9},
+  ruiz:{model:'OHiggins',rules:uniforme(ROJO,AZUL_M,CASTANO),weapon:'halberd',ropa:{gorro:'chaco',c:0xb02a33,c2:ORO,esc:ESC_R,pluma:0xf0c04a,pluma2:0xd22c34,bigote:0x4a3020},h:1.86},
+  boss_patriotas:{model:'OHiggins',rules:uniforme(ROJO,AZUL_M,GRIS_P),weapon:'sword',ropa:oficial(ESC_R,0xd22c34,{bigote:0xb8b2aa}),h:3.1},
+  boss_mapuche:{model:'OHiggins',rules:uniforme(ROJO,AZUL_M,NEGRO_P),weapon:'sword',shield:'Badge_Shield',ropa:oficial(ESC_R,0xf0c04a,{bigote:0x2a2020}),h:3.1},
+  boss_realistas:{model:'OHiggins',rules:uniforme(0,0,NEGRO_P),weapon:'halberd',ropa:oficial(ESC_P,0x4a86ea,{bigote:0x2a2020}),h:3.1}};
+const GUARDIAS={centinela:SOLDADOS['Dragón'],artillero:{...SOLDADOS['Dragón'],rules:uniforme(ROJO,AZUL_M,CASTANO),ropa:oficial(ESC_R,0xf0c04a)},
+  capitan:{model:'OHiggins',rules:uniforme(0x68c8d8,0,GRIS_P),ropa:oficial(ESC_R,0xf6f2ea),h:1.85},
+  maestro:{model:'OHiggins',rules:uniforme(0x8a8a98,0,GRIS_P),weapon:'sword',ropa:{bigote:0xb8b2aa},h:1.85}};
 function usarDetallados(){if(!VER_DETALLADOS)return;
   const poner=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n);};
-  poner(LOOK.weychafe,MAPUCHES.weychafe);poner(LOOK.toki,MAPUCHES.toki);poner(NPCS.find(n=>n.id==='lonko').look,MAPUCHES.lonko);}
+  poner(LOOK.weychafe,MAPUCHES.weychafe);poner(LOOK.toki,MAPUCHES.toki);poner(NPCS.find(n=>n.id==='lonko').look,MAPUCHES.lonko);
+  LOOK['mito_Dragón']={...LOOK['Dragón']};/* El Cherufe no es un soldado: conserva su cuerpo hasta tener uno propio */
+  for(const k in SOLDADOS)poner(LOOK[k],SOLDADOS[k]);
+  for(const [k,l] of Object.entries({...GUARDIAS,mapuche:MAPUCHES.werken,werken2:MAPUCHES.werken,rutrafe:MAPUCHES.rutrafe,kimche:MAPUCHES.kimche,palife:MAPUCHES.palife})){const n=NPCS.find(n=>n.id===k);if(n)n.look=l;}}
 /* Zona de prueba: todos en la Plaza, junto a la partida, turnándose posturas para verlos moverse. */
 const POSTURAS=['1H_Melee_Attack_Chop','Block','Cheer','1H_Melee_Attack_Slice_Diagonal'];
 function zonaDetallados(){
@@ -2277,7 +2305,7 @@ function spawnNPCs(){npcs.forEach(n=>n.c.dispose());npcs=[];
 function faceToStreet(x,z){if(Math.abs(x)<HB&&Math.abs(z)<HB)return Math.atan2(-x,-z);const sx=Math.round((x-30)/P)*P+30,sz=Math.round((z-30)/P)*P+30;if(Math.abs(x-sx)<Math.abs(z-sz))return x<sx?Math.PI/2:-Math.PI/2;return z<sz?0:Math.PI;}
 function removeNPC(id){const k=npcs.findIndex(n=>n.d.id===id);if(k<0)return;const n=npcs[k];n.c.dispose();n.el.remove();const ci=CIRC.indexOf(n.circ);if(ci>=0)CIRC.splice(ci,1);npcs.splice(k,1);}
 function spawnWalkers(){walkers.forEach(w=>w.c.dispose());walkers=WALKERS.map((p,i)=>{const c=new Char(Object.assign({h:1.62+rnd()*.2},p[2]||WALK_LOOKS[i%WALK_LOOKS.length]));const t=rnd();const w={c,a:p[0],b:p[1],t,dir:rnd()>.5?1:-1,sp:1.3+rnd()*.4};c.play('Walking_A');return w;});}
-function spawnFoe(x,z,lvl,kind,opts={}){const c=new Char(LOOK[opts.jefe?'jefe':kind]);const el=document.createElement('div');el.className='ehp';el.innerHTML=`<span></span><div class="b"><i></i></div>`;$('labels').append(el);
+function spawnFoe(x,z,lvl,kind,opts={}){const c=new Char(LOOK[opts.jefe?'jefe':opts.elite?.world&&LOOK['mito_'+kind]?'mito_'+kind:kind]);const el=document.createElement('div');el.className='ehp';el.innerHTML=`<span></span><div class="b"><i></i></div>`;$('labels').append(el);
   const mx=Math.round((45+lvl*26)*(opts.jefe?1.6:1)*(opts.elite?3.4:1)*DF().hp);const f={c,x,z,hx:x,hz:z,lvl:lvl+(opts.jefe?1:0),hp:mx,max:mx,state:'idle',t:rnd()*2,face:rnd()*6,el,name:(opts.jefe?'Jefe ':'')+kind,quest:!!opts.quest,camp:opts.camp,stun:0,wind:null,kb:new THREE.Vector3(),ranged:kind==='Hondero',elite:opts.elite||null,slam:4};
   if(f.elite){f.name='★ '+f.elite.name;c.root.scale.multiplyScalar(1.3);el.classList.add('elite');}
   el.querySelector('span').textContent=`${f.name} · Nv. ${f.lvl}`;c.g.position.set(x,H(x,z),z);foes.push(f);return f;}
