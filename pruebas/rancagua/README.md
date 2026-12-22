@@ -1,4 +1,6 @@
-# Rancagua 1814: prueba de estrategia
+# Rancagua 1814: evento de estrategia
+
+**Es un evento, no parte del juego principal** (decisión de Josi, 22-12-2026): no se enlaza desde el juego ni se suma a su historia.
 
 Juego aparte, al estilo de los clásicos de estrategia histórica: defender la plaza de Rancagua el 1 y 2 de octubre de 1814 y romper el cerco. No cambia el juego publicado.
 
