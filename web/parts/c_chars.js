@@ -42,11 +42,11 @@ const masGrande=(o,k)=>{o.scale.multiplyScalar(k);o.position.multiplyScalar(k);r
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
     const mat=recolor(def.model,def.rules,def.tinte);const show=new Set(def.show||[]);
-    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa)vestir(root,def.ropa,def.model);if(def.peinado)peinar(root,def);if(def.rostro)ponerRostro(root,def);
+    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa)vestir(root,def.ropa,def.model);if(def.peinado)peinar(root,def);if(def.cabeza){cuerpoPropio(root,def.traje);cabezaPropia(root,def);}else if(def.rostro)ponerRostro(root,def);
     for(const n of ACC[def.model]){if(!show.has(n)){const o=root.getObjectByName(n);if(o)o.visible=false;}}
     if(def.noCape){root.traverse(o=>{if(/_Cape$/.test(o.name))o.visible=false;});}
     const hr=root.getObjectByName('handslotr'),hl=root.getObjectByName('handslotl');
-    if(def.weapon==='sword'&&hr)hr.add(masGrande(weaponFrom('Knight','1H_Sword'),1.25));
+    if(def.cabeza&&def.weapon==='sword'&&hr)hr.add(sableLiso());else if(def.weapon==='sword'&&hr)hr.add(masGrande(weaponFrom('Knight','1H_Sword'),1.25));
     if(def.weapon==='stick'&&hr)hr.add(stickFrom());
     if(def.weapon==='lance'&&hr)hr.add(stickFrom(2.6,0xc9b27a));
     if(def.weapon==='axe'&&hr)hr.add(masGrande(weaponFrom('Barbarian','1H_Axe'),1.55));
