@@ -7,6 +7,7 @@ Usan los huesos del modelo `Vecino`, así que sirven todas las animaciones y arm
 | --- | --- |
 | `c7_liso.js` | El constructor: cabeza, cara, peinados, prendas, armas y manos. No hace falta tocarlo para agregar personajes. |
 | `c9_elegibles.js` | Los personajes para elegir: convierte bando, clase, armadura y aspecto en un dato para el constructor. También las fotos chicas de los botones. |
+| `c11_iniciales.js` | Peinados y ropa de partida de los cuatro jóvenes para elegir, según los dibujos de Josi. |
 | `c8_mirador.js` | El paisaje de la creación, el inicio y el inventario. |
 | `c4_ia.js` (`GORROS_DET`) | Los gorros: bicornio, chacó, birretina, bonete, pañuelo, trarilonko. |
 
