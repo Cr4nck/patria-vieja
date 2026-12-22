@@ -11,14 +11,15 @@ PELOS_LISOS.rizos=(P,o)=>{const pt=baseLisa(P,o.mujer?LINEA_M:LINEA_H,(a,v)=>.01
   for(let j=0;j<5;j++){const N=[13,12,10,7,3][j],f=[.1,.29,.48,.68,.9][j];for(let i=0;i<N;i++){const a=(i+(j%2)*.5)/N*6.2832-Math.PI;rizo(a,f+.035*Math.sin(i*2.7+j),(i+j)%2?1:-1,.05+.007*Math.sin(i*5+j*3),i*1.9+j,.88+.07*((i+j)%3));}}};
 
 /* Uniforme de general: casaca con solapa ribeteada en oro, cuello alto bordado, charreteras macizas y faldones */
-PRENDAS.uniforme=(K,{c,vivos,solapa=c,oro=0xe6b548,hombreras=1})=>{const {pon}=K,sol=v=>.3+.42*v,co=new THREE.Color();
-  pon(K.manto(.016,()=>0,()=>6.2832,.82,1.5,36,16),c,PESO.torso);
+PRENDAS.uniforme=(K,{c,vivos,solapa=c,oro=0xe6b548,hombreras=1,forro})=>{const {pon}=K,sol=v=>.3+.42*v,co=new THREE.Color();
+  pon(K.manto(.016,()=>0,()=>6.2832,forro!=null?.872:.82,1.5,36,16),c,PESO.torso);
   pon(K.manto(.022,v=>-sol(v)-.07,v=>sol(v)+.07,.92,1.425,14),oro,PESO.torso);pon(K.manto(.028,v=>-sol(v),sol,.93,1.412,14),solapa,PESO.torso);
   pon(K.manto(.031,()=>-.025,()=>.025,.93,1.412,2),oro,PESO.torso);
   for(const s of [-1,1])for(let i=0;i<5;i++){const y=.975+i*.095,g=sol((y-.92)/.5)-.11,[a]=K.en(y,.028);K.boton(s*Math.sin(g)*a,y,.028,oro,.0145);}
   const cue=(e,y0,y1,k=0)=>supL(30,6,(u,v,o)=>{const g=.2+k+u*(6.2832-.4-2*k),y=y0+(y1-y0)*v,r=.128+e+.012*v;o.set(Math.sin(g)*r*1.08,y+.012*Math.cos(g)*-1,-.018+Math.cos(g)*r);});
   pon(cue(0,1.455,1.585),vivos,PESO.pecho);pon(cue(.004,1.572,1.594),oro,PESO.pecho);for(const s of [-1,1])pon(supL(3,6,(u,v,o)=>{const g=s*(.2+(s>0?u:1-u)*.1),r=.133+.012*v;o.set(Math.sin(g)*r*1.08,1.455+.13*v-.012,-.018+Math.cos(g)*r);}),oro,PESO.pecho);
-  for(const s of [-1,1])pon(supL(16,12,(u,v,o)=>{const t=1-v,g=s*(1.0+2.1*u),y=.875-.42*t,[w,d,z]=K.en(.875,.024);o.set(Math.sin(g)*(w+.105*Math.sqrt(t)),y,z+Math.cos(g)*(d+.115*Math.sqrt(t))-.03*t);}),(p,i)=>co.set(altoQ(p,i)<.482?oro:altoQ(p,i)<.525?vivos:c),PESO.falda);
+  const F=.13,faldon=(s,n,u0,u1,col)=>pon(supL(n,12,(u,v,o)=>{const t=1-v,g=s*(1.0+2.1*(u0+(u1-u0)*u)),y=.875-.42*t,[w,d,z]=K.en(.875,.024);o.set(Math.sin(g)*(w+.105*Math.sqrt(t)),y,z+Math.cos(g)*(d+.115*Math.sqrt(t))-.03*t);}),col,PESO.falda);
+  for(const s of [-1,1])if(forro!=null){faldon(s,3,0,F,forro);faldon(s,14,F,1,c);}else faldon(s,16,0,1,(p,i)=>co.set(altoQ(p,i)<.482?oro:altoQ(p,i)<.525?vivos:c));
   for(const [n,s] of K.lados){const X=(x,y,z)=>[s*x,y,z],L={lado:vec3(0,0,1),nv:8};pon(K.manga(s,.008,1),c,PESO.brazo(n));
     pon(K.tubo([{p:X(.497,1.005,-.048),r:[.07,.07]},{p:X(.5,1,-.047),r:[.087,.087]},{p:X(.56,.88,-.02),r:[.08,.081]},{p:X(.566,.868,-.018),r:[.05,.052]}],L),vivos,PESO.brazo(n));
     pon(K.tubo([{p:X(.494,1.012,-.049),r:[.07,.07]},{p:X(.496,1.007,-.048),r:[.091,.091]},{p:X(.503,.992,-.046),r:[.091,.091]},{p:X(.505,.988,-.045),r:[.07,.07]}],L),oro,PESO.brazo(n));
@@ -26,7 +27,7 @@ PRENDAS.uniforme=(K,{c,vivos,solapa=c,oro=0xe6b548,hombreras=1})=>{const {pon}=K
     /* charretera: placa abombada con flecos parejos */
     const e=.105,cx=s*.272,g=new THREE.Matrix4().makeRotationZ(-s*.36);pon(new THREE.SphereGeometry(e,20,8,0,6.2832,0,1.5708).scale(1.05,.42,1).applyMatrix4(g).translate(cx,1.478,-.03),oro,PESO.brazo(n));
     pon(new THREE.BoxGeometry(.13,.02,.07).applyMatrix4(new THREE.Matrix4().makeRotationZ(-s*.3)).translate(s*.18,1.512,-.022),oro,PESO.brazo(n));
-    for(let i=0;i<18;i++){const a=(i/17-.5)*3.7,x=Math.cos(a)*e*1.03;pon(new THREE.CylinderGeometry(.0135,.011,.062,6).translate(cx+s*x*.94,1.462-x*.36,-.03+Math.sin(a)*e*.98),i%2?0xf4cf6a:oro,PESO.brazo(n));}}};
+    for(let i=0;i<18;i++){const a=(i/17-.5)*3.7,x=Math.cos(a)*e*1.03;pon(new THREE.CylinderGeometry(.0135,.011,.062,6).translate(cx+s*x*.94,1.462-x*.36,-.03+Math.sin(a)*e*.98),i%2?tono(oro,.12):oro,PESO.brazo(n));}}};
 
 /* Fajín ancho con nudo al costado y punta que cae */
 PRENDAS.fajin=(K,{c,c2})=>{const {pon}=K,os=new THREE.Color(c).multiplyScalar(.82).getHex();pon(K.manto((u,v)=>.026+.012*Math.sin(v*3.14),()=>0,()=>6.2832,.815,.945,36,8),c,PESO.torso);for(const y of [.858,.902])pon(K.manto(.0385,()=>0,()=>6.2832,y-.004,y+.004,36,2),os,PESO.torso);
@@ -162,7 +163,7 @@ const OROL=0xe6b548,BL_L=0xf3ead6,CUL=0x5a3626,NEGL=0x2e2a30;
 const caraL=(piel,ojos,r,j,q,n,m,d=0,barba)=>({piel,ojos,r,j,q,n,m,d,...(barba?{barba}:{})});
 const fichaL=(o,L)=>({model:'Vecino',noCape:true,cal:.42,h:1.82,...o,liso:L});
 /* soldado: casaca de solapa ribeteada, pantalón claro y botas */
-const soldadoL=(o,{c,vivos,solapa=vivos,pant=0xefe8d8,ancho=1.08,edad='adulto',cara,pelo,gorro,faja,hombreras=0,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho,mujer:0},cara,pelo,gorro,ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:BL_L,c2:NEGL,manga:'larga',escote:0}],['pantalon',{c:pant,c2:pant,largo:'metido'}],['pretina',{c:pant}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['uniforme',{c,vivos,solapa,hombreras}],...(faja?[['fajin',faja]]:[['correaje',{}],['cinturon',{c:0xf6f2ea,e:.036}]]),...mas]});
+const soldadoL=(o,{c,vivos,solapa=vivos,pant=0xefe8d8,ancho=1.08,edad='adulto',cara,pelo,gorro,faja,hombreras=0,oro=0xe6b548,forro,corbata=NEGL,cinto=0xf6f2ea,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho,mujer:0},cara,pelo,gorro,ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:pant,c2:corbata,manga:'larga',escote:0}],['pantalon',{c:pant,c2:pant,largo:'metido'}],['pretina',{c:pant}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['uniforme',{c,vivos,solapa,hombreras,oro,forro}],...(faja?[['fajin',faja]]:[['correaje',{}],['cinturon',{c:cinto,e:.036}]]),...mas]});
 const bicornioL=(esc,pluma)=>({gorro:'bicornio',c2:ORO,esc,pluma});
 /* hombre mapuche: manta con greca, trarilonko, faja y ojotas */
 const mapucheL=(o,{c,c2=0xb3262f,c3=0xf6f0e0,edad='adulto',ancho=1.06,cara,pelo=0x2c2426,estilo='melena',largo=1,pant=0x5a4636,faja=0xb3262f,pies='ojota',plata,dibujo='cruces',man=1})=>fichaL(o,{cuerpo:{edad,ancho,mujer:0},cara,pelo:{estilo,color:pelo,largo},gorro:{gorro:'trarilonko',ancho:1.06,...(plata?{plata:1}:{})},ropa:[['piel',{brazo:2}],['camisa',{c:0xe9dcc0,c2:0xf6ecd4,manga:'nada',escote:0}],['pantalon',{c:pant,c2:pant}],['pretina',{c:pant}],['calzado',{c:CUL,c2:0x8c5a38,tipo:pies}],['faja',{c:faja,c2:c3}],['poncho',{c,c2,c3,dibujo,largo:man}]]});
@@ -306,14 +307,17 @@ const MITOS={Alborotador:{model:'Vecino',mito:'calchona',noCape:true,h:2.9},Cuat
 
 /* ---------- Todos los demás: rivales, compañeros y vecinos ---------- */
 /* se arma al usarla, porque ESC se define más adelante */
-let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,ROJ=0xc22f3a,AZ=0x2b4690,AM=0xf0c04a,T=[0xf0c09c,0xe4ae84,0xd69a6c,0xc48458],MO=0xcf9264,cr=(p,...a)=>caraL(T[p],0x4a2a16,...a),mp=(...a)=>caraL(MO,0x3c2214,...a);
-  const drag=(o,x={})=>soldadoL({weapon:'sword',h:1.84,...o},{c:ROJ,vivos:AM,solapa:AZ,cara:cr(1,3,0,1,0,2,0,'barba'),pelo:{estilo:'corto',color:0x2a2020},gorro:bicornioL(R,AM),...x});
-  const figueroa=(o,x={})=>drag({h:1.9,shield:'Round_Shield',cal:.8,...o},{edad:'viejo',ancho:1.14,cara:caraL(T[0],0x4a6a7a,3,3,4,3,2,3,'barba'),pelo:{estilo:'corto',color:0xb8b2aa},gorro:bicornioL(R,0xd22c34),hombreras:1,faja:{c:AM,c2:0xf6f0e0},...x});
+let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,AM=0xf0c04a,T=[0xf0c09c,0xe4ae84,0xd69a6c,0xc48458],MO=0xcf9264,cr=(p,...a)=>caraL(T[p],0x4a2a16,...a),mp=(...a)=>caraL(MO,0x3c2214,...a);
+  /* Uniformes según las láminas de «4 siglos de Uniformes en Chile» (A. y A. Márquez, 1977): los dragones de la Frontera, azul vivo con cuello, vueltas y forro rojos y calzón azul; los Granaderos de Chile, azul oscuro con rojo y calzón blanco */
+  const DRA=0x2c55b4,GRA=0x22315e,LAC=0xc0392f,PLATA=0xcdd5de;
+  const drag=(o,x={})=>soldadoL({weapon:'sword',h:1.84,...o},{c:DRA,vivos:LAC,solapa:DRA,forro:LAC,pant:0x274a9c,cinto:0x2a2426,cara:cr(1,3,0,1,0,2,0,'barba'),pelo:{estilo:'corto',color:0x2a2020},gorro:bicornioL(R,0xd22c34),...x});
+  /* Tomás de Figueroa según su retrato: casaca azul noche, chupa y vueltas rojas, charreteras de plata, pelo empolvado y sin barba */
+  const figueroa=(o,x={})=>drag({h:1.9,shield:'Round_Shield',cal:.8,...o},{c:0x232c48,solapa:LAC,pant:0xefe8d8,oro:PLATA,hombreras:1,corbata:0xfaf6ee,ancho:1.14,cara:caraL(T[0],0x4a3524,3,1,0,3,2),pelo:{estilo:'cola',color:0xdcd8d2,cinta:0x2a2426},faja:{c:0x5a6070,c2:PLATA},...x});
   const L={
     'Dragón':drag({}),figueroa:figueroa({}),
-    ruiz:drag({weapon:'halberd',h:1.86,cal:.8},{cara:cr(2,1,0,1,2,1,0,'barba'),pelo:{estilo:'corto',color:0x5a3620},ancho:1.16,gorro:{gorro:'chaco',c:0xb02a33,c2:ORO,esc:R,pluma:AM,pluma2:0xd22c34}}),
-    boss_patriotas:figueroa({h:3.1,cal:1}),boss_mapuche:figueroa({h:3.1,cal:1,shield:'Badge_Shield'},{edad:'adulto',cara:caraL(T[1],0x3c2a20,3,3,4,3,2,0,'barba'),pelo:{estilo:'corto',color:0x2a2020},gorro:bicornioL(R,AM)}),
-    boss_realistas:soldadoL({h:3.1,cal:1,weapon:'halberd'},{c:AZ,vivos:0xcf3036,solapa:0xcf3036,ancho:1.14,cara:cr(1,3,3,4,0,2,0,'barba'),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(A,0x4a86ea),hombreras:1,faja:{c:0xf4c93a,c2:0xf6f0e0}}),
+    ruiz:drag({weapon:'halberd',h:1.86,cal:.8},{cara:cr(2,1,0,1,2,1,0,'barba'),pelo:{estilo:'corto',color:0x5a3620},ancho:1.16,gorro:bicornioL(R,AM),faja:{c:LAC,c2:AM}}),
+    boss_patriotas:figueroa({h:3.1,cal:1}),boss_mapuche:drag({h:3.1,cal:1,shield:'Badge_Shield'},{ancho:1.14,hombreras:1,cara:caraL(T[1],0x3c2a20,3,3,4,3,2,0,'barba'),gorro:bicornioL(R,AM),faja:{c:LAC,c2:AM}}),
+    boss_realistas:soldadoL({h:3.1,cal:1,weapon:'halberd'},{c:GRA,vivos:LAC,solapa:LAC,forro:LAC,ancho:1.14,cara:cr(1,3,3,4,0,2,0,'barba'),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(A,0xf6f2ea),hombreras:1}),
     carrera:HISTORICOS.carrera,rodriguez:HISTORICOS.rodriguez,javiera:HISTORICOS.javiera,
     josefa:damaL({h:1.66,cal:.8},{c:0x7a3f9a,cara:cr(0,1,0,3,4,0,4),pelo:0x7a6a62,edad:'viejo',cinta:0x7a3f9a}),
     /* bandidos: ponchos oscuros, pañuelo o bonete, y barba */
@@ -335,7 +339,7 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
     pedro:senorL({},{c:0x6e2e50,vivos:0xe6b548,edad:'viejo',ancho:1.12,cara:cr(0,3,0,1,3,0,0,'barba'),pelo:0xb8b0a8}),
     nina:vecinaL({h:1.3},{c:0xd8607e,edad:'nino',cara:cr(0,1,1,0,1,5,4),pelo:0x7a4a2c,estilo:'trenzas',cinta:0xd8607e}),
     centinela:drag({}),centinela2:drag({},{cara:cr(2,1,0,1,2,0,0,'barba'),pelo:{estilo:'corto',color:0x5a3620}}),
-    artillero:soldadoL({h:1.84},{c:AZ,vivos:0xcf3036,solapa:0xcf3036,cara:cr(2,2,0,1,0,1),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(R,AM),ancho:1.02}),
+    artillero:soldadoL({h:1.84},{c:0x2a3f7c,vivos:LAC,solapa:0x2a3f7c,forro:LAC,pant:0x26386e,cara:cr(2,2,0,1,0,1),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(R,AM),ancho:1.02}),
     capitan:soldadoL({h:1.86},{c:0x24405e,vivos:0xf0ead8,solapa:0x24405e,edad:'viejo',cara:caraL(T[1],0x4a6a7a,3,0,1,3,0),pelo:{estilo:'corto',color:0xc8c2ba},gorro:bicornioL(R,0xf6f2ea),hombreras:1,faja:{c:0xf0ead8,c2:0xe6b548}}),
     maestro:soldadoL({h:1.86,weapon:'sword'},{c:0x565a6a,vivos:0xc8a050,solapa:0x565a6a,edad:'viejo',cara:cr(1,3,0,1,2,2,3,'barba'),pelo:{estilo:'corto',color:0xc0bab2},pant:0x4a4450}),
     aguatero:vecinoL({h:1.76},{c:0x3f86a8,cara:cr(2,1,4,0,2,1),pelo:0x33261e,faja:0xc8953a}),
