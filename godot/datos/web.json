@@ -1684,10 +1684,7 @@
      }
     ],
     "h": 1.85,
-    "noCape": true,
-    "show": [
-     "Barbarian_Hat"
-    ]
+    "noCape": true
    },
    "say": "¡Pase, pase! Aquí tengo sables, lanzas, ballestas y armaduras."
   },
