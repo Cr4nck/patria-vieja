@@ -98,6 +98,8 @@ Dónde va algo nuevo:
 
 Regla: **la web manda**. Godot copia el trazado, las fórmulas y los textos de la web. Los datos se comparten con `node herramientas/exportar_datos.js`.
 
+Godot todavía no tiene los personajes en estilo liso: al exportar, todo personaje con un modelo que no está en `godot/assets/personajes/` (por ejemplo `Vecino`) pasa a Godot con el modelo `Rogue` y sin los datos `liso`.
+
 ## Mapa del mundo (coordenadas)
 
 - **Santiago:** alrededor de (0, 0). Cuadras de 46 m.

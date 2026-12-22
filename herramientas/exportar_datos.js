@@ -10,13 +10,29 @@ const MIRA={x:-205,z:SZ-120,r:72,h:28}, FUERTE={x:-60,z:SZ-312}, LAGUNA={x:190,z
 // constantes de Valparaíso, copiadas tal cual de b3_valpo.js
 const vsrc=fs.readFileSync(path.join(raiz,'web/parts/b3_valpo.js'),'utf8').split('\n');
 const vconst=vsrc.filter(l=>/^const (VBAY|shoreZ)/.test(l)||/^  ADUANA=/.test(l)).join('\n');
-const pre2=`const VX=-3000;const lerp=(a,b,t)=>a+(b-a)*t;\n`+vconst+'\n';
+// colores de ropa que usan los LOOK (ORO, PLATA...), copiados tal cual de c3_ropa.js
+const csrc=fs.readFileSync(path.join(raiz,'web/parts/c3_ropa.js'),'utf8').split('\n');
+const cconst=csrc.filter(l=>/^const ORO=/.test(l)).join('\n');
+// personajes históricos (HISTORICOS) de c10_historicos.js: solo la parte de datos, desde «Fichas» hasta HISTORICOS
+const hsrc=fs.readFileSync(path.join(raiz,'web/parts/c10_historicos.js'),'utf8');
+const hi=hsrc.indexOf('const OROL='),hf=hsrc.indexOf('\n',hsrc.indexOf('Object.assign(HISTORICOS.javiera'));
+const hconst=hi>=0&&hf>hi?hsrc.slice(hi,hf):'const HISTORICOS={};';
+const pre2=`const VX=-3000;const lerp=(a,b,t)=>a+(b-a)*t;\n`+vconst+'\n'+cconst+'\n';
 const post=`\n;({LOOK,KIT,FAC,NPCS,FICHAS,SIDE,CHESTS,FAROLES,CAMPS,WALKERS,WALK_LOOKS:typeof WALK_LOOKS!=='undefined'?WALK_LOOKS:null,FOE_BYE,CLASSES,GR,PU,BL})`;
-const d=vm.runInNewContext(pre+pre2+src+post,{Math});
+// HISTORICOS va justo después de ESC (lo usa) y antes de NPCS (que lo usa)
+const iEsc=src.indexOf('\n',src.indexOf('const ESC='))+1;
+const src2=iEsc>0?src.slice(0,iEsc)+hconst+'\n'+src.slice(iEsc):src;
+const d=vm.runInNewContext(pre+pre2+src2+post,{Math});
 // colores numéricos (0xRRGGBB) -> "#rrggbb"
 const hex=v=>'#'+v.toString(16).padStart(6,'0');
 const conv=(o,k)=>{if(Array.isArray(o))return o.map(x=>conv(x));if(o&&typeof o==='object'){const r={};for(const[kk,v]of Object.entries(o))r[kk]=conv(v,kk);return r;}
   if(typeof o==='number'&&['to','band'].includes(k))return hex(o);return o;};
+// Godot solo tiene los modelos KayKit de godot/assets/personajes. Los personajes en estilo liso (model 'Vecino' + liso)
+// se arman por código en la web y aún no existen en Godot: allá se muestran con el modelo Rogue.
+const enGodot=m=>fs.existsSync(path.join(raiz,'godot/assets/personajes',m+'.glb'));
+const aGodot=o=>{if(Array.isArray(o))return o.map(aGodot);if(!o||typeof o!=='object')return o;const r={};
+  for(const[k,v]of Object.entries(o)){if(k==='liso')continue;r[k]=aGodot(v);}
+  if(typeof r.model==='string'&&!enGodot(r.model))r.model='Rogue';return r;};
 fs.mkdirSync(path.join(raiz,'godot/datos'),{recursive:true});
-fs.writeFileSync(path.join(raiz,'godot/datos/web.json'),JSON.stringify(conv(d),null,1));
+fs.writeFileSync(path.join(raiz,'godot/datos/web.json'),JSON.stringify(aGodot(conv(d)),null,1));
 console.log('ok',Object.keys(d).join(' '));
