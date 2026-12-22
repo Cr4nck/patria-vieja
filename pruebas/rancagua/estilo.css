@@ -47,3 +47,4 @@ ul{margin:0 0 12px;padding-left:20px}li{margin:4px 0}
 @media(max-width:900px) and (max-height:560px){.rec{font-size:15px;gap:3px}.rec svg{width:18px;height:18px}#recursos{gap:9px}#fase b{font-size:16px}#sistema button{width:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.pista{box-shadow:0 0 0 5px var(--oro)}}
 #acciones button.oro{background:#e9a21f;color:#3a2208;box-shadow:0 3px 0 #a86f0c}
+@media(max-height:560px){#acciones{margin-right:14px}}

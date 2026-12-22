@@ -86,7 +86,7 @@ export const FASES=[
     oleadas:[[1,'N',{chilote:5,talavera:4}],[24,'S',{talavera:8}],[30,'O',{talavera:7}],[36,'E',{talavera:7}],[50,'S',{talavera:8,jinete:4}],[60,'O',{talavera:8,jinete:4}],[70,'E',{talavera:8,jinete:4}],[82,'S',{talavera:12}],[92,'O',{talavera:12}],[102,'E',{talavera:12}],[115,'S',{jinete:12}],[125,'O',{jinete:12}],[135,'E',{jinete:12}]],
     objetivo:"Saca a O'Higgins y a tu gente por el norte",
     historia:"Ya no se puede defender la plaza. O'Higgins decide abrirse paso a caballo con los que quedan, por la calle de la Merced.",
-    consejo:"Elige a tu gente y toca «¡A la salida!». Cuando salga O'Higgins, los demás tendrán 25 segundos para seguirlo."},
+    consejo:"Toca «¡Todos a la salida!», o manda primero a tus dragones a abrir el paso. Cuando salga O'Higgins, los demás tendrán 25 segundos para seguirlo."},
 ];
 export const NOCHE=[
   {id:'reparar',titulo:'Levantar barricadas',texto:'Las cuatro barricadas quedan como nuevas.'},

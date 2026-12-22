@@ -59,6 +59,7 @@ class Juego{
     if(L.length)this.elegir(L,sumar);else if(!g.frente)this.p.aviso('No queda nadie en ese grupo');}
   accion(a,v){if(!this.activo)return;const b=this.b,us=[...this.elegidos];
     if(a==='traer'){const no=b.entrenar(v);if(no){sonar('no');this.p.aviso(no);}else sonar('toque');this.p.refrescar();return;}
+    if(a==='todos'){b.mover(b.mias.filter(u=>u.tipo!=='canon'),SALIDA.x,SALIDA.z);this.ordenado();return;}   // los cañones se quedan: no pueden seguir el galope
     if(a==='soltar')return this.elegir([]);if(!us.length)return;
     if(a==='trabajo')b.trabajar(us,v);
     if(a==='reparar'){const f=Object.keys(FRENTES).sort((x,y)=>b.barricadas[x].vida-b.barricadas[y].vida)[0];b.reparar(us,f);this.p.aviso(b.barricadas[f].vida>=b.barricadas[f].max?'Las barricadas están enteras':`Van a reparar la del ${FRENTES[f].corto.toLowerCase()}`);}
