@@ -72,14 +72,14 @@ sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.04;
 scene.add(sun,sun.target);
 const WIND={value:0};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{sunDir:{value:SUN},t:WIND},
+  uniforms:{sunDir:{value:SUN},t:WIND,cAlto:{value:new THREE.Color().setRGB(.16,.46,.90)},cMedio:{value:new THREE.Color().setRGB(.44,.74,.98)},cHor:{value:new THREE.Color().setRGB(.82,.92,.97)}},
   vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,
-  fragmentShader:`varying vec3 vP;uniform vec3 sunDir;uniform float t;
+  fragmentShader:`varying vec3 vP;uniform vec3 sunDir,cAlto,cMedio,cHor;uniform float t;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.05;a*=.5;}return s;}
   void main(){vec3 d=normalize(vP);float y=max(d.y,0.);
-    vec3 top=vec3(.22,.48,.86),mid=vec3(.52,.74,.95),hor=vec3(.80,.88,.93);
+    vec3 top=cAlto,mid=cMedio,hor=cHor;
     vec3 c=mix(hor,mid,smoothstep(0.,.18,y));c=mix(c,top,smoothstep(.15,.75,y));
     float s=max(dot(d,sunDir),0.);c+=vec3(1.,.85,.6)*pow(s,8.)*.35+vec3(1.,.95,.8)*pow(s,900.)*6.;
     if(d.y>0.){vec2 uv=d.xz/(d.y+.12)*1.2+vec2(t*.004,t*.002);float cl=smoothstep(.5,.78,fb(uv*1.3));
@@ -148,7 +148,7 @@ const zoneOf=(x,z)=>x<-1500?'valpo':z>1500?'sur':'stgo';
 function H(x,z){if(x<-1500)return valpoH(x,z);if(z>1500)return surH(x,z);return Math.max(baseH(x,z),hillH(x,z),bridgeH(x,z));}
 
 /* colisiones: rectángulos [x0,z0,x1,z1] y círculos */
-const RECTS=[],CIRC=[];
+const RECTS=[],CIRC=[],EGRID=new Map();   // EGRID: cosas chicas de b4_entorno.js, en grilla de 20 m
 for(const i of BI)for(const j of BJ){const k=i+','+j;if(k==='0,0')continue;RECTS.push([i*P-HB,j*P-HB,i*P+HB,j*P+HB]);}
 RECTS.push([-600,RIVER.z0-1,BRIDGE.x0,RIVER.z1+1.2],[BRIDGE.x1,RIVER.z0-1,600,RIVER.z1+1.2]);
 function blocked(x,z,r){
@@ -157,6 +157,7 @@ function blocked(x,z,r){
   if(x<-330||x>360||z<-380||z>330)return true;
   for(const q of RECTS)if(x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
   for(const c of CIRC)if(Math.hypot(x-c[0],z-c[1])<c[2]+r)return true;
+  const e=EGRID.get(Math.floor(x/20)+','+Math.floor(z/20));if(e)for(const c of e)if(Math.hypot(x-c[0],z-c[1])<c[2]+r)return true;
   if(x>BRIDGE.x0-r&&x<BRIDGE.x1+r&&z>RIVER.z0-1&&z<RIVER.z1+1.2&&(x<BRIDGE.x0+r||x>BRIDGE.x1-r))return true;
   return false;
 }
