@@ -64,15 +64,20 @@ const GORROS_DET={
     roseta(P,o.esc,0,.565,.337,0,.044);penacho(P,0,.6,.325,.19,o.pluma,o.pluma2);
     for(const [d,c] of [[.1,BLANCO],[.135,BLANCO]]){const pts=[];for(let i=0;i<=12;i++){const t=i/12,a=(t-.5)*3.1,y=.58-d*Math.sin(t*3.1416),R=r((y-.335)/.3)+.01;pts.push([Math.sin(a)*R,y,Math.cos(a)*R*1.05]);}P.push(rp_pinta(tubo(pts,.0085),c));}
     for(const y of [.55,.47])P.push(rp_pinta(new THREE.SphereGeometry(.017,8,6).translate(.325,y,.01),BLANCO));P.push(rp_pinta(new THREE.CylinderGeometry(.007,.02,.075,8).translate(.325,.42,.01),BLANCO));},
-  birretina(P,o){ // gorra alta de granadero: frente rígido bordado, manga de paño que cae hacia atrás y vuelta de piel
-    const alto=a=>.37*Math.pow(Math.max(0,Math.cos(a*1.35)),.7);
-    const fr=(u,v,w)=>{const a=(u-.5)*2.1;w.set(Math.sin(a)*(.31-.09*v*v),.345+alto(a)*v+.02,Math.cos(a)*(.325-.06*v*v));return w;},q=new THREE.Vector3();
-    P.push(rp_pinta(sup(36,8,fr),pano(o.c,.33,.7,.3)));
-    for(const [k,r] of [[1,.013],[.86,.005]]){const pts=[];for(let i=0;i<=28;i++){fr(.5+(i/28-.5)*k,k,q);pts.push([q.x,q.y,q.z+.004]);}P.push(rp_pinta(tubo(pts,r,60),DORADO));}
-    P.push(rp_pinta(sup(28,8,(u,v,w)=>{const a=-u*6.2832,R=.3*Math.pow(1-v,.42)+.004;w.set(-Math.sin(a)*R,.345+v*.33,Math.cos(a)*R*1.03-v*v*.1);}),pano(o.c,.33,.68,.45)));
-    for(const a of [1.9,3.1416,4.38]){const pts=[];for(let i=0;i<=10;i++){const v=i/10,R=.3*Math.pow(1-v,.42)+.008;pts.push([Math.sin(a)*R,.345+v*.33,Math.cos(a)*R*1.03-v*v*.1]);}P.push(rp_pinta(tubo(pts,.007,20),DORADO));}
-    P.push(rp_pinta(aro(.297,.312,.362,.026),pano(CUERO,.33,.39,.5)),rp_pinta(aro(.303,.318,.392,.007),DORADO));
-    roseta(P,o.esc,0,.5,.32,0,.056);penacho(P,0,.68,.24,.17,o.pluma,o.pluma2);}
+  birretina(P,o){ // gorra alta y puntiaguda de paño, con vuelta lacre y granada dorada (Granaderos de Chile, 1810)
+    const q=new THREE.Vector3(),en=(a,v,e,w)=>{const R=.305*Math.pow(1-v,.62)*(1+.12*v)+e;return w.set(Math.sin(a)*R,.345+.5*v+e*v,Math.cos(a)*R*1.05-.05*v);};
+    P.push(rp_pinta(sup(36,14,(u,v,w)=>en(u*6.2832,v,.002,w)),pano(o.c,.33,.8,.4)));
+    /* ribetes: el frente, que sube en punta, y la costura de atrás */
+    const linea=(fn,r)=>{const pts=[];for(let i=0;i<=20;i++){fn(i/20);pts.push([q.x,q.y,q.z]);}P.push(rp_pinta(tubo(pts,r,40),DORADO));};
+    for(const s of [-1,1])linea(t=>en(s*1.15*(1-t*.6),t*.985,.008,q),.009);linea(t=>en(3.1416,t*.985,.006,q),.006);
+    en(0,1,0,q);P.push(rp_pinta(new THREE.SphereGeometry(.03,10,8).translate(q.x,q.y+.01,q.z),DORADO));
+    const alto=a=>.07+.045*Math.max(0,Math.cos(a)),lis=[];
+    P.push(rp_pinta(sup(36,3,(u,v,w)=>{const a=u*6.2832,R=.316+.012*v;w.set(Math.sin(a)*R,.335+alto(a)*v,Math.cos(a)*R*1.06);}),pano(0xb52c30,.33,.45,.3)));
+    for(let i=0;i<36;i++){const a=i/36*6.2832;lis.push([Math.sin(a)*.328,.335+alto(a),Math.cos(a)*.348]);}P.push(rp_pinta(tubo(lis,.007,72,true),DORADO));
+    /* granada: bomba redonda con la llama encima, inclinada con el frente */
+    const g=new THREE.Matrix4().makeRotationX(-.3).scale(new THREE.Vector3(1.3,1.3,1.3)).setPosition(en(0,.36,.014,q)),mas=(geo,c)=>P.push(rp_pinta(geo.applyMatrix4(g),c));
+    mas(new THREE.SphereGeometry(.046,16,12).scale(1,1,.45),LATON);
+    for(const [x,z,h] of [[-.024,.4,.075],[.024,-.4,.075],[0,0,.11]])mas(new THREE.ConeGeometry(.02,h,8).scale(1,1,.6).rotateZ(z).translate(x,.04+h*.4,0),LATON);}
 };
 Object.assign(GORROS_DET,{
   bonete(P,o){ // bonete de paño: vuelta gruesa y punta que cae hacia atrás, con borla

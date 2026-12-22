@@ -1,7 +1,7 @@
 
 /* ---------- Datos del juego ---------- */
 const GR=[.2,.56],PU=[.62,.92],BL=[.5,.72];
-const ESC={patriotas:[0xf4c93a,0xf6f2ea,0x2f62c8],realistas:[0xd22c34,0xf0c04a]};
+const ESC={patriotas:[0xf4c93a,0x2f62c8,0xf6f2ea],realistas:[0xd22c34,0xf0c04a]};
 const LOOK={/* Rivales: solo cuerpos Barbarian, Rogue_Hooded y Knight. Los del jugador son Mage y Rogue (ver heroLook). */
   rodriguez:{model:'Rogue_Hooded',rules:[{h:GR,to:0x7c2727}],weapon:'stick',h:1.78},
   javiera:{model:'Mage',rules:[{h:PU,to:0x2f7d68}],h:1.66},

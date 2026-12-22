@@ -1133,15 +1133,20 @@ const GORROS_DET={
     roseta(P,o.esc,0,.565,.337,0,.044);penacho(P,0,.6,.325,.19,o.pluma,o.pluma2);
     for(const [d,c] of [[.1,BLANCO],[.135,BLANCO]]){const pts=[];for(let i=0;i<=12;i++){const t=i/12,a=(t-.5)*3.1,y=.58-d*Math.sin(t*3.1416),R=r((y-.335)/.3)+.01;pts.push([Math.sin(a)*R,y,Math.cos(a)*R*1.05]);}P.push(rp_pinta(tubo(pts,.0085),c));}
     for(const y of [.55,.47])P.push(rp_pinta(new THREE.SphereGeometry(.017,8,6).translate(.325,y,.01),BLANCO));P.push(rp_pinta(new THREE.CylinderGeometry(.007,.02,.075,8).translate(.325,.42,.01),BLANCO));},
-  birretina(P,o){ // gorra alta de granadero: frente rígido bordado, manga de paño que cae hacia atrás y vuelta de piel
-    const alto=a=>.37*Math.pow(Math.max(0,Math.cos(a*1.35)),.7);
-    const fr=(u,v,w)=>{const a=(u-.5)*2.1;w.set(Math.sin(a)*(.31-.09*v*v),.345+alto(a)*v+.02,Math.cos(a)*(.325-.06*v*v));return w;},q=new THREE.Vector3();
-    P.push(rp_pinta(sup(36,8,fr),pano(o.c,.33,.7,.3)));
-    for(const [k,r] of [[1,.013],[.86,.005]]){const pts=[];for(let i=0;i<=28;i++){fr(.5+(i/28-.5)*k,k,q);pts.push([q.x,q.y,q.z+.004]);}P.push(rp_pinta(tubo(pts,r,60),DORADO));}
-    P.push(rp_pinta(sup(28,8,(u,v,w)=>{const a=-u*6.2832,R=.3*Math.pow(1-v,.42)+.004;w.set(-Math.sin(a)*R,.345+v*.33,Math.cos(a)*R*1.03-v*v*.1);}),pano(o.c,.33,.68,.45)));
-    for(const a of [1.9,3.1416,4.38]){const pts=[];for(let i=0;i<=10;i++){const v=i/10,R=.3*Math.pow(1-v,.42)+.008;pts.push([Math.sin(a)*R,.345+v*.33,Math.cos(a)*R*1.03-v*v*.1]);}P.push(rp_pinta(tubo(pts,.007,20),DORADO));}
-    P.push(rp_pinta(aro(.297,.312,.362,.026),pano(CUERO,.33,.39,.5)),rp_pinta(aro(.303,.318,.392,.007),DORADO));
-    roseta(P,o.esc,0,.5,.32,0,.056);penacho(P,0,.68,.24,.17,o.pluma,o.pluma2);}
+  birretina(P,o){ // gorra alta y puntiaguda de paño, con vuelta lacre y granada dorada (Granaderos de Chile, 1810)
+    const q=new THREE.Vector3(),en=(a,v,e,w)=>{const R=.305*Math.pow(1-v,.62)*(1+.12*v)+e;return w.set(Math.sin(a)*R,.345+.5*v+e*v,Math.cos(a)*R*1.05-.05*v);};
+    P.push(rp_pinta(sup(36,14,(u,v,w)=>en(u*6.2832,v,.002,w)),pano(o.c,.33,.8,.4)));
+    /* ribetes: el frente, que sube en punta, y la costura de atrás */
+    const linea=(fn,r)=>{const pts=[];for(let i=0;i<=20;i++){fn(i/20);pts.push([q.x,q.y,q.z]);}P.push(rp_pinta(tubo(pts,r,40),DORADO));};
+    for(const s of [-1,1])linea(t=>en(s*1.15*(1-t*.6),t*.985,.008,q),.009);linea(t=>en(3.1416,t*.985,.006,q),.006);
+    en(0,1,0,q);P.push(rp_pinta(new THREE.SphereGeometry(.03,10,8).translate(q.x,q.y+.01,q.z),DORADO));
+    const alto=a=>.07+.045*Math.max(0,Math.cos(a)),lis=[];
+    P.push(rp_pinta(sup(36,3,(u,v,w)=>{const a=u*6.2832,R=.316+.012*v;w.set(Math.sin(a)*R,.335+alto(a)*v,Math.cos(a)*R*1.06);}),pano(0xb52c30,.33,.45,.3)));
+    for(let i=0;i<36;i++){const a=i/36*6.2832;lis.push([Math.sin(a)*.328,.335+alto(a),Math.cos(a)*.348]);}P.push(rp_pinta(tubo(lis,.007,72,true),DORADO));
+    /* granada: bomba redonda con la llama encima, inclinada con el frente */
+    const g=new THREE.Matrix4().makeRotationX(-.3).scale(new THREE.Vector3(1.3,1.3,1.3)).setPosition(en(0,.36,.014,q)),mas=(geo,c)=>P.push(rp_pinta(geo.applyMatrix4(g),c));
+    mas(new THREE.SphereGeometry(.046,16,12).scale(1,1,.45),LATON);
+    for(const [x,z,h] of [[-.024,.4,.075],[.024,-.4,.075],[0,0,.11]])mas(new THREE.ConeGeometry(.02,h,8).scale(1,1,.6).rotateZ(z).translate(x,.04+h*.4,0),LATON);}
 };
 Object.assign(GORROS_DET,{
   bonete(P,o){ // bonete de paño: vuelta gruesa y punta que cae hacia atrás, con borla
@@ -1950,14 +1955,15 @@ PELOS_LISOS.rizos=(P,o)=>{const pt=baseLisa(P,o.mujer?LINEA_M:LINEA_H,(a,v)=>.01
   for(let j=0;j<5;j++){const N=[13,12,10,7,3][j],f=[.1,.29,.48,.68,.9][j];for(let i=0;i<N;i++){const a=(i+(j%2)*.5)/N*6.2832-Math.PI;rizo(a,f+.035*Math.sin(i*2.7+j),(i+j)%2?1:-1,.05+.007*Math.sin(i*5+j*3),i*1.9+j,.88+.07*((i+j)%3));}}};
 
 /* Uniforme de general: casaca con solapa ribeteada en oro, cuello alto bordado, charreteras macizas y faldones */
-PRENDAS.uniforme=(K,{c,vivos,solapa=c,oro=0xe6b548,hombreras=1})=>{const {pon}=K,sol=v=>.3+.42*v,co=new THREE.Color();
-  pon(K.manto(.016,()=>0,()=>6.2832,.82,1.5,36,16),c,PESO.torso);
+PRENDAS.uniforme=(K,{c,vivos,solapa=c,oro=0xe6b548,hombreras=1,forro})=>{const {pon}=K,sol=v=>.3+.42*v,co=new THREE.Color();
+  pon(K.manto(.016,()=>0,()=>6.2832,forro!=null?.872:.82,1.5,36,16),c,PESO.torso);
   pon(K.manto(.022,v=>-sol(v)-.07,v=>sol(v)+.07,.92,1.425,14),oro,PESO.torso);pon(K.manto(.028,v=>-sol(v),sol,.93,1.412,14),solapa,PESO.torso);
   pon(K.manto(.031,()=>-.025,()=>.025,.93,1.412,2),oro,PESO.torso);
   for(const s of [-1,1])for(let i=0;i<5;i++){const y=.975+i*.095,g=sol((y-.92)/.5)-.11,[a]=K.en(y,.028);K.boton(s*Math.sin(g)*a,y,.028,oro,.0145);}
   const cue=(e,y0,y1,k=0)=>supL(30,6,(u,v,o)=>{const g=.2+k+u*(6.2832-.4-2*k),y=y0+(y1-y0)*v,r=.128+e+.012*v;o.set(Math.sin(g)*r*1.08,y+.012*Math.cos(g)*-1,-.018+Math.cos(g)*r);});
   pon(cue(0,1.455,1.585),vivos,PESO.pecho);pon(cue(.004,1.572,1.594),oro,PESO.pecho);for(const s of [-1,1])pon(supL(3,6,(u,v,o)=>{const g=s*(.2+(s>0?u:1-u)*.1),r=.133+.012*v;o.set(Math.sin(g)*r*1.08,1.455+.13*v-.012,-.018+Math.cos(g)*r);}),oro,PESO.pecho);
-  for(const s of [-1,1])pon(supL(16,12,(u,v,o)=>{const t=1-v,g=s*(1.0+2.1*u),y=.875-.42*t,[w,d,z]=K.en(.875,.024);o.set(Math.sin(g)*(w+.105*Math.sqrt(t)),y,z+Math.cos(g)*(d+.115*Math.sqrt(t))-.03*t);}),(p,i)=>co.set(altoQ(p,i)<.482?oro:altoQ(p,i)<.525?vivos:c),PESO.falda);
+  const F=.13,faldon=(s,n,u0,u1,col)=>pon(supL(n,12,(u,v,o)=>{const t=1-v,g=s*(1.0+2.1*(u0+(u1-u0)*u)),y=.875-.42*t,[w,d,z]=K.en(.875,.024);o.set(Math.sin(g)*(w+.105*Math.sqrt(t)),y,z+Math.cos(g)*(d+.115*Math.sqrt(t))-.03*t);}),col,PESO.falda);
+  for(const s of [-1,1])if(forro!=null){faldon(s,3,0,F,forro);faldon(s,14,F,1,c);}else faldon(s,16,0,1,(p,i)=>co.set(altoQ(p,i)<.482?oro:altoQ(p,i)<.525?vivos:c));
   for(const [n,s] of K.lados){const X=(x,y,z)=>[s*x,y,z],L={lado:vec3(0,0,1),nv:8};pon(K.manga(s,.008,1),c,PESO.brazo(n));
     pon(K.tubo([{p:X(.497,1.005,-.048),r:[.07,.07]},{p:X(.5,1,-.047),r:[.087,.087]},{p:X(.56,.88,-.02),r:[.08,.081]},{p:X(.566,.868,-.018),r:[.05,.052]}],L),vivos,PESO.brazo(n));
     pon(K.tubo([{p:X(.494,1.012,-.049),r:[.07,.07]},{p:X(.496,1.007,-.048),r:[.091,.091]},{p:X(.503,.992,-.046),r:[.091,.091]},{p:X(.505,.988,-.045),r:[.07,.07]}],L),oro,PESO.brazo(n));
@@ -1965,7 +1971,7 @@ PRENDAS.uniforme=(K,{c,vivos,solapa=c,oro=0xe6b548,hombreras=1})=>{const {pon}=K
     /* charretera: placa abombada con flecos parejos */
     const e=.105,cx=s*.272,g=new THREE.Matrix4().makeRotationZ(-s*.36);pon(new THREE.SphereGeometry(e,20,8,0,6.2832,0,1.5708).scale(1.05,.42,1).applyMatrix4(g).translate(cx,1.478,-.03),oro,PESO.brazo(n));
     pon(new THREE.BoxGeometry(.13,.02,.07).applyMatrix4(new THREE.Matrix4().makeRotationZ(-s*.3)).translate(s*.18,1.512,-.022),oro,PESO.brazo(n));
-    for(let i=0;i<18;i++){const a=(i/17-.5)*3.7,x=Math.cos(a)*e*1.03;pon(new THREE.CylinderGeometry(.0135,.011,.062,6).translate(cx+s*x*.94,1.462-x*.36,-.03+Math.sin(a)*e*.98),i%2?0xf4cf6a:oro,PESO.brazo(n));}}};
+    for(let i=0;i<18;i++){const a=(i/17-.5)*3.7,x=Math.cos(a)*e*1.03;pon(new THREE.CylinderGeometry(.0135,.011,.062,6).translate(cx+s*x*.94,1.462-x*.36,-.03+Math.sin(a)*e*.98),i%2?tono(oro,.12):oro,PESO.brazo(n));}}};
 
 /* Fajín ancho con nudo al costado y punta que cae */
 PRENDAS.fajin=(K,{c,c2})=>{const {pon}=K,os=new THREE.Color(c).multiplyScalar(.82).getHex();pon(K.manto((u,v)=>.026+.012*Math.sin(v*3.14),()=>0,()=>6.2832,.815,.945,36,8),c,PESO.torso);for(const y of [.858,.902])pon(K.manto(.0385,()=>0,()=>6.2832,y-.004,y+.004,36,2),os,PESO.torso);
@@ -2101,7 +2107,7 @@ const OROL=0xe6b548,BL_L=0xf3ead6,CUL=0x5a3626,NEGL=0x2e2a30;
 const caraL=(piel,ojos,r,j,q,n,m,d=0,barba)=>({piel,ojos,r,j,q,n,m,d,...(barba?{barba}:{})});
 const fichaL=(o,L)=>({model:'Vecino',noCape:true,cal:.42,h:1.82,...o,liso:L});
 /* soldado: casaca de solapa ribeteada, pantalón claro y botas */
-const soldadoL=(o,{c,vivos,solapa=vivos,pant=0xefe8d8,ancho=1.08,edad='adulto',cara,pelo,gorro,faja,hombreras=0,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho,mujer:0},cara,pelo,gorro,ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:BL_L,c2:NEGL,manga:'larga',escote:0}],['pantalon',{c:pant,c2:pant,largo:'metido'}],['pretina',{c:pant}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['uniforme',{c,vivos,solapa,hombreras}],...(faja?[['fajin',faja]]:[['correaje',{}],['cinturon',{c:0xf6f2ea,e:.036}]]),...mas]});
+const soldadoL=(o,{c,vivos,solapa=vivos,pant=0xefe8d8,ancho=1.08,edad='adulto',cara,pelo,gorro,faja,hombreras=0,oro=0xe6b548,forro,corbata=NEGL,cinto=0xf6f2ea,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho,mujer:0},cara,pelo,gorro,ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:pant,c2:corbata,manga:'larga',escote:0}],['pantalon',{c:pant,c2:pant,largo:'metido'}],['pretina',{c:pant}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['uniforme',{c,vivos,solapa,hombreras,oro,forro}],...(faja?[['fajin',faja]]:[['correaje',{}],['cinturon',{c:cinto,e:.036}]]),...mas]});
 const bicornioL=(esc,pluma)=>({gorro:'bicornio',c2:ORO,esc,pluma});
 /* hombre mapuche: manta con greca, trarilonko, faja y ojotas */
 const mapucheL=(o,{c,c2=0xb3262f,c3=0xf6f0e0,edad='adulto',ancho=1.06,cara,pelo=0x2c2426,estilo='melena',largo=1,pant=0x5a4636,faja=0xb3262f,pies='ojota',plata,dibujo='cruces',man=1})=>fichaL(o,{cuerpo:{edad,ancho,mujer:0},cara,pelo:{estilo,color:pelo,largo},gorro:{gorro:'trarilonko',ancho:1.06,...(plata?{plata:1}:{})},ropa:[['piel',{brazo:2}],['camisa',{c:0xe9dcc0,c2:0xf6ecd4,manga:'nada',escote:0}],['pantalon',{c:pant,c2:pant}],['pretina',{c:pant}],['calzado',{c:CUL,c2:0x8c5a38,tipo:pies}],['faja',{c:faja,c2:c3}],['poncho',{c,c2,c3,dibujo,largo:man}]]});
@@ -2245,14 +2251,17 @@ const MITOS={Alborotador:{model:'Vecino',mito:'calchona',noCape:true,h:2.9},Cuat
 
 /* ---------- Todos los demás: rivales, compañeros y vecinos ---------- */
 /* se arma al usarla, porque ESC se define más adelante */
-let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,ROJ=0xc22f3a,AZ=0x2b4690,AM=0xf0c04a,T=[0xf0c09c,0xe4ae84,0xd69a6c,0xc48458],MO=0xcf9264,cr=(p,...a)=>caraL(T[p],0x4a2a16,...a),mp=(...a)=>caraL(MO,0x3c2214,...a);
-  const drag=(o,x={})=>soldadoL({weapon:'sword',h:1.84,...o},{c:ROJ,vivos:AM,solapa:AZ,cara:cr(1,3,0,1,0,2,0,'barba'),pelo:{estilo:'corto',color:0x2a2020},gorro:bicornioL(R,AM),...x});
-  const figueroa=(o,x={})=>drag({h:1.9,shield:'Round_Shield',cal:.8,...o},{edad:'viejo',ancho:1.14,cara:caraL(T[0],0x4a6a7a,3,3,4,3,2,3,'barba'),pelo:{estilo:'corto',color:0xb8b2aa},gorro:bicornioL(R,0xd22c34),hombreras:1,faja:{c:AM,c2:0xf6f0e0},...x});
+let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,AM=0xf0c04a,T=[0xf0c09c,0xe4ae84,0xd69a6c,0xc48458],MO=0xcf9264,cr=(p,...a)=>caraL(T[p],0x4a2a16,...a),mp=(...a)=>caraL(MO,0x3c2214,...a);
+  /* Uniformes según las láminas de «4 siglos de Uniformes en Chile» (A. y A. Márquez, 1977): los dragones de la Frontera, azul vivo con cuello, vueltas y forro rojos y calzón azul; los Granaderos de Chile, azul oscuro con rojo y calzón blanco */
+  const DRA=0x2c55b4,GRA=0x22315e,LAC=0xc0392f,PLATA=0xcdd5de;
+  const drag=(o,x={})=>soldadoL({weapon:'sword',h:1.84,...o},{c:DRA,vivos:LAC,solapa:DRA,forro:LAC,pant:0x274a9c,cinto:0x2a2426,cara:cr(1,3,0,1,0,2,0,'barba'),pelo:{estilo:'corto',color:0x2a2020},gorro:bicornioL(R,0xd22c34),...x});
+  /* Tomás de Figueroa según su retrato: casaca azul noche, chupa y vueltas rojas, charreteras de plata, pelo empolvado y sin barba */
+  const figueroa=(o,x={})=>drag({h:1.9,shield:'Round_Shield',cal:.8,...o},{c:0x232c48,solapa:LAC,pant:0xefe8d8,oro:PLATA,hombreras:1,corbata:0xfaf6ee,ancho:1.14,cara:caraL(T[0],0x4a3524,3,1,0,3,2),pelo:{estilo:'cola',color:0xdcd8d2,cinta:0x2a2426},faja:{c:0x5a6070,c2:PLATA},...x});
   const L={
     'Dragón':drag({}),figueroa:figueroa({}),
-    ruiz:drag({weapon:'halberd',h:1.86,cal:.8},{cara:cr(2,1,0,1,2,1,0,'barba'),pelo:{estilo:'corto',color:0x5a3620},ancho:1.16,gorro:{gorro:'chaco',c:0xb02a33,c2:ORO,esc:R,pluma:AM,pluma2:0xd22c34}}),
-    boss_patriotas:figueroa({h:3.1,cal:1}),boss_mapuche:figueroa({h:3.1,cal:1,shield:'Badge_Shield'},{edad:'adulto',cara:caraL(T[1],0x3c2a20,3,3,4,3,2,0,'barba'),pelo:{estilo:'corto',color:0x2a2020},gorro:bicornioL(R,AM)}),
-    boss_realistas:soldadoL({h:3.1,cal:1,weapon:'halberd'},{c:AZ,vivos:0xcf3036,solapa:0xcf3036,ancho:1.14,cara:cr(1,3,3,4,0,2,0,'barba'),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(A,0x4a86ea),hombreras:1,faja:{c:0xf4c93a,c2:0xf6f0e0}}),
+    ruiz:drag({weapon:'halberd',h:1.86,cal:.8},{cara:cr(2,1,0,1,2,1,0,'barba'),pelo:{estilo:'corto',color:0x5a3620},ancho:1.16,gorro:bicornioL(R,AM),faja:{c:LAC,c2:AM}}),
+    boss_patriotas:figueroa({h:3.1,cal:1}),boss_mapuche:drag({h:3.1,cal:1,shield:'Badge_Shield'},{ancho:1.14,hombreras:1,cara:caraL(T[1],0x3c2a20,3,3,4,3,2,0,'barba'),gorro:bicornioL(R,AM),faja:{c:LAC,c2:AM}}),
+    boss_realistas:soldadoL({h:3.1,cal:1,weapon:'halberd'},{c:GRA,vivos:LAC,solapa:LAC,forro:LAC,ancho:1.14,cara:cr(1,3,3,4,0,2,0,'barba'),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(A,0xf6f2ea),hombreras:1}),
     carrera:HISTORICOS.carrera,rodriguez:HISTORICOS.rodriguez,javiera:HISTORICOS.javiera,
     josefa:damaL({h:1.66,cal:.8},{c:0x7a3f9a,cara:cr(0,1,0,3,4,0,4),pelo:0x7a6a62,edad:'viejo',cinta:0x7a3f9a}),
     /* bandidos: ponchos oscuros, pañuelo o bonete, y barba */
@@ -2274,7 +2283,7 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
     pedro:senorL({},{c:0x6e2e50,vivos:0xe6b548,edad:'viejo',ancho:1.12,cara:cr(0,3,0,1,3,0,0,'barba'),pelo:0xb8b0a8}),
     nina:vecinaL({h:1.3},{c:0xd8607e,edad:'nino',cara:cr(0,1,1,0,1,5,4),pelo:0x7a4a2c,estilo:'trenzas',cinta:0xd8607e}),
     centinela:drag({}),centinela2:drag({},{cara:cr(2,1,0,1,2,0,0,'barba'),pelo:{estilo:'corto',color:0x5a3620}}),
-    artillero:soldadoL({h:1.84},{c:AZ,vivos:0xcf3036,solapa:0xcf3036,cara:cr(2,2,0,1,0,1),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(R,AM),ancho:1.02}),
+    artillero:soldadoL({h:1.84},{c:0x2a3f7c,vivos:LAC,solapa:0x2a3f7c,forro:LAC,pant:0x26386e,cara:cr(2,2,0,1,0,1),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(R,AM),ancho:1.02}),
     capitan:soldadoL({h:1.86},{c:0x24405e,vivos:0xf0ead8,solapa:0x24405e,edad:'viejo',cara:caraL(T[1],0x4a6a7a,3,0,1,3,0),pelo:{estilo:'corto',color:0xc8c2ba},gorro:bicornioL(R,0xf6f2ea),hombreras:1,faja:{c:0xf0ead8,c2:0xe6b548}}),
     maestro:soldadoL({h:1.86,weapon:'sword'},{c:0x565a6a,vivos:0xc8a050,solapa:0x565a6a,edad:'viejo',cara:cr(1,3,0,1,2,2,3,'barba'),pelo:{estilo:'corto',color:0xc0bab2},pant:0x4a4450}),
     aguatero:vecinoL({h:1.76},{c:0x3f86a8,cara:cr(2,1,4,0,2,1),pelo:0x33261e,faja:0xc8953a}),
@@ -2746,7 +2755,7 @@ showZone('stgo');
 
 /* ---------- Datos del juego ---------- */
 const GR=[.2,.56],PU=[.62,.92],BL=[.5,.72];
-const ESC={patriotas:[0xf4c93a,0xf6f2ea,0x2f62c8],realistas:[0xd22c34,0xf0c04a]};
+const ESC={patriotas:[0xf4c93a,0x2f62c8,0xf6f2ea],realistas:[0xd22c34,0xf0c04a]};
 const LOOK={/* Rivales: solo cuerpos Barbarian, Rogue_Hooded y Knight. Los del jugador son Mage y Rogue (ver heroLook). */
   rodriguez:{model:'Rogue_Hooded',rules:[{h:GR,to:0x7c2727}],weapon:'stick',h:1.78},
   javiera:{model:'Mage',rules:[{h:PU,to:0x2f7d68}],h:1.66},
