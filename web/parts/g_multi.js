@@ -8,11 +8,11 @@ const MP={room:null,others:new Map(),t:0,say:-1,sayAt:0,count:0};
 const num=(v,a,b)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):null;
 function validP(p){if(!p||typeof p!=='object')return null;const f=p.f,c=p.c,g=p.g==='f'?'f':'m';if(!FAC[f]||!CLASSES[c])return null;
   const x=num(p.x,-400,400),z=num(p.z,-450,SZ+400),y=num(p.y,-10,200),r=num(p.r,-50,50);if(x===null||z===null||y===null)return null;
-  return{f,c,g,x,z,y,r:r||0,n:String(p.n||'Jugador').slice(0,18),lv:num(p.lv,1,99)||1,a:MPANIM.has(p.a)?p.a:'Idle',s:Number.isInteger(p.s)&&p.s>=0&&p.s<SAYS.length?p.s:-1,st:num(p.st,0,1e13)||0,wb:validWB(p.wb)};}
+  return{f,c,g,x,z,y,r:r||0,n:String(p.n||'Jugador').slice(0,18),lv:num(p.lv,1,99)||1,a:MPANIM.has(p.a)?p.a:'Idle',s:Number.isInteger(p.s)&&p.s>=0&&p.s<SAYS.length?p.s:-1,st:num(p.st,0,1e13)||0,wb:validWB(p.wb),k:limpiaAp(p.k)};}
 function validWB(w){const o={};if(!w||typeof w!=='object')return o;for(const b of WBOSS){const v=w[b.id];if(Array.isArray(v)&&Number.isInteger(v[0])&&v[0]>=0&&v[0]<1e6&&typeof v[1]==='number'&&isFinite(v[1])&&v[1]>=0&&v[1]<1e7)o[b.id]=[v[0],v[1]];}return o;}
-function mpOther(peer,p){let o=MP.others.get(peer);const key=p.f+p.c+p.g;
+function mpOther(peer,p){let o=MP.others.get(peer);const key=p.f+p.c+p.g+JSON.stringify(p.k);
   if(o&&o.key!==key){o.c.dispose();o.el.remove();MP.others.delete(peer);o=null;}
-  if(!o){const c=new Char(heroLook(p.f,p.c,p.g));const el=document.createElement('div');el.className='lbl mp';el.innerHTML='<span class="mk"></span><b></b><em></em>';$('labels').append(el);
+  if(!o){const c=new Char({...elegible(heroLook(p.f,p.c,p.g),p.f,p.c,p.g,'ropa',p.k),cal:.62});const el=document.createElement('div');el.className='lbl mp';el.innerHTML='<span class="mk"></span><b></b><em></em>';$('labels').append(el);
     o={c,el,key,x:p.x,z:p.z,y:p.y,r:p.r,anim:''};c.g.position.set(p.x,p.y,p.z);MP.others.set(peer,o);
     if(playing)toast(`${p.n} entró al juego`);}
   o.p=p;o.el.querySelector('b').textContent=p.n;o.el.querySelector('em').textContent=`${FAC[p.f].name} · Nv. ${p.lv}`;
@@ -64,7 +64,7 @@ function mpTick(dt){
   if(!MP.room)return;MP.t-=dt;if(MP.t>0)return;MP.t=.1;
   if(!playing){if(MP.sent){MP.sent=false;MP.room.presence({p:null}).catch(()=>{});}return;}
   const m=activeM(),c=activeC();
-  MP.room.presence({p:{n:S.name||'Jugador',f:S.fac,c:S.cls,g:S.gen,lv:m?m.lvl:1,x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),y:+pl.y.toFixed(2),r:+pl.face.toFixed(2),a:c?c.curName:'Idle',s:MP.say,st:MP.sayAt,wb:wbPresence()}}).catch(()=>{});MP.sent=true;}
+  MP.room.presence({p:{n:S.name||'Jugador',f:S.fac,c:S.cls,g:S.gen,k:S.ap,lv:m?m.lvl:1,x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),y:+pl.y.toFixed(2),r:+pl.face.toFixed(2),a:c?c.curName:'Idle',s:MP.say,st:MP.sayAt,wb:wbPresence()}}).catch(()=>{});MP.sent=true;}
 function mpSay(i){MP.say=i;MP.sayAt=Date.now();say3D({x:pl.x,z:pl.z,c:{g:{position:{y:pl.y}}}},SAYS[i]);$('sayBox').classList.add('hide');MP.t=0;}
 $('pSay').onpointerdown=e=>{e.stopPropagation();if(!playing)return;const b=$('sayBox');b.innerHTML=SAYS.map((t,i)=>`<button class="opt" data-i="${i}">${esc(t)}</button>`).join('');b.classList.toggle('hide');
   b.querySelectorAll('button').forEach(x=>x.onpointerdown=ev=>{ev.stopPropagation();mpSay(+x.dataset.i);});};

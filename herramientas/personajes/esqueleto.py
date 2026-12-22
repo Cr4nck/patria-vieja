@@ -1,6 +1,6 @@
 """Le pone a la malla pintada el esqueleto del juego (KayKit) y la guarda en web/m/.
 
-Uso: python3 esqueleto.py CARPETA   (despues de pinta.py)
+Uso: python3 esqueleto.py CARPETA   [clave Nombre]   (despues de pinta.py)
 PX: posicion de cada hueso en pixeles del dibujo de frente.
 """
 import json,struct,io,sys,base64,numpy as np
@@ -110,4 +110,6 @@ def hacer(k,out):
     glb=struct.pack('<III',0x46546C67,2,28+len(js)+len(buf))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(buf),0x4E4942)+buf
     open(f'{DIR}/{out}.glb','wb').write(glb);json.dump({'glb':base64.b64encode(glb).decode()},open(WEB/f'{out}.json','w'))
     print(out,len(P),'vert',len(F),'tri',len(glb)//1024,'KB glb',{a:b.round(2).tolist() for a,b in J.items() if not a.endswith('.l')})
-hacer('oh','OHiggins');hacer('la','Mapuche')
+PX['vc']=PX['oh']
+if len(sys.argv)>3:hacer(sys.argv[2],sys.argv[3])
+else:hacer('oh','OHiggins');hacer('la','Mapuche')
