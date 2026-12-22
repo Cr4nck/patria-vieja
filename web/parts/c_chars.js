@@ -42,19 +42,19 @@ const masGrande=(o,k)=>{o.scale.multiplyScalar(k);o.position.multiplyScalar(k);r
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
     const mat=recolor(def.model,def.rules,def.tinte);const show=new Set(def.show||[]);
-    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa)vestir(root,def.ropa,def.model);if(def.peinado)peinar(root,def);if(def.cabeza){cuerpoPropio(root,def.traje);cabezaPropia(root,def);}else if(def.rostro)ponerRostro(root,def);
+    root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}});if(def.ropa&&!def.liso)vestir(root,def.ropa,def.model);if(def.peinado&&!def.liso)peinar(root,def);if(def.liso)armarLiso(root,def);else if(def.rostro)ponerRostro(root,def);
     for(const n of ACC[def.model]){if(!show.has(n)){const o=root.getObjectByName(n);if(o)o.visible=false;}}
     if(def.noCape){root.traverse(o=>{if(/_Cape$/.test(o.name))o.visible=false;});}
     const hr=root.getObjectByName('handslotr'),hl=root.getObjectByName('handslotl');
-    if(def.cabeza&&def.weapon==='sword'&&hr)hr.add(sableLiso());else if(def.weapon==='sword'&&hr)hr.add(masGrande(weaponFrom('Knight','1H_Sword'),1.25));
+    const aL=def.liso&&armaLisa(def.weapon);if(aL&&hr)hr.add(aL);else if(def.weapon==='sword'&&hr)hr.add(masGrande(weaponFrom('Knight','1H_Sword'),1.25));
     if(def.weapon==='stick'&&hr)hr.add(stickFrom());
     if(def.weapon==='lance'&&hr)hr.add(stickFrom(2.6,0xc9b27a));
-    if(def.weapon==='axe'&&hr)hr.add(masGrande(weaponFrom('Barbarian','1H_Axe'),1.55));
-    if(def.weapon==='halberd'&&hr)hr.add(weaponFrom('Barbarian','2H_Axe'));
+    if(!aL&&def.weapon==='axe'&&hr)hr.add(masGrande(weaponFrom('Barbarian','1H_Axe'),1.55));
+    if(!aL&&def.weapon==='halberd'&&hr)hr.add(weaponFrom('Barbarian','2H_Axe'));
     if(def.weapon==='crossbow'&&hr)hr.add(weaponFrom('Rogue','1H_Crossbow'));
-    if(def.weapon==='staff'&&hr)hr.add(weaponFrom('Mage','2H_Staff'));
+    if(!aL&&def.weapon==='staff'&&hr)hr.add(weaponFrom('Mage','2H_Staff'));
     colgarArmas(this,def,root);
-    if(def.shield&&hl)hl.add(weaponFrom('Knight',def.shield));
+    if(def.shield&&hl)hl.add(def.liso&&armaLisa(def.shield)||weaponFrom('Knight',def.shield));if(def.liso)root.traverse(o=>{if(o.isMesh)o.userData.sinBorde=true;});
     if(def.band){const head=root.getObjectByName('head');if(head){const t=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,24),new THREE.MeshToonMaterial({color:def.band,gradientMap:GRAD}));t.rotation.x=Math.PI/2;t.name='band';t.userData.fit=true;head.add(t);}}
     const outs=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&!o.userData.sinBorde)outs.push(o);});
     this.meshes=outs;this.outs=[];for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,o.userData.bordeFino||DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}

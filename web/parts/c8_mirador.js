@@ -3,7 +3,7 @@
    Araucarias, salto de agua, volcán nevado, pirca, carreta y flores del sur. Todo hecho aquí, en colores lisos.
    ========================================================= */
 function crearMirador(){const G=new THREE.Group();let sm=20817;const az=()=>(sm=(sm*16807)%2147483647)/2147483647,en=(a,b)=>a+(b-a)*az();
-  const mat=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD_PIEL}),dob=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD_PIEL,side:THREE.DoubleSide}),lejos=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,side:THREE.DoubleSide});
+  const mat=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD_LISO}),dob=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD_LISO,side:THREE.DoubleSide}),lejos=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,side:THREE.DoubleSide});
   const mete=(P,m=mat,sombra=true)=>{const o=new THREE.Mesh(rp_junta(P),m);o.castShadow=sombra;o.receiveShadow=true;G.add(o);return o;};
   const ruido=(x,z)=>Math.sin(x*1.3+z*.7)*.5+Math.sin(x*.47-z*1.1+2)*.6+Math.sin(x*2.9+z*2.3)*.22;
   const senda=x=>0,cam=(x,z)=>Math.min(Math.abs(z-.05-.35*Math.sin(x*.5)+x*.05)-1.05,Math.hypot(x*.8,z*1.1)-1.7);
