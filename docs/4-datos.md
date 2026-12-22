@@ -58,7 +58,7 @@ La partida `S` (ver `fresh()` en `e_game.js`):
   reales: 0,               // dinero del juego
   party: [],               // equipo: [{id, lvl, xp, hp, energy, cd}] → KIT ('yo' = tú)
   active: 0, pos: null,    // quién se controla y dónde guardó
-  ta: { m: 0, v: [] }       // misión de Talca: etapa (0 a 6) y vecinos ya consultados
+  ta: { m: 0, v: [] },      // misión de Talca: etapa (0 a 6) y vecinos ya consultados
   vp: { imp: 0, cajas: [] } // misión de la imprenta en Valparaíso
 }
 ```
