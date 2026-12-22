@@ -107,18 +107,34 @@
   "figueroa": {
    "model": "Knight",
    "show": [
-    "Knight_Helmet",
     "1H_Sword",
     "Round_Shield"
    ],
+   "ropa": {
+    "gorro": "bicornio",
+    "c2": 15251002,
+    "esc": [
+     13773876,
+     15777866
+    ],
+    "pluma": 13773876
+   },
    "h": 1.9
   },
   "boss_patriotas": {
    "model": "Knight",
    "show": [
-    "Knight_Helmet",
     "2H_Sword"
    ],
+   "ropa": {
+    "gorro": "bicornio",
+    "c2": 15251002,
+    "esc": [
+     13773876,
+     15777866
+    ],
+    "pluma": 13773876
+   },
    "h": 3.1
   },
   "boss_realistas": {
@@ -133,7 +149,17 @@
     }
    ],
    "weapon": "halberd",
-   "h": 3.1
+   "h": 3.1,
+   "ropa": {
+    "gorro": "bicornio",
+    "c2": 15251002,
+    "esc": [
+     16042298,
+     16184042,
+     3105480
+    ],
+    "pluma": 4884202
+   }
   },
   "jefe": {
    "model": "Barbarian",
@@ -147,7 +173,12 @@
     }
    ],
    "weapon": "stick",
-   "h": 2
+   "h": 2,
+   "ropa": {
+    "gorro": "panuelo",
+    "c": 9053232,
+    "c2": 2761254
+   }
   },
   "weychafe": {
    "model": "Barbarian",
@@ -211,17 +242,23 @@
    "h": 1.76
   },
   "Hondero": {
-   "model": "Rogue",
+   "model": "Barbarian",
    "rules": [
     {
      "h": [
-      0.2,
-      0.56
+      0.5,
+      0.72
      ],
-     "to": "#6a5a3a"
+     "to": "#8a6a2e"
     }
    ],
-   "h": 1.7
+   "ropa": {
+    "gorro": "panuelo",
+    "c": 13211182,
+    "c2": 6965788
+   },
+   "h": 1.7,
+   "noCape": true
   },
   "Contrabandista": {
    "model": "Rogue_Hooded",
@@ -255,9 +292,15 @@
      "to": "#2a4a9a"
     }
    ],
-   "show": [
-    "Knight_Helmet"
-   ],
+   "ropa": {
+    "gorro": "bicornio",
+    "c2": 15251002,
+    "esc": [
+     13773876,
+     15777866
+    ],
+    "pluma": 15777866
+   },
    "weapon": "sword",
    "h": 1.82
   },
@@ -280,9 +323,17 @@
     }
    ],
    "show": [
-    "Knight_Helmet",
     "Badge_Shield"
    ],
+   "ropa": {
+    "gorro": "bicornio",
+    "c2": 15251002,
+    "esc": [
+     13773876,
+     15777866
+    ],
+    "pluma": 13773876
+   },
    "weapon": "sword",
    "h": 3.1
   }
@@ -993,16 +1044,59 @@
    "look": {
     "model": "Knight",
     "show": [
-     "Knight_Helmet",
      "1H_Sword",
      "Round_Shield"
     ],
+    "ropa": {
+     "gorro": "bicornio",
+     "c2": 15251002,
+     "esc": [
+      13773876,
+      15777866
+     ],
+     "pluma": 13773876
+    },
     "h": 1.9
    },
    "join": 1,
    "champ": 1,
    "say": "El oidor te manda, ¿eh? Bien, {n}. Marchemos a la Plaza de Armas. ¡Por el rey!",
    "wait": "Soy el coronel Tomás de Figueroa. Vigilo el puente por orden del rey."
+  },
+  {
+   "id": "ohiggins",
+   "name": "Bernardo O'Higgins",
+   "role": "Viene del sur",
+   "pos": [
+    -9,
+    -14
+   ],
+   "face": 0,
+   "look": {
+    "model": "Rogue",
+    "noCape": true,
+    "cal": 0.8,
+    "h": 1.9,
+    "weapon": "sword"
+   },
+   "say": "Soy Bernardo O'Higgins. Vengo del sur, de la hacienda Las Canteras, cerca de Los Ángeles. En Santiago se habla de cambios, y quiero ayudar."
+  },
+  {
+   "id": "venancio",
+   "name": "Venancio Coñoepán",
+   "role": "Lonko",
+   "pos": [
+    12,
+    2463
+   ],
+   "face": -1.5707963267948966,
+   "look": {
+    "model": "Rogue",
+    "noCape": true,
+    "cal": 0.8,
+    "h": 1.84
+   },
+   "say": "Mari mari. Soy Venancio Coñoepán, lonko. Con los años, mi gente y yo seremos aliados de los patriotas de Santiago. Conversar también es una forma de cuidar la tierra."
   },
   {
    "id": "nina",
@@ -1037,9 +1131,15 @@
    ],
    "look": {
     "model": "Knight",
-    "show": [
-     "Knight_Helmet"
-    ],
+    "ropa": {
+     "gorro": "bicornio",
+     "c2": 15251002,
+     "esc": [
+      13773876,
+      15777866
+     ],
+     "pluma": 15777866
+    },
     "h": 1.85
    },
    "say": "Esta es la Real Casa de Moneda. La diseñó el arquitecto Joaquín Toesca y se terminó en 1805."
@@ -1334,9 +1434,15 @@
    "face": 3.141592653589793,
    "look": {
     "model": "Knight",
-    "show": [
-     "Knight_Helmet"
-    ],
+    "ropa": {
+     "gorro": "bicornio",
+     "c2": 15251002,
+     "esc": [
+      13773876,
+      15777866
+     ],
+     "pluma": 15777866
+    },
     "h": 1.85
    },
    "say": "Este castillo se construyó en 1692 para defender el puerto de piratas y corsarios. Desde aquí los cañones vigilan toda la bahía."
@@ -1680,7 +1786,7 @@
     "h": 1.85,
     "noCape": true
    },
-   "say": "¡Pase, pase! Aquí tengo sables, lanzas, ballestas y armaduras."
+   "say": "¡Pase, pase! Aquí tengo sables, lanzas, arcos y armaduras."
   },
   {
    "id": "maestro",
@@ -1825,9 +1931,15 @@
    "face": 0,
    "look": {
     "model": "Knight",
-    "show": [
-     "Knight_Helmet"
-    ],
+    "ropa": {
+     "gorro": "bicornio",
+     "c2": 15251002,
+     "esc": [
+      13773876,
+      15777866
+     ],
+     "pluma": 15777866
+    },
     "h": 1.85
    },
    "say": "Este es un fuerte de la frontera. Al sur del Biobío está el territorio mapuche. Para cruzar con soldados, primero hay que hacer un parlamento con los lonkos."
@@ -2909,7 +3021,7 @@
      "Werken"
     ]
    },
-   "d": "Ataca a distancia con ballesta de caza. Rápido y certero.",
+   "d": "Ataca a distancia con arco de caza. Rápido y certero.",
    "dm": "Mensajero veloz que ataca a distancia con boleadoras.",
    "ic": "➶"
   },
