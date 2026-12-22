@@ -16,12 +16,13 @@ cajaT(-120,48,30,22,12,4);cajaT(-180,180,45,45,14.2);cajaT(-180,202.6,14,2,15.5,
 for(const [x,z,s] of [[60,-113.5,1],[60,66.5,1],[60,126.5,1],[30,272,-1]]){cajaT(x,z,14,30,12,5,'z');cajaT(x,z+15.5*s,16,2,15,4);cajaT(x-9*s,z+13*s,7,7,25);}   // iglesias
 function techo(x,z){const c=TECHO.get(Math.floor(x/20)+','+Math.floor(z/20));let m=-99;if(c)for(const b of c){if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)continue;
   const y=b.h+(b.th?b.th*(1-(b.eje==='x'?Math.abs(z-b.z)/(b.z1-b.z0+1.5):Math.abs(x-b.x)/(b.x1-b.x0+1.5))*2):0);if(y>m)m=y;}return m;}
+for(const t of TTECHOS)cajaT(...t);
 /* donde pisa el jugador */
 const suelo=(x,z)=>x<-1500||z>1500?H(x,z):Math.max(H(x,z),techo(x,z));
 
 /* ---------- Obstáculos que no son casas ---------- */
 let OTROS=null;const NCUADRAS=BI.length*BJ.length-1;
-function choque(x,z,y,r){if(x<-1500||z>1500)return y<=H(x,z)+12&&blocked(x,z,r);
+function choque(x,z,y,r){if(x<-1500||z>1500)return y<=H(x,z)+12&&blocked(x,z,r);if(z<-1500)return choqueTalca(x,z,y,r);
   if(x<-330||x>360||z<-380||z>330)return true;
   if(!OTROS)OTROS=RECTS.slice(NCUADRAS).map(q=>[...q,Math.abs(q[2]-q[0])>200?4:techo((q[0]+q[2])/2,(q[1]+q[3])/2)>1?-9:2.7]);
   for(const q of OTROS)if(y<q[4]&&x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
@@ -30,7 +31,7 @@ function choque(x,z,y,r){if(x<-1500||z>1500)return y<=H(x,z)+12&&blocked(x,z,r);
   const e=EGRID.get(Math.floor(x/20)+','+Math.floor(z/20));if(e)for(const c of e)if(c1(c)&&y<H(c[0],c[1])+(c[2]<.8?1.3:2.4))return true;
   return y<6&&x>BRIDGE.x0-r&&x<BRIDGE.x1+r&&z>RIVER.z0-1&&z<RIVER.z1+1.2&&(x<BRIDGE.x0+r||x>BRIDGE.x1-r);}
 /* los rivales no suben paredes de roca */
-const empinado=(x,z,f)=>enPenon(x,z)>0&&H(x+(x-f.x)*4,z+(z-f.z)*4)-H(f.x,f.z)>1.4*Math.max(.05,Math.hypot(x-f.x,z-f.z)*5);
+const empinado=(x,z,f)=>(z<-1500?enRisco(x,z):enPenon(x,z))>0&&H(x+(x-f.x)*4,z+(z-f.z)*4)-H(f.x,f.z)>1.4*Math.max(.05,Math.hypot(x-f.x,z-f.z)*5);
 
 /* ---------- Entrada ---------- */
 const _v=new THREE.Vector3();
@@ -157,7 +158,7 @@ function andar(dt,c,v,mag){
   if(run&&pl.ground)pl.stam-=dt*9;else if(pl.glide)pl.stam-=dt*3.8;else if(pl.dash<=0&&!blk.on&&pl.ground)pl.stam=Math.min(100,pl.stam+dt*30*(1+TS('stam')));
   if(pl.stam<=0&&pl.glide)cerrarPoncho();
   /* agarrarse: saltando contra el muro, o caminando un momento contra la roca */
-  if(!(pl.sinMuro>0)&&!pl.pica&&pl.dash<=0&&zoneOf(pl.x,pl.z)==='stgo'){const aire=!pl.ground&&pl.vy<7&&(muro||pl.quiereMuro>0),roca=pl.ground&&muro&&mag>.6&&enPenon(pl.x,pl.z)>0;pl.empuja=roca?(pl.empuja||0)+dt:0;
+  if(!(pl.sinMuro>0)&&!pl.pica&&pl.dash<=0&&pl.x>-1500&&pl.z<1500){const aire=!pl.ground&&pl.vy<7&&(muro||pl.quiereMuro>0),roca=pl.ground&&muro&&mag>.6&&(pl.z<-1500?enRisco(pl.x,pl.z):enPenon(pl.x,pl.z))>0;pl.empuja=roca?(pl.empuja||0)+dt:0;
     if(aire||pl.empuja>.22){const n=normalMuro(pl.x,pl.z,pl.y);const ux=mag>.3?v.x:Math.sin(pl.face),uz=mag>.3?v.z:Math.cos(pl.face);if(n&&-(n[0]*ux+n[1]*uz)>.55&&agarrar(n))return;}}
   /* vertical */
   if(!pl.glide){pl.vy-=(pl.pica?20:pl.vy>0?24:31)*dt;if(pl.flota>0)pl.vy=Math.max(pl.vy,-1.2);pl.vy=Math.max(pl.vy,pl.pica?-34:-26);}

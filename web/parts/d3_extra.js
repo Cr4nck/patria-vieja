@@ -208,7 +208,7 @@ function groupGuide(){info('Cómo jugar en grupo','Multijugador · jefes de mund
   <div class="bty"><b>🎯 Daño a distancia: cazador</b> (Cazador, Werken). Dispara desde lejos y hace paradas perfectas.</div>
   <div class="bty"><b>❀ Sanador: hierbatero</b> (Hierbatero/a, Lawentuchefe). Cura al equipo y pone la barrera.</div>
   <p><b>4. Jefes de mundo 👑: mitos de Chile.</b> Son cuatro y están marcados en el mapa. Al vencer a cada uno por primera vez se cuenta su mito y ganas su poder para las casillas 3 y 4. Su vida es <b>compartida</b>: el daño de cada jugador cercano se suma. Cuando bajan a 2/3 y a 1/3 llaman refuerzos y se enfurecen. Al rendirse, todos los que pelearon reciben la recompensa. Vuelven a aparecer a los 3 minutos.</p>
-  ${WBOSS.map(w=>`<div class="bty"><b>👑 ${esc(w.name)}</b> · Nivel ${w.lvl} · ${w.r} reales<p>${esc(w.d)} (${{stgo:'Santiago',sur:'Wallmapu',valpo:'Valparaíso'}[zoneOf(w.pos[0],w.pos[1])]})</p></div>`).join('')}
+  ${WBOSS.map(w=>`<div class="bty"><b>👑 ${esc(w.name)}</b> · Nivel ${w.lvl} · ${w.r} reales<p>${esc(w.d)} (${ZNOM[zoneOf(w.pos[0],w.pos[1])]})</p></div>`).join('')}
   <p class="sub">Consejo: solo también se puede, pero conviene llegar con nivel ${WBOSS[0].lvl}+ y buena armadura, o bajar la dificultad en el Menú.</p>`);}
 /* botón de bloqueo en pantallas táctiles: mantener apretado */
 {const b=$('bBlock');const off=()=>{keys.__blk=false;};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();keys.__blk=true;});b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);}

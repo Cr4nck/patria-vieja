@@ -8,7 +8,7 @@ Hoy el proyecto **no tiene pruebas automáticas**. Se prueba a mano y con unas r
 2. **Se puede crear un personaje** con los 3 bandos y las 3 clases, hombre y mujer.
 3. **Las partidas guardadas siguen cargando** después del cambio (las 3 ranuras y «Continuar»). Un niño nunca debe perder su avance.
 4. **La historia se puede terminar** en los 3 bandos: ninguna misión queda trabada sin forma de seguir.
-5. **Se puede viajar** entre Santiago, el Wallmapu y Valparaíso, y volver.
+5. **Se puede viajar** entre Santiago, el Wallmapu, Valparaíso y Talca, y volver.
 6. **Los controles de celular funcionan**: joystick, botones redondos, casillas 1-4, inventario (arrastrar).
 7. **Anda fluido en un celular común** (sin pegarse al caminar por la Plaza de Armas).
 8. **No aparece sangre, muertes ni texto libre de otros jugadores.**
