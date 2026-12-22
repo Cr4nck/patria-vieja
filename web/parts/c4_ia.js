@@ -184,8 +184,7 @@ function usarDetallados(){if(!VER_DETALLADOS)return;
   for(const k in SOLDADOS)poner(LOOK[k],SOLDADOS[k]);
   for(const [k,l] of Object.entries({...GUARDIAS,mapuche:MAPUCHES.werken,werken2:MAPUCHES.werken,rutrafe:MAPUCHES.rutrafe,kimche:MAPUCHES.kimche,palife:MAPUCHES.palife})){const n=NPCS.find(n=>n.id===k);if(n)n.look=l;}
   usarLisos();}
-/* Zona de prueba: todos en la Plaza, junto a la partida, turnándose posturas para verlos moverse. */
-const POSTURAS=['1H_Melee_Attack_Chop','Block','Cheer','1H_Melee_Attack_Slice_Diagonal'];
+/* Zona de prueba: todos en la Plaza, junto a la partida, de pie y con un saludo o un golpe de vez en cuando. */
 function zonaDetallados(){
   if(!VER_DETALLADOS)return;const nota='Estoy a prueba en el estilo nuevo: dime si te gusta cómo me veo.';
   const x0=pl.x,z0=pl.z,f=pl.face,ad=[Math.sin(f),Math.cos(f)],la=[ad[1],-ad[0]];
@@ -194,4 +193,4 @@ function zonaDetallados(){
     const el=document.createElement('div');el.className='lbl';el.innerHTML=`<span class="mk"></span>${esc(name)}<em>Personaje de prueba</em>`;$('labels').append(el);
     const n={d:{id:'prueba_'+id,name,role:'Personaje de prueba',pos:[x,z],look,say:nota},c,x,z,el,mk:el.querySelector('.mk')};
     n.face=c.g.rotation.y=f+Math.PI;npcs.push(n);CIRC.push([x,z,.5]);n.circ=CIRC[CIRC.length-1];
-    let k=i*4;const reloj=setInterval(()=>{if(!npcs.includes(n)){clearInterval(reloj);return;}if(paused)return;if(k%2)c.play('Idle');else c.play(POSTURAS[k/2%POSTURAS.length],{once:true});k++;},2300);});}
+    let k=i*3;const reloj=setInterval(()=>{if(!npcs.includes(n)){clearInterval(reloj);return;}if(paused)return;/* casi siempre de pie; cada tanto saluda, y si lleva sable da un golpe */if(c.lock<=0&&c.curName!=='Idle')c.play('Idle',{fade:.3});if(++k%22===0)c.play(look.weapon==='sword'&&k%44?'1H_Melee_Attack_Chop':'Cheer',{once:true,fade:.2});},300);});}
