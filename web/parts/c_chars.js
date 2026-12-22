@@ -57,12 +57,14 @@ class Char{
     if(def.shield&&hl)hl.add(def.liso&&armaLisa(def.shield)||weaponFrom('Knight',def.shield));if(def.liso||def.mito)root.traverse(o=>{if(o.isMesh)o.userData.sinBorde=true;});
     if(def.band){const head=root.getObjectByName('head');if(head){const t=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,24),new THREE.MeshToonMaterial({color:def.band,gradientMap:GRAD}));t.rotation.x=Math.PI/2;t.name='band';t.userData.fit=true;head.add(t);}}
     const outs=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&!o.userData.sinBorde)outs.push(o);});
-    this.meshes=outs;this.outs=[];for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,o.userData.bordeFino||DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
+    this.meshes=outs;this.outs=[];this.som=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&o.castShadow)this.som.push(o);});/* también las piezas sin borde dejan de dar sombra de lejos */
+    /* lo que queda fuera de la pantalla no se dibuja; el cuerpo lleva una esfera holgada para que quepan los golpes y saltos */
+    if(def.liso)for(const m of this.som){m.frustumCulled=true;if(m.isSkinnedMesh)m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),1.9);}for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,o.userData.bordeFino||DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
     if(!MHEIGHT[def.model]&&!def.mito){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
     const sc=(def.h||1.75)/(def.mito?2.2:MHEIGHT[def.model]);root.scale.setScalar(sc);
     if(def.band){const head=root.getObjectByName('head');head.updateMatrixWorld(true);const ws=new THREE.Vector3();head.getWorldScale(ws);const t=head.getObjectByName('band');t.scale.setScalar(.3/(ws.x*sc));t.position.y=.36/(ws.y*sc);}
     this.g=new THREE.Group();this.g.add(root);scene.add(this.g);
-    this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
+    if(def.liso)prepararBrazos(this);this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
     this.g.traverse(o=>{if(o.isMesh)o.userData.char=this;});
   }
   act(n){return this.acts[n]||(this.acts[n]=this.mixer.clipAction(POSES[n]?clipDe(this.def.model,'Idle').clone():clipDe(this.def.model,n)));}
@@ -71,11 +73,11 @@ class Char{
     if(this.cur&&this.cur!==a)this.cur.crossFadeTo(a,fade,false);this.cur=a;this.curName=n;
     if(this.hu&&POSES[n])this.pose={n,t:0,v:speed,w0:this.pw||0};
     if(once)this.lock=lock||((POSES[n]?.d||CLIPS[n]?.duration||1)/speed);}
-  update(dt){if(this.rel)tensar(this);if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);this.mixer.update(dt);if(this.hu)posar(this,dt);if(this.mito)this.mito.tick(dt);
+  update(dt){if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);if(this.rel)tensar(this);this.mixer.update(dt);if(this.br)moverBrazos(this,dt);if(this.hu)posar(this,dt);if(this.mito)this.mito.tick(dt);
     if(this.filo)this.filo.tick(dt,this.lock>0&&/Melee/.test(this.curName));}
   conEstela(col){const s=this.root.getObjectByName('handslotr');if(s&&!this.filo&&!this.hu)this.filo=new Estela(s,col);}
   set visible(v){this.g.visible=v;}
-  lod(d){const sh=d<(LOW?22:38),ol=d<(LOW?35:60);if(sh!==this._sh){this._sh=sh;for(const m of this.meshes)m.castShadow=sh;}if(ol!==this._ol){this._ol=ol;for(const m of this.outs)m.visible=ol;}}
+  lod(d){const sh=d<(LOW?22:38),ol=d<(LOW?35:60);if(sh!==this._sh){this._sh=sh;for(const m of this.som)m.castShadow=sh;}if(ol!==this._ol){this._ol=ol;for(const m of this.outs)m.visible=ol;}}
   dispose(){this.g.removeFromParent();if(this.filo)this.filo.quitar();this.mixer.stopAllAction();}
 }
 /* Retratos para la barra del equipo */

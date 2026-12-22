@@ -13,7 +13,7 @@ function ponerVista(def){if(VISTA.ch&&VISTA.on!=='perfil')VISTA.ch.dispose();con
 function cerrarVista(){if(VISTA.ch&&VISTA.on!=='perfil')VISTA.ch.dispose();VISTA.ch=null;VISTA.on='';VISTA.panel=null;document.body.classList.remove('vista');cerrarMirador();soltarMini();MINI_Q.length=0;soltarLisos(scene);soltarTintes();}
 const vv_p=new THREE.Vector3();
 function vistaTick(dt){const c=VISTA.ch;if(!c)return;if(VISTA.on!=='perfil')c.update(dt);else if(c.lock<=0&&c.curName!==c.base)c.play(c.base);
-  if(c.g.parent!==MIR.sc)MIR.sc.add(c.g);c.g.position.set(0,0,0);c.g.rotation.y=VISTA.giro;if(c.lock<=0&&!c.rel)relajar(c);
+  if(c.g.parent!==MIR.sc)MIR.sc.add(c.g);c.g.position.set(0,0,0);c.g.rotation.y=VISTA.giro;
   VISTA.k+=(VISTA.cerca-VISTA.k)*Math.min(1,dt*6);const k=VISTA.k,cam=MIR.cam,W=innerWidth,A=innerHeight,r=VISTA.panel&&VISTA.panel.getBoundingClientRect(),b=VISTA.abajo&&VISTA.abajo.getBoundingClientRect(),parado=W/A<.95;let x0=0,x1=W,y0=0,y1=A;
   /* el espacio que queda libre entre el panel y los botones */
   if(r&&r.width){if(parado){y0=VISTA.on==='titulo'?88:0;y1=Math.max(y0+80,r.top);}else if(r.left<W-r.right)x0=r.right;else x1=r.left;}

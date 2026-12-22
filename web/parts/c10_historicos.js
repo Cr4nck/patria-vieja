@@ -63,7 +63,7 @@ PELOS_LISOS.recogido=(P,o)=>{const pt=baseLisa(P,LINEA_M,(a,v)=>.014+.03*Math.si
 /* ---------- Fichas ---------- */
 const OROL=0xe6b548,BL_L=0xf3ead6,CUL=0x5a3626,NEGL=0x2e2a30;
 const caraL=(piel,ojos,r,j,q,n,m,d=0,barba)=>({piel,ojos,r,j,q,n,m,d,...(barba?{barba}:{})});
-const fichaL=(o,L)=>({model:'Vecino',noCape:true,cal:.6,h:1.82,...o,liso:L});
+const fichaL=(o,L)=>({model:'Vecino',noCape:true,cal:.42,h:1.82,...o,liso:L});
 /* soldado: casaca de solapa ribeteada, pantalón claro y botas */
 const soldadoL=(o,{c,vivos,solapa=vivos,pant=0xefe8d8,ancho=1.08,edad='adulto',cara,pelo,gorro,faja,hombreras=0,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho,mujer:0},cara,pelo,gorro,ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:BL_L,c2:NEGL,manga:'larga',escote:0}],['pantalon',{c:pant,c2:pant,largo:'metido'}],['pretina',{c:pant}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['uniforme',{c,vivos,solapa,hombreras}],...(faja?[['fajin',faja]]:[['correaje',{}],['cinturon',{c:0xf6f2ea,e:.036}]]),...mas]});
 const bicornioL=(esc,pluma)=>({gorro:'bicornio',c2:ORO,esc,pluma});
@@ -80,7 +80,7 @@ const vecinaL=(o,{c,c2=0xf0c95a,edad='adulto',ancho=1,cara,pelo,estilo='mono',go
 const damaL=(o,{c,borde=OROL,cara,pelo,estilo='recogido',edad='adulto',cinta,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho:1,mujer:1},cara,pelo:{estilo,color:pelo,cinta},aros:OROL,ropa:[['piel',{brazo:2,pierna:0}],['vestido',{c,borde}],['calzado',{c:0xe8d8b8,c2:0xc8b088}],...mas]});
 
 const HISTORICOS={
-  ohiggins:{model:'Vecino',h:1.9,noCape:true,weapon:'sword',liso:{
+  ohiggins:{model:'Vecino',cal:.8,h:1.9,noCape:true,weapon:'sword',liso:{
     cuerpo:{edad:'adulto',ancho:1.08,mujer:0},
     cara:{piel:0xf2c3a2,ojos:0x3f7fc0,r:3,j:0,q:1,n:0,m:1,d:4,barba:'patillas'},
     pelo:{estilo:'rizos',color:0x8f3d24},
@@ -91,7 +91,7 @@ const HISTORICOS={
       ['calzado',{c:0x2e2a30,c2:0x201c22,tipo:'bota'}],
       ['uniforme',{c:0x27468f,vivos:0xcf3036}],
       ['fajin',{c:0xcf3036,c2:0xe6b548}]]}},
-  carrera:fichaL({h:1.85,weapon:'sword',cal:.8},{cuerpo:{edad:'adulto',ancho:1.04,mujer:0},cara:caraL(0xf0c09c,0x5a3820,2,0,4,3,1,0,'patillas'),pelo:{estilo:'lado',color:0x2a2426},
+  carrera:fichaL({h:1.85,weapon:'sword',cal:.7},{cuerpo:{edad:'adulto',ancho:1.04,mujer:0},cara:caraL(0xf0c09c,0x5a3820,2,0,4,3,1,0,'patillas'),pelo:{estilo:'lado',color:0x2a2426},
     ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:BL_L,c2:0xfaf5ea,manga:'larga',escote:0}],['pantalon',{c:0xf4efe2,c2:0xf4efe2,largo:'metido'}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['dorman',{c:0x23704a}],['banda',{c:0x7ab4ea,c2:0x7ab4ea}]]}),
   rodriguez:fichaL({h:1.78,weapon:'stick',cal:.8},{cuerpo:{edad:'joven',ancho:.98,mujer:0},cara:caraL(0xecb88e,0x5a3418,4,4,3,0,1),pelo:{estilo:'parado',color:0x4a2e20},
     ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:0xfaf5ea,c2:0xfffaf0,manga:'larga'}],['pantalon',{c:0x4a4038,c2:0x4a4038,largo:'metido'}],['pretina',{c:0x4a4038}],['cinturon',{c:CUL}],['calzado',{c:0x7a4e30,c2:0x5a3626,tipo:'bota'}],['poncho',{c:0x7c2438,c2:0xc8964a,c3:0x9a6238,dibujo:'listas',largo:.9}]]}),
@@ -170,7 +170,7 @@ function armarMito(root,def,ch){let sk;root.traverse(o=>{if(o.isSkinnedMesh){sk?
     ta+=dt;va('p',/Walk|Run/.test(n)?1:0,8);va('a',ta<.45?1:0,ta<.45?11:6);va('c',/Sit|Death|Lie/.test(n)?1:0,4);
     const a=p.array;for(let i=0;i<b.length;i+=3){B.mover(o,b[i],b[i+1],b[i+2],e);q[i]=o[0];q[i+1]=o[1];q[i+2]=o[2];}for(let i=0,j=0;i<de.length;i++){const k=de[i]*3;a[j++]=q[k];a[j++]=q[k+1];a[j++]=q[k+2];}p.needsUpdate=true;}};ch.mito.tick(0);}
 /* h: alto parecido al que tenían en el juego, porque tintBoss no los agranda */
-const MITOS={Alborotador:{model:'Vecino',mito:'calchona',noCape:true,h:2.9},Cuatrero:{model:'Vecino',mito:'cuero',noCape:true,h:2.7},Hondero:{model:'Vecino',mito:'caicai',noCape:true,h:3.1},'Dragón':{model:'Vecino',mito:'cherufe',noCape:true,h:3.6}};
+const MITOS={Alborotador:{model:'Vecino',mito:'calchona',noCape:true,h:2.9},Cuatrero:{model:'Vecino',mito:'cuero',noCape:true,h:2.7},Hondero:{model:'Vecino',mito:'caicai',noCape:true,h:2.7},'Dragón':{model:'Vecino',mito:'cherufe',noCape:true,h:3.6}};
 
 /* ---------- Todos los demás: rivales, compañeros y vecinos ---------- */
 /* se arma al usarla, porque ESC se define más adelante */

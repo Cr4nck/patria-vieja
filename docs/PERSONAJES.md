@@ -74,6 +74,12 @@ PRENDAS.banda = (K, { c }) =>
 Cada lámina lleva una separación de la piel: la prenda de encima debe llevar una mayor.
 `PESO` dice a qué huesos sigue. Lo mismo vale para `PELOS_LISOS`, `GORROS_DET` y `ARMAS_L`.
 
+## Movimiento de los brazos
+
+Quieto, caminando, corriendo y en el aire, los brazos de todo personaje liso los mueve `moverBrazos` (`c7_liso.js`), encima de la animación: cuelgan junto al cuerpo y cada uno va adelante con la pierna contraria.
+No hay que hacer nada para que funcione. Los ajustes están en `BRAZOS_EN`, uno por animación: `sep` cuánto se separan del cuerpo, `vai` vaivén, `codo` doblez. En los golpes de una mano, la izquierda queda recogida (`GUARDIA`).
+Una animación que no esté en `BRAZOS_EN` se ve tal como viene.
+
 ## Cuidados
 
 - En las listas de aspecto (`c5_aspecto.js` y `c6_rostro.js`) se agrega **solo al final**: las partidas guardan el número.

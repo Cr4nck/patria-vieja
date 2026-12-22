@@ -777,12 +777,14 @@ class Char{
     if(def.shield&&hl)hl.add(def.liso&&armaLisa(def.shield)||weaponFrom('Knight',def.shield));if(def.liso||def.mito)root.traverse(o=>{if(o.isMesh)o.userData.sinBorde=true;});
     if(def.band){const head=root.getObjectByName('head');if(head){const t=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,24),new THREE.MeshToonMaterial({color:def.band,gradientMap:GRAD}));t.rotation.x=Math.PI/2;t.name='band';t.userData.fit=true;head.add(t);}}
     const outs=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&!o.userData.sinBorde)outs.push(o);});
-    this.meshes=outs;this.outs=[];for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,o.userData.bordeFino||DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
+    this.meshes=outs;this.outs=[];this.som=[];root.traverse(o=>{if(o.isMesh&&o.material!==OUTLINE&&o.castShadow)this.som.push(o);});/* también las piezas sin borde dejan de dar sombra de lejos */
+    /* lo que queda fuera de la pantalla no se dibuja; el cuerpo lleva una esfera holgada para que quepan los golpes y saltos */
+    if(def.liso)for(const m of this.som){m.frustumCulled=true;if(m.isSkinnedMesh)m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),1.9);}for(const o of outs){let om;if(o.isSkinnedMesh){om=new THREE.SkinnedMesh(o.geometry,DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.bind(o.skeleton,o.bindMatrix);om.bindMode=o.bindMode;}else om=new THREE.Mesh(o.geometry,o.userData.bordeFino||DETALLADOS.includes(def.model)?OUTLINE_FINO:OUTLINE);om.frustumCulled=false;om.castShadow=false;o.add(om);this.outs.push(om);}
     if(!MHEIGHT[def.model]&&!def.mito){root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);MHEIGHT[def.model]=b.max.y-b.min.y||2.5;}
     const sc=(def.h||1.75)/(def.mito?2.2:MHEIGHT[def.model]);root.scale.setScalar(sc);
     if(def.band){const head=root.getObjectByName('head');head.updateMatrixWorld(true);const ws=new THREE.Vector3();head.getWorldScale(ws);const t=head.getObjectByName('band');t.scale.setScalar(.3/(ws.x*sc));t.position.y=.36/(ws.y*sc);}
     this.g=new THREE.Group();this.g.add(root);scene.add(this.g);
-    this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
+    if(def.liso)prepararBrazos(this);this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
     this.g.traverse(o=>{if(o.isMesh)o.userData.char=this;});
   }
   act(n){return this.acts[n]||(this.acts[n]=this.mixer.clipAction(POSES[n]?clipDe(this.def.model,'Idle').clone():clipDe(this.def.model,n)));}
@@ -791,11 +793,11 @@ class Char{
     if(this.cur&&this.cur!==a)this.cur.crossFadeTo(a,fade,false);this.cur=a;this.curName=n;
     if(this.hu&&POSES[n])this.pose={n,t:0,v:speed,w0:this.pw||0};
     if(once)this.lock=lock||((POSES[n]?.d||CLIPS[n]?.duration||1)/speed);}
-  update(dt){if(this.rel)tensar(this);if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);this.mixer.update(dt);if(this.hu)posar(this,dt);if(this.mito)this.mito.tick(dt);
+  update(dt){if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);if(this.rel)tensar(this);this.mixer.update(dt);if(this.br)moverBrazos(this,dt);if(this.hu)posar(this,dt);if(this.mito)this.mito.tick(dt);
     if(this.filo)this.filo.tick(dt,this.lock>0&&/Melee/.test(this.curName));}
   conEstela(col){const s=this.root.getObjectByName('handslotr');if(s&&!this.filo&&!this.hu)this.filo=new Estela(s,col);}
   set visible(v){this.g.visible=v;}
-  lod(d){const sh=d<(LOW?22:38),ol=d<(LOW?35:60);if(sh!==this._sh){this._sh=sh;for(const m of this.meshes)m.castShadow=sh;}if(ol!==this._ol){this._ol=ol;for(const m of this.outs)m.visible=ol;}}
+  lod(d){const sh=d<(LOW?22:38),ol=d<(LOW?35:60);if(sh!==this._sh){this._sh=sh;for(const m of this.som)m.castShadow=sh;}if(ol!==this._ol){this._ol=ol;for(const m of this.outs)m.visible=ol;}}
   dispose(){this.g.removeFromParent();if(this.filo)this.filo.quitar();this.mixer.stopAllAction();}
 }
 /* Retratos para la barra del equipo */
@@ -1653,8 +1655,8 @@ const PESO={
   mano:s=>()=>[['hand'+s,1]],
   pierna:s=>p=>{const h=paso(.64,.8,p.y),r=1-paso(.36,.52,p.y),f=1-paso(.07,.16,p.y);return h>0?[['hips',h],['upperleg'+s,1-h]]:[['upperleg'+s,1-r],['lowerleg'+s,r*(1-f)],['foot'+s,r*f]];},
   pie:s=>p=>{const t=paso(.17,.24,p.z);return[['foot'+s,1-t],['toes'+s,t]];},
-  falda:p=>{const t=paso(.8,.3,p.y)*.8,l=paso(-.14,.14,p.x);return[['hips',1-t],['upperlegl',t*l],['upperlegr',t*(1-l)]];},
-  poncho:p=>{const x=Math.abs(p.x),b=.62*paso(.2,.44,x),a=paso(1.02,.84,p.y)*(1-b);return[['chest',1-b-a],['spine',a],[p.x>0?'upperarml':'upperarmr',b]];}};
+  falda:p=>{const t=(1-paso(.42,.84,p.y))*.96,l=paso(-.12,.12,p.x);return[['hips',1-t],['upperlegl',t*l],['upperlegr',t*(1-l)]];},
+  poncho:p=>{const x=Math.abs(p.x),b=.5*paso(.2,.44,x),a=paso(1.02,.84,p.y)*(1-b);return[['chest',1-b-a],['spine',a],[p.x>0?'upperarml':'upperarmr',b]];}};
 /* tubo con aros {p centro, r [ancho, fondo]}: lado fija hacia dónde mira el ancho */
 function tuboAros(A,{lado=vec3(1,0,0),nu=18,nv=12,cua=1}={}){const C=new THREE.CatmullRomCurve3(A.map(a=>vec3(...a.p)),false,'centripetal'),R=t=>{const k=t*(A.length-1),i=Math.min(A.length-2,k|0),f=k-i,s=f*f*(3-2*f);return[0,1].map(j=>A[i].r[j]+(A[i+1].r[j]-A[i].r[j])*s);},c=vec3(),t=vec3(),x=vec3(),z=vec3();
   return supL(nu,nv,(u,v,o)=>{const s=1-v;C.getPoint(s,c);C.getTangent(s,t);z.crossVectors(lado,t).normalize();x.crossVectors(t,z).normalize();const [a,b]=R(s),g=u*6.2832,X=Math.sin(g),Z=-Math.cos(g),q=e=>Math.sign(e)*Math.pow(Math.abs(e),cua);o.copy(c).addScaledVector(x,q(X)*a).addScaledVector(z,q(Z)*b);});}
@@ -1670,7 +1672,7 @@ function herramientas(B){const Q=[],w=B.ancho||1,T0=(B.mujer?TORSO_M:TORSO_H).ma
     frente:(x,y,e=0)=>{const [a,b,z]=en(y,e);return z+b*Math.sqrt(Math.max(0,1-(x/a)**2));},
     tubo:(A,o={})=>tuboAros(A.map(q=>({p:q.p,r:q.r.map(r=>r*(o.fijo?1:1+(w-1)*.8))})),o),
     boton:(x,y,e,c=0xe6b548,r=.012)=>K.pon(bolaL(x,y,K.frente(x,y,e)+.004,r,r,r*.6),c,PESO.torso),
-    /* hombro a muñeca: tramo de manga con radio extra */
+    /* hombro a muneca: tramo de manga con radio extra */
     manga:(s,e,largo)=>{const L=[[.15*X,1.415,-.02,.06,.06],[.21*X,1.42,-.026,.083,.09],[.283*X+.005,1.385,-.037,.088,.092],[.35,1.29,-.05,.08,.082],[.41,1.175,-.062,.077,.077],[.445,1.105,-.062,.073,.073],[.482,1.03,-.052,.07,.07],[.53,.94,-.035,.06,.06],[.556,.885,-.022,.055,.057]];const m=B.mujer?.88:1;return K.tubo(L.slice(0,largo?9:6).map(q=>({p:[s*q[0],q[1],q[2]],r:[q[3]*m+e,q[4]*m+e]})),{lado:vec3(0,0,1),nv:largo?18:12});}};
   return K;}
 const PRENDAS={
@@ -1733,7 +1735,7 @@ const PRENDAS={
     for(const s of [-1,1]){for(const y of [1.34,1.12])K.boton(s*.13,y,.05,borde,.015);pon(tubo([[s*.12,1.4,K.frente(.12,1.4,.05)],[s*.145,1.47,.06],[s*.145,1.49,-.03],[s*.13,1.4,-.17]],.024,14),borde,PESO.pecho);}
     for(const [n,s] of K.lados)for(let i=0;i<2;i++)pon(K.tubo([{p:[s*(.2+i*.05),1.44-i*.045,-.026-i*.006],r:[.095,.103]},{p:[s*(.28+i*.045),1.41-i*.06,-.036-i*.006],r:[.115,.118]},{p:[s*(.33+i*.035),1.335-i*.06,-.045-i*.004],r:[.108,.108]}],{lado:vec3(0,0,1),nv:5}),i?borde:c,PESO.brazo(n));},
   /* poncho, manta o makuñ. dibujo: 'listas' (a lo largo), 'cruces' (guemil escalonado) o 'liso' */
-  poncho(K,{c,c2,c3=0xf6f0e0,dibujo='listas',largo=1}){const NU=96,NV=26,f=(u,v,o)=>{const a=u*6.2832,s=Math.sin(a),q=Math.cos(a),as=Math.abs(s),k=Math.pow(v,.72);o.set(s*(.115+.4*k),1.525-.075*as*Math.min(1,v*2)-(.6*largo-.2*as)*Math.pow(v,1.35)+.01*Math.sin(a*8)*v,-.018+q*(.115+.17*Math.sqrt(v)*K.w+.03*v+.016*Math.sin(a*6)*v));},co=new THREE.Color();
+  poncho(K,{c,c2,c3=0xf6f0e0,dibujo='listas',largo=1}){const NU=96,NV=26,f=(u,v,o)=>{const a=u*6.2832,s=Math.sin(a),q=Math.cos(a),as=Math.abs(s),k=Math.pow(v,.72);o.set(s*(.115+.43*k),1.525-.075*as*Math.min(1,v*2)-(.6*largo-.2*as)*Math.pow(v,1.35)+.01*Math.sin(a*8)*v,-.018+q*(.115+.17*Math.sqrt(v)*K.w+.03*v+.016*Math.sin(a*6)*v));},co=new THREE.Color();
     K.pon(sup(NU,NV,(u,v,o)=>f(u,v,o)),(p,i)=>{const q=i/6|0,x=q%NU,y=q/NU|0,/* 0 abajo del cuello */ r=NV-1-y;const dx=Math.min(x,NU-x-1),de=Math.abs(x-47.5)|0;
       if(r>NV-3)return co.set(c2);if(dibujo==='listas'){const t=x%16;return co.set(t<6?c:t<8?c3:t<10?c2:t<12?c3:c);}
       if(dibujo==='cruces'){for(const d of [dx,de]){const yy=r-12.5,g=Math.abs(yy)+d*.9;if(d<9&&g<9.5){const e=Math.max(Math.abs(yy)|0,0)+d|0;if(e<9)return co.set(e<2?c2:e<4?c3:e<6?c:e<8?c3:c);}}const l=Math.min(dx,de);if(l===12||l===13)return co.set(c3);return co.set(c);}return co.set(c);},PESO.poncho);
@@ -1775,11 +1777,42 @@ const ARMAS_L={
   Badge_Shield(P){const s=new THREE.Shape();s.moveTo(0,-.46);s.quadraticCurveTo(-.31,-.2,-.31,.2);s.quadraticCurveTo(-.15,.3,0,.33);s.quadraticCurveTo(.15,.3,.31,.2);s.quadraticCurveTo(.31,-.2,0,-.46);const g=(k,z,c)=>P.push(rp_pinta(new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:false,curveSegments:10}).scale(k,k,1).translate(0,0,z),c));g(1,0,0xe6b548);g(.88,.012,0xb8c6d0);P.push(rp_pinta(bolaL(0,.02,.05,.075,.075,.035),0xe6b548));}
 };
 function armaLisa(n){if(!ARMAS_L[n])return null;const m=new THREE.Mesh(geoLiso('arma'+n,()=>{const P=[];ARMAS_L[n](P);return rp_junta(P);}),LISO_MAT);m.userData.sinBorde=true;m.castShadow=true;return m;}
-/* brazos relajados junto al cuerpo cuando está quieto */
-const rl_q=new THREE.Quaternion(),rl_r=new THREE.Quaternion(),rl_e=new THREE.Euler();
-function relajar(ch,k=1){ch.rel=[];const ar=/lance|staff|stick|halberd/.test(ch.def.weapon)?[-1.45,0]:/sword|axe/.test(ch.def.weapon)?[.55,-.85]:null;
-  for(const [n,s] of [['l',1],['r',-1]])for(const [h,x,z,y=0] of [['upperarm',0,-.36],['lowerarm',-.12,-.1],...(ar&&n==='r'?[['handslot',ar[0],0,ar[1]]]:[])]){const b=ch.root.getObjectByName(h+n);if(!b)continue;ch.rel.push([b,b.quaternion.clone()]);ch.g.updateMatrixWorld(true);b.parent.getWorldQuaternion(rl_q);ch.g.getWorldQuaternion(rl_r);rl_q.premultiply(rl_r.invert());rl_r.setFromEuler(rl_e.set(x*k,y*k,s*z*k,'YXZ'));b.quaternion.premultiply(rl_q.clone().invert().multiply(rl_r).multiply(rl_q));}}
-/* deshace relajar, para que la animación siga desde su propia pose */
+
+/* =========================================================
+   BRAZOS NATURALES. Las animaciones del kit llevan los brazos abiertos y casi quietos; aquí se rehacen encima:
+   cuelgan junto al cuerpo en reposo y, al andar, cada brazo va adelante con la pierna contraria y el codo se dobla al correr.
+   Solo actúa en BRAZOS_EN; en ataques, saludos y demás manda la animación, con un paso suave entre una y otra.
+   ========================================================= */
+/* sep: cuánto se separan del cuerpo; ade: hacia adelante; vai: vaivén; codo: doblez; do: doblez extra al ir adelante; den: antebrazo hacia adentro */
+const BRAZOS_EN={Idle:{sep:.2,ade:-.05,vai:0,codo:.3,do:0,den:.03},Walking_A:{sep:.19,ade:-.05,vai:.5,codo:.38,do:.22,den:.06},Running_A:{sep:.24,ade:-.12,vai:.72,codo:1.4,do:.2,den:.28},Jump_Idle:{sep:.62,ade:.3,vai:.25,codo:.75,do:0,den:.1}};
+BRAZOS_EN.Unarmed_Idle=BRAZOS_EN.Idle;for(const n of ['Walking_B','Walking_C','Walking_D_Skeletons','Walking_Backwards'])BRAZOS_EN[n]=BRAZOS_EN.Walking_A;BRAZOS_EN.Running_B=BRAZOS_EN.Running_A;
+/* en un golpe con la derecha, la izquierda queda recogida en guardia */
+const GUARDIA={sep:.3,ade:-.15,vai:0,codo:1.35,do:0,den:.25};
+const br_v=vec3(),br_w=vec3(),br_x=vec3(1,0,0),br_y=vec3(0,1,0),br_q=new THREE.Quaternion(),br_r=new THREE.Quaternion(),br_t=new THREE.Quaternion(),br_e=new THREE.Euler();
+/* guarda la pose de nacimiento de cada hueso del brazo; se llama antes de la primera animación */
+function prepararBrazos(ch){const R=ch.root,B=ch.br={w:0,wl:0,t:Math.random()*6,cur:{...BRAZOS_EN.Idle},L:[]};let sk;R.traverse(o=>{if(!sk&&o.isSkinnedMesh)sk=o.skeleton;});
+  const mu=n=>{const i=sk.bones.findIndex(b=>b.name===n),m=sk.boneInverses[i].clone().invert(),p=vec3(),q=new THREE.Quaternion();m.decompose(p,q,vec3());return{b:sk.bones[i],p,q};};
+  const w=ch.def.weapon||'',palo=/lance|staff|stick|halberd/.test(w),filo=/sword|axe/.test(w);
+  for(const [n,s] of [['l',1],['r',-1]]){const pa=mu('chest'),u=mu('upperarm'+n),l=mu('lowerarm'+n),m=mu('wrist'+n),h=R.getObjectByName('handslot'+n);if(u.b.parent!==pa.b)Object.assign(pa,mu(u.b.parent.name));
+    B.L.push({s,u,l,h,pi:pa.q.clone().invert(),du:l.p.clone().sub(u.p).normalize(),dl:m.p.clone().sub(l.p).normalize(),muslo:mu('upperleg'+n),rod:R.getObjectByName('lowerleg'+n),muneca:R.getObjectByName('wrist'+n),mano:R.getObjectByName('hand'+n),
+      /* una mano cargada se mueve menos */ carga:n==='l'?(w==='bow'||ch.def.shield?.45:1):palo?.35:filo?.75:1,palo:n==='r'&&palo,filo:n==='r'&&filo});}
+  for(const a of B.L)for(const b of [a.muneca,a.mano,a.h]){b.userData.q0=b.quaternion.clone();const m=b.name.startsWith('handslot')?b:null;if(m){ch.root.updateMatrixWorld(true);m.userData.w0=ch.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(m.getWorldQuaternion(new THREE.Quaternion()));}}
+  const j=B.L[0];br_v.copy(j.rod.position).applyQuaternion(j.muslo.b.quaternion);B.pi=br_v.length();}
+function moverBrazos(ch,dt){const B=ch.br,golpe=ch.lock>0&&/^1H_Melee/.test(ch.curName),E=golpe?GUARDIA:BRAZOS_EN[ch.curName],on=E&&!golpe&&!(ch.lock>0)&&!ch.pose;B.w+=((on?1:0)-B.w)*(1-Math.exp(-dt*(on?9:22)));B.wl+=((on||golpe&&!ch.def.shield&&!ch.arco?1:0)-B.wl)*(1-Math.exp(-dt*(on?9:22)));if(!B.nuevo){B.nuevo=1;if(on){B.w=B.wl=1;Object.assign(B.cur,E);}}B.t+=dt;if(E)for(const k in B.cur)B.cur[k]+=(E[k]-B.cur[k])*(1-Math.exp(-dt*10));
+  ch.rel=[];if(B.w<.01&&B.wl<.01)return;const c=B.cur;
+  /* el paso se lee de las piernas: así calza con cualquier velocidad o mezcla */
+  const pz=B.L.map(a=>br_v.copy(a.rod.position).applyQuaternion(a.muslo.b.quaternion).z),paso_=clamp((pz[0]-pz[1])/(B.pi*1.05),-1,1),res=Math.sin(B.t*1.9);
+  for(const a of B.L){const W=a.s>0?B.wl:B.w,peso=W*W*(3-2*W);if(W<.01)continue;const g=paso_*-a.s,cg=a.carga;for(const b of [a.u.b,a.l.b,a.muneca,a.mano,a.h])ch.rel.push([b,b.quaternion.clone()]);
+    const th=c.ade+g*c.vai*cg+res*.015,co=(c.codo+Math.max(0,g)*c.do)*(cg<.5&&c.codo>1?.75:1),se=c.sep+res*.012+(a.palo?.08:0),f=th+co,de=c.den;
+    /* direcciones en el espacio del pecho: +z adelante, +x a la izquierda */
+    br_v.set(a.s*Math.sin(se),-Math.cos(se)*Math.cos(th),Math.cos(se)*Math.sin(th)).normalize();br_w.set(a.s*(Math.sin(se)*.6-de),-Math.cos(f),Math.sin(f)).normalize();
+    br_q.setFromUnitVectors(a.du,br_v);br_t.copy(br_q).multiply(a.u.q);br_r.copy(a.pi).multiply(br_t);a.u.b.quaternion.slerp(br_r,peso);
+    br_r.setFromUnitVectors(br_x.copy(a.dl).applyQuaternion(br_q),br_w).multiply(br_q).multiply(a.l.q);a.l.b.quaternion.slerp(br_t.invert().multiply(br_r),peso);
+    for(const b of [a.muneca,a.mano])b.quaternion.slerp(b.userData.q0,peso);
+    /* el arma: los palos van parados y el filo descansa hacia abajo y afuera, salvo al correr */
+    a.h.quaternion.slerp(a.h.userData.q0,peso);if(a.palo||a.filo){const k=a.palo?-(1.5708-clamp(f,0,1.5)):.75*(1-clamp((f-.35)/.9,0,1));br_e.set(k*peso,(a.filo?-.7:0)*peso,0,'YXZ');br_t.setFromEuler(br_e);
+      /* girar alrededor de los ejes del personaje: se pasa por la orientación de nacimiento de la mano */a.h.quaternion.multiply(br_q.copy(a.h.userData.w0).invert().multiply(br_t).multiply(a.h.userData.w0));}}}
+/* deshace moverBrazos, para que la animación siga desde su propia pose */
 function tensar(ch){for(const [b,q] of ch.rel)b.quaternion.copy(q);ch.rel=null;}
 /* =========================================================
    MIRADOR: paisaje de fondo para el inicio y la creación de personaje.
@@ -1958,7 +1991,7 @@ PELOS_LISOS.recogido=(P,o)=>{const pt=baseLisa(P,LINEA_M,(a,v)=>.014+.03*Math.si
 /* ---------- Fichas ---------- */
 const OROL=0xe6b548,BL_L=0xf3ead6,CUL=0x5a3626,NEGL=0x2e2a30;
 const caraL=(piel,ojos,r,j,q,n,m,d=0,barba)=>({piel,ojos,r,j,q,n,m,d,...(barba?{barba}:{})});
-const fichaL=(o,L)=>({model:'Vecino',noCape:true,cal:.6,h:1.82,...o,liso:L});
+const fichaL=(o,L)=>({model:'Vecino',noCape:true,cal:.42,h:1.82,...o,liso:L});
 /* soldado: casaca de solapa ribeteada, pantalón claro y botas */
 const soldadoL=(o,{c,vivos,solapa=vivos,pant=0xefe8d8,ancho=1.08,edad='adulto',cara,pelo,gorro,faja,hombreras=0,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho,mujer:0},cara,pelo,gorro,ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:BL_L,c2:NEGL,manga:'larga',escote:0}],['pantalon',{c:pant,c2:pant,largo:'metido'}],['pretina',{c:pant}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['uniforme',{c,vivos,solapa,hombreras}],...(faja?[['fajin',faja]]:[['correaje',{}],['cinturon',{c:0xf6f2ea,e:.036}]]),...mas]});
 const bicornioL=(esc,pluma)=>({gorro:'bicornio',c2:ORO,esc,pluma});
@@ -1975,7 +2008,7 @@ const vecinaL=(o,{c,c2=0xf0c95a,edad='adulto',ancho=1,cara,pelo,estilo='mono',go
 const damaL=(o,{c,borde=OROL,cara,pelo,estilo='recogido',edad='adulto',cinta,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho:1,mujer:1},cara,pelo:{estilo,color:pelo,cinta},aros:OROL,ropa:[['piel',{brazo:2,pierna:0}],['vestido',{c,borde}],['calzado',{c:0xe8d8b8,c2:0xc8b088}],...mas]});
 
 const HISTORICOS={
-  ohiggins:{model:'Vecino',h:1.9,noCape:true,weapon:'sword',liso:{
+  ohiggins:{model:'Vecino',cal:.8,h:1.9,noCape:true,weapon:'sword',liso:{
     cuerpo:{edad:'adulto',ancho:1.08,mujer:0},
     cara:{piel:0xf2c3a2,ojos:0x3f7fc0,r:3,j:0,q:1,n:0,m:1,d:4,barba:'patillas'},
     pelo:{estilo:'rizos',color:0x8f3d24},
@@ -1986,7 +2019,7 @@ const HISTORICOS={
       ['calzado',{c:0x2e2a30,c2:0x201c22,tipo:'bota'}],
       ['uniforme',{c:0x27468f,vivos:0xcf3036}],
       ['fajin',{c:0xcf3036,c2:0xe6b548}]]}},
-  carrera:fichaL({h:1.85,weapon:'sword',cal:.8},{cuerpo:{edad:'adulto',ancho:1.04,mujer:0},cara:caraL(0xf0c09c,0x5a3820,2,0,4,3,1,0,'patillas'),pelo:{estilo:'lado',color:0x2a2426},
+  carrera:fichaL({h:1.85,weapon:'sword',cal:.7},{cuerpo:{edad:'adulto',ancho:1.04,mujer:0},cara:caraL(0xf0c09c,0x5a3820,2,0,4,3,1,0,'patillas'),pelo:{estilo:'lado',color:0x2a2426},
     ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:BL_L,c2:0xfaf5ea,manga:'larga',escote:0}],['pantalon',{c:0xf4efe2,c2:0xf4efe2,largo:'metido'}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['dorman',{c:0x23704a}],['banda',{c:0x7ab4ea,c2:0x7ab4ea}]]}),
   rodriguez:fichaL({h:1.78,weapon:'stick',cal:.8},{cuerpo:{edad:'joven',ancho:.98,mujer:0},cara:caraL(0xecb88e,0x5a3418,4,4,3,0,1),pelo:{estilo:'parado',color:0x4a2e20},
     ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:0xfaf5ea,c2:0xfffaf0,manga:'larga'}],['pantalon',{c:0x4a4038,c2:0x4a4038,largo:'metido'}],['pretina',{c:0x4a4038}],['cinturon',{c:CUL}],['calzado',{c:0x7a4e30,c2:0x5a3626,tipo:'bota'}],['poncho',{c:0x7c2438,c2:0xc8964a,c3:0x9a6238,dibujo:'listas',largo:.9}]]}),
@@ -2065,7 +2098,7 @@ function armarMito(root,def,ch){let sk;root.traverse(o=>{if(o.isSkinnedMesh){sk?
     ta+=dt;va('p',/Walk|Run/.test(n)?1:0,8);va('a',ta<.45?1:0,ta<.45?11:6);va('c',/Sit|Death|Lie/.test(n)?1:0,4);
     const a=p.array;for(let i=0;i<b.length;i+=3){B.mover(o,b[i],b[i+1],b[i+2],e);q[i]=o[0];q[i+1]=o[1];q[i+2]=o[2];}for(let i=0,j=0;i<de.length;i++){const k=de[i]*3;a[j++]=q[k];a[j++]=q[k+1];a[j++]=q[k+2];}p.needsUpdate=true;}};ch.mito.tick(0);}
 /* h: alto parecido al que tenían en el juego, porque tintBoss no los agranda */
-const MITOS={Alborotador:{model:'Vecino',mito:'calchona',noCape:true,h:2.9},Cuatrero:{model:'Vecino',mito:'cuero',noCape:true,h:2.7},Hondero:{model:'Vecino',mito:'caicai',noCape:true,h:3.1},'Dragón':{model:'Vecino',mito:'cherufe',noCape:true,h:3.6}};
+const MITOS={Alborotador:{model:'Vecino',mito:'calchona',noCape:true,h:2.9},Cuatrero:{model:'Vecino',mito:'cuero',noCape:true,h:2.7},Hondero:{model:'Vecino',mito:'caicai',noCape:true,h:2.7},'Dragón':{model:'Vecino',mito:'cherufe',noCape:true,h:3.6}};
 
 /* ---------- Todos los demás: rivales, compañeros y vecinos ---------- */
 /* se arma al usarla, porque ESC se define más adelante */
@@ -3969,7 +4002,7 @@ function ponerVista(def){if(VISTA.ch&&VISTA.on!=='perfil')VISTA.ch.dispose();con
 function cerrarVista(){if(VISTA.ch&&VISTA.on!=='perfil')VISTA.ch.dispose();VISTA.ch=null;VISTA.on='';VISTA.panel=null;document.body.classList.remove('vista');cerrarMirador();soltarMini();MINI_Q.length=0;soltarLisos(scene);soltarTintes();}
 const vv_p=new THREE.Vector3();
 function vistaTick(dt){const c=VISTA.ch;if(!c)return;if(VISTA.on!=='perfil')c.update(dt);else if(c.lock<=0&&c.curName!==c.base)c.play(c.base);
-  if(c.g.parent!==MIR.sc)MIR.sc.add(c.g);c.g.position.set(0,0,0);c.g.rotation.y=VISTA.giro;if(c.lock<=0&&!c.rel)relajar(c);
+  if(c.g.parent!==MIR.sc)MIR.sc.add(c.g);c.g.position.set(0,0,0);c.g.rotation.y=VISTA.giro;
   VISTA.k+=(VISTA.cerca-VISTA.k)*Math.min(1,dt*6);const k=VISTA.k,cam=MIR.cam,W=innerWidth,A=innerHeight,r=VISTA.panel&&VISTA.panel.getBoundingClientRect(),b=VISTA.abajo&&VISTA.abajo.getBoundingClientRect(),parado=W/A<.95;let x0=0,x1=W,y0=0,y1=A;
   /* el espacio que queda libre entre el panel y los botones */
   if(r&&r.width){if(parado){y0=VISTA.on==='titulo'?88:0;y1=Math.max(y0+80,r.top);}else if(r.left<W-r.right)x0=r.right;else x1=r.left;}
