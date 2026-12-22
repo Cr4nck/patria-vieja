@@ -35,8 +35,6 @@ Un juego de aventura 3D, gratis y en el navegador, donde niños y niñas recorre
 - Páginas de **Privacidad** y **Reglas del juego** (`web/privacidad.html`, `web/reglas.html`) y créditos. El juego es de **Mambitos Studio by jivl**.
 - Menús que se usan también sin mouse (flechas y Enter).
 
-**Aparte del juego:** el evento de estrategia **Rancagua 1814** (`pruebas/rancagua/`, publicado en `/patria-vieja/rancagua/`). Por decisión de Josi es un evento: no se enlaza desde el juego ni se suma a su historia.
-
 ## Las dos versiones
 
 | Versión | Estado | Regla |
