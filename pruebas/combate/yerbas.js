@@ -165,8 +165,11 @@ function llega(){olvida();DU.activa=false;DU.vez++;SFX.lvl();for(const f of foes
    <p><i>En el juego los rivales se rinden, pero fue un combate real y murió gente de los dos lados. El capitán de la guardia es inventado.</i></p>`,()=>{const antes=S.reales;
      trivia({t:'Yerbas Buenas, 1813',q:['¿Qué descubrieron los patriotas cuando amaneció?','Que era el ejército realista completo','Que el campamento estaba vacío','Que habían atacado a otros patriotas']});
      const sigue=$('iOk').onclick;$('iOk').onclick=()=>{sigue();premio(S.reales-antes>=20);};});}
-function premio(bien){const e=[[YB.alarma===0,'Cruzaste sin que sonara la alarma'],[DU.intentos<=2,'Terminaste en 2 intentos o menos'],[bien,'Acertaste la pregunta']],n=e.filter(x=>x[0]).length;
-  info('¡Volviste a Talca!',`Tiempo ${reloj(DU.t)} · ${DU.intentos===1?'1 intento':DU.intentos+' intentos'}`,`<div style="font-size:42px;text-align:center;letter-spacing:6px;color:#ffd25a">${'★'.repeat(n)}<span style="opacity:.3">${'★'.repeat(3-n)}</span></div>${e.map(([k,t])=>`<p style="opacity:${k?1:.6}">${k?'★':'☆'} ${esc(t)}</p>`).join('')}<div class="bty"><b>Premio: capote azul de granadero</b><p>En esta prueba no se guarda. Será tuyo cuando la aventura entre al juego.</p></div>`,()=>menuYB());$('iOk').textContent='Jugar otra vez';}
+/* si llegaste desde la zona de Talca del juego, el balsero te da el premio al volver */
+const DESDE_TALCA=/[?&]desde=talca/.test(location.search);
+function premio(bien){try{localStorage.setItem('pv3d-yb','1');}catch(e){}
+  const e=[[YB.alarma===0,'Cruzaste sin que sonara la alarma'],[DU.intentos<=2,'Terminaste en 2 intentos o menos'],[bien,'Acertaste la pregunta']],n=e.filter(x=>x[0]).length;
+  info('¡Volviste a Talca!',`Tiempo ${reloj(DU.t)} · ${DU.intentos===1?'1 intento':DU.intentos+' intentos'}`,`<div style="font-size:42px;text-align:center;letter-spacing:6px;color:#ffd25a">${'★'.repeat(n)}<span style="opacity:.3">${'★'.repeat(3-n)}</span></div>${e.map(([k,t])=>`<p style="opacity:${k?1:.6}">${k?'★':'☆'} ${esc(t)}</p>`).join('')}<div class="bty"><b>Premio: capote azul de granadero</b><p>${DESDE_TALCA?'Además, el balsero de Talca te espera con 200 reales.':'En esta prueba no se guarda. Será tuyo cuando la aventura entre al juego.'}</p></div>`,()=>menuYB());$('iOk').textContent='Jugar otra vez';if(DESDE_TALCA){$('iB').insertAdjacentHTML('beforeend','<div class="tops"><button class="opt" id="ybTalca">Volver a Talca por mi premio</button></div>');$('ybTalca').onclick=()=>{location.href='../';};}}
 const reloj=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
 /* ---------- Entrada ---------- */

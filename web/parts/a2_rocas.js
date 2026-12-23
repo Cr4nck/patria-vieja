@@ -10,7 +10,7 @@ const ROCAS=[
   {x:-164,z:SZ-128,rx:25,rz:20,L:9,pasto:[.30,.50,.23]}];        // Wallmapu: cara oriente del cerro mirador
 const rocaE=(q,x,z)=>Math.hypot((x-q.x)/q.rx,(z-q.z)/q.rz);
 /* cuánto manda la roca en un punto: 0 afuera, 1 al centro */
-function enRoca(x,z){if(x>-1500&&z<1500)return enPenon(x,z);for(const q of ROCAS)if(Math.abs(x-q.x)<q.rx&&Math.abs(z-q.z)<q.rz){const e=rocaE(q,x,z);if(e<1)return 1-suav(.74,1,e);}return 0;}
+function enRoca(x,z){if(z<-1500)return enRisco(x,z);/* Talca: cerro de la señal, en b5_talca.js */if(x>-1500&&z<1500)return enPenon(x,z);for(const q of ROCAS)if(Math.abs(x-q.x)<q.rx&&Math.abs(z-q.z)<q.rz){const e=rocaE(q,x,z);if(e<1)return 1-suav(.74,1,e);}return 0;}
 /* convierte la altura lisa h en escalones de roca */
 function conRoca(x,z,h){for(const q of ROCAS)if(Math.abs(x-q.x)<q.rx&&Math.abs(z-q.z)<q.rz){const e=rocaE(q,x,z);if(e>=1)return h;
     const c=Math.max(0,h+(vnoise(x*.11+50,z*.11)-.5)*3*suav(0,4,h))/q.L,i=Math.floor(c),f=c-i;return lerp(h,q.L*(i+suav(.36,.45,f)*.88+f*.12),1-suav(.74,1,e));}return h;}

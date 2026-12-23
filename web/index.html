@@ -447,7 +447,7 @@ function applyQuality(m){QMODE=m;try{localStorage.setItem('pv3d-q',m);}catch(e){
   const q={baja:{pr:Math.min(DPR,.9),bloom:false,shadow:false,grass:.3},media:{pr:Math.min(DPR,1.3),bloom:true,shadow:true,grass:.65},alta:{pr:Math.min(DPR,2),bloom:true,shadow:true,grass:1}}[m]||{pr:Math.min(DPR,LOW?1.25:1.75),bloom:!LOW,shadow:true,grass:LOW?.6:1};
   if(Math.abs(q.pr-PR)>.001){PR=q.pr;renderer.setPixelRatio(PR);composer.setPixelRatio(PR);}bloom.enabled=q.bloom;if(sun.castShadow!==q.shadow){sun.castShadow=q.shadow;warmShaders();}Object.assign(QA,{slow:0,drops:0,ups:0,bad:0,cool:4});
   scene.traverse(o=>{if(o.userData.grass)o.count=Math.floor(o.userData.grass*q.grass);});}
-const ZOBJ={stgo:[],sur:[],valpo:[]};
+const ZOBJ={stgo:[],sur:[],valpo:[],talca:[]};
 /* Precompila todos los shaders (las dos zonas) para que no se compilen en medio del juego. */
 let warming=null;
 function warmShaders(){if(warming)return warming;const hid=[];scene.traverse(o=>{if(!o.visible&&(o.isMesh||o.isGroup||o.isInstancedMesh)&&!o.userData.noWarm){hid.push(o);o.visible=true;}});
@@ -455,7 +455,7 @@ function warmShaders(){if(warming)return warming;const hid=[];scene.traverse(o=>
   const dest=directo()?null:composer.readBuffer;let pr;renderer.setRenderTarget(dest);try{pr=renderer.compileAsync(scene,camera);}catch(e){pr=Promise.resolve();}renderer.setRenderTarget(null);
   for(const o of hid)o.visible=false;/* compileAsync arma la lista de programas al llamarlo; luego solo espera */
   const end=()=>{try{for(const o of hid)o.visible=true;renderer.setRenderTarget(directo()?null:composer.readBuffer);renderer.render(scene,camera);}catch(e){}renderer.setRenderTarget(null);for(const o of hid)o.visible=false;warming=null;};warming=pr.then(end,end);return warming;}
-function showZone(z){for(const o of ZOBJ.stgo)o.visible=z==='stgo';for(const o of ZOBJ.sur)o.visible=z==='sur';for(const o of ZOBJ.valpo)o.visible=z==='valpo';}
+function showZone(z){for(const k in ZOBJ)for(const o of ZOBJ[k])o.visible=k===z;}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 
 /* ---------- Luz y cielo ---------- */
@@ -554,8 +554,11 @@ const SUR={x0:-330,x1:330,z0:SZ-390,z1:SZ+310}, FORD={x0:58,x1:96};
 const inSur=z=>z>1500;
 const VX=-3000;                        // centro de Valparaíso (al poniente, detrás de la cordillera de la costa)
 const inValpo=x=>x<-1500;
-const zoneOf=(x,z)=>x<-1500?'valpo':z>1500?'sur':'stgo';
-function H(x,z){if(x<-1500)return valpoH(x,z);if(z>1500)return surH(x,z);return Math.max(baseH(x,z),hillH(x,z),bridgeH(x,z));}
+const TZ=-3000;                        // centro de Talca
+const inTalca=z=>z<-1500;
+const zoneOf=(x,z)=>x<-1500?'valpo':z>1500?'sur':z<-1500?'talca':'stgo';
+const ZNOM={stgo:'Santiago',sur:'Wallmapu',valpo:'Valparaíso',talca:'Talca'};
+function H(x,z){if(x<-1500)return valpoH(x,z);if(z>1500)return surH(x,z);if(z<-1500)return talcaH(x,z);return Math.max(baseH(x,z),hillH(x,z),bridgeH(x,z));}
 
 /* colisiones: rectángulos [x0,z0,x1,z1] y círculos */
 const RECTS=[],CIRC=[],EGRID=new Map();   // EGRID: cosas chicas de b4_entorno.js, en grilla de 20 m
@@ -564,6 +567,7 @@ RECTS.push([-600,RIVER.z0-1,BRIDGE.x0,RIVER.z1+1.2],[BRIDGE.x1,RIVER.z0-1,600,RI
 function blocked(x,z,r){
   if(x<-1500)return blockedValpo(x,z,r);
   if(z>1500)return blockedSur(x,z,r);
+  if(z<-1500)return blockedTalca(x,z,r);
   if(x<-330||x>360||z<-380||z>330)return true;
   for(const q of RECTS)if(x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
   for(const c of CIRC)if(Math.hypot(x-c[0],z-c[1])<c[2]+r)return true;
@@ -574,6 +578,7 @@ function blocked(x,z,r){
 function placeName(x,z){
   if(x<-1500)return placeValpo(x,z);
   if(z>1500)return placeSur(x,z);
+  if(z<-1500)return placeTalca(x,z);
   if(Math.abs(x)<HB&&Math.abs(z)<HB)return 'Plaza de Armas';
   if(z<RIVER.z0-2)return 'La Chimba';
   if(z<-216)return x>BRIDGE.x0-6&&x<BRIDGE.x1+6?'Puente de Cal y Canto':'Río Mapocho';
@@ -586,7 +591,7 @@ function placeName(x,z){
   if(onX&&onZ&&nx&&nz)return nx.replace('Calle ','')+' esquina '+nz.replace('Calle ','');
   if(onX&&nx)return nx;if(onZ&&nz)return nz;return 'Santiago';
 }
-const REGIONS=[['Plaza de Armas','El corazón de la ciudad'],['Puente de Cal y Canto','Sobre el río Mapocho'],['La Chimba','Al otro lado del río'],['Cerro Santa Lucía (Huelén)','Donde se fundó Santiago'],['La Cañada','La gran avenida de los álamos'],['Río Biobío','La frontera del Wallmapu'],['Lof mapuche','Tierra de la comunidad'],['Cancha de palín','Donde se juega el palín'],['Cerro mirador','Bosque de araucarias, para trepar y planear'],['Fuerte de la frontera','Orilla norte del Biobío'],['Laguna','Entre canelos y coigües'],['Fuerte de Arauco','Lugar de parlamentos'],['Cerros de Valparaíso','Trepa las rocas y planea hasta el muelle']];
+const REGIONS=[['Plaza de Armas','El corazón de la ciudad'],['Puente de Cal y Canto','Sobre el río Mapocho'],['La Chimba','Al otro lado del río'],['Cerro Santa Lucía (Huelén)','Donde se fundó Santiago'],['La Cañada','La gran avenida de los álamos'],['Río Biobío','La frontera del Wallmapu'],['Lof mapuche','Tierra de la comunidad'],['Cancha de palín','Donde se juega el palín'],['Cerro mirador','Bosque de araucarias, para trepar y planear'],['Fuerte de la frontera','Orilla norte del Biobío'],['Laguna','Entre canelos y coigües'],['Fuerte de Arauco','Lugar de parlamentos'],['Cerros de Valparaíso','Trepa las rocas y planea hasta el muelle'],['Plaza de Talca','Otoño de 1813'],['Cerro de la señal','Trepa las rocas del poniente'],['Campamento patriota','Las tropas que llegaron en abril'],['Balseadero del Maule','El paso hacia el sur'],['Posta de los arrieros','Mulas, carga y descanso'],['Viñas del Maule','Uvas de otoño']];
 function regionOf(x,z){const p=placeName(x,z);return REGIONS.find(r=>r[0]===p)||null;}
 /* =========================================================
    LUZ: neblina con sol, sombras de borde suave y hojas que dejan pasar la luz.
@@ -630,7 +635,7 @@ const ROCAS=[
   {x:-164,z:SZ-128,rx:25,rz:20,L:9,pasto:[.30,.50,.23]}];        // Wallmapu: cara oriente del cerro mirador
 const rocaE=(q,x,z)=>Math.hypot((x-q.x)/q.rx,(z-q.z)/q.rz);
 /* cuánto manda la roca en un punto: 0 afuera, 1 al centro */
-function enRoca(x,z){if(x>-1500&&z<1500)return enPenon(x,z);for(const q of ROCAS)if(Math.abs(x-q.x)<q.rx&&Math.abs(z-q.z)<q.rz){const e=rocaE(q,x,z);if(e<1)return 1-suav(.74,1,e);}return 0;}
+function enRoca(x,z){if(z<-1500)return enRisco(x,z);/* Talca: cerro de la señal, en b5_talca.js */if(x>-1500&&z<1500)return enPenon(x,z);for(const q of ROCAS)if(Math.abs(x-q.x)<q.rx&&Math.abs(z-q.z)<q.rz){const e=rocaE(q,x,z);if(e<1)return 1-suav(.74,1,e);}return 0;}
 /* convierte la altura lisa h en escalones de roca */
 function conRoca(x,z,h){for(const q of ROCAS)if(Math.abs(x-q.x)<q.rx&&Math.abs(z-q.z)<q.rz){const e=rocaE(q,x,z);if(e>=1)return h;
     const c=Math.max(0,h+(vnoise(x*.11+50,z*.11)-.5)*3*suav(0,4,h))/q.L,i=Math.floor(c),f=c-i;return lerp(h,q.L*(i+suav(.36,.45,f)*.88+f*.12),1-suav(.74,1,e));}return h;}
@@ -770,6 +775,7 @@ for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.2
 })();
 
 /* ---------- Cordillera ---------- */
+const CORDILLERA=[];                   // en Talca se corre para que también quede al oriente
 (function mountains(){
   const mk=(x0,len,depth,hmax,seed,snow)=>{const geo=new THREE.PlaneGeometry(depth,len,40,120);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;const col=[];
     for(let i=0;i<p.count;i++){const u=p.getX(i)/depth+.5,z=p.getZ(i);let h=hmax*Math.pow(Math.sin(u*Math.PI),1.3)*(.55+.6*fbm(z*.0025+seed,u*2+seed))*(.85+.3*vnoise(z*.01,seed));
@@ -777,7 +783,7 @@ for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.2
       if(snow){if(t>.40+.22*n)c.setRGB(.80,.87,.98);else c.setRGB(lerp(.24,.34,t),lerp(.32,.40,t),lerp(.46,.60,t));}   // cordillera nevada, azulada por la distancia
       else c.setRGB(lerp(.46,.40,t)+n*.05,lerp(.52,.44,t)+n*.05,lerp(.36,.46,t));col.push(c.r,c.g,c.b);}
     geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
-    const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,fog:false}));m.position.set(x0,0,0);m.userData.keep=1;scene.add(m);};
+    const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,fog:false}));m.position.set(x0,0,0);m.userData.keep=1;scene.add(m);CORDILLERA.push(m);};
   mk(1700,6000,1100,820,3,true);mk(1150,5000,500,260,9,false);mk(-1500,6000,900,300,5,false);
 })();
 
@@ -2362,6 +2368,14 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
     lawentuchefe:mapuchitaL({h:1.66,weapon:'stick',cal:.8},{c:0x3f8a4a,cara:mp(1,0,3,2,1),canasto:1})};
   /* vecinos, por el id que tienen en NPCS */
   const N={
+    carretero5:vecinoL({h:1.8},{c:0x6a7a3a,cara:cr(2,1,0,1,2,2,0,'barba'),pelo:0x3a2a20,poncho:0xe8d8a8}),carretero6:vecinoL({h:1.8},{c:0x8a5a3a,cara:cr(1,2,0,1,1,1),pelo:0x5a3a24,poncho:0xf0dcb0}),
+    rosario:vecinaL({h:1.68,cal:.8},{c:0xc8582c,c2:0xf4d27a,cara:cr(2,1,1,0,2,1,4),pelo:0x33241c,estilo:'trenzas',cinta:0xf4d27a,panuelo:0x2f6a8a}),
+    herrero_t:vecinoL({h:1.84},{c:0x5a4a44,ancho:1.18,delantal:0x6e4a30,cara:cr(2,3,2,1,2,2,0,'barba'),pelo:0x2a2020,chaleco:0}),
+    lavandera_t:vecinaL({h:1.62},{c:0x4a86a8,cara:cr(3,2,1,0,1,1),pelo:0x2a2020,delantal:0xf0e8d8}),
+    vigia_t:soldadoL({h:1.84,weapon:'halberd'},{c:0x2b4690,vivos:0xcf3036,solapa:0xcf3036,edad:'joven',cara:cr(1,2,0,1,0,1),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(A,0x4a86ea)}),
+    balsero:vecinoL({h:1.8},{c:0x2f5a7a,camisa:0xe0d4b8,cara:cr(3,1,3,1,2,2,0,'barba'),edad:'viejo',pelo:0xb8b0a8,faja:0xb8323e,gorro:{gorro:'panuelo',c:0xb8323e,c2:0xf0dcb0}}),
+    armero_t:vecinaL({h:1.72},{c:0x7a3a3a,cara:cr(1,2,2,0,2,1),pelo:0x5a3a24,delantal:0x6e4a30}),
+    nino_t:vecinaL({h:1.3},{c:0xe0a030,edad:'nino',cara:cr(2,1,1,0,1,5,4),pelo:0x33241c,estilo:'trenzas',cinta:0xe04a3a}),
     alcalde:senorL({},{c:0x33305a,vivos:0xb8323e,edad:'viejo',ancho:1.14,cara:cr(0,1,0,1,3,1,0,'patillas'),pelo:0xd8d2ca,mas:[['banda',{c:0xb8323e,c2:0xf0c95a}]]}),
     ramon:senorL({},{c:0x9a5530,vivos:0xe8c47a,ancho:1.18,cara:cr(1,1,4,1,2,1,4),pelo:0x5a3a24}),
     tomas:senorL({h:1.76},{c:0x46507e,vivos:0xc8d0e0,ancho:.94,cara:cr(0,2,5,2,3,0,0,'chiva'),pelo:0x8a8078,estilo:'corto'}),
@@ -2402,7 +2416,7 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
   return{L,N,S,W};})();
 /* Todos los vecinos, soldados, rivales y mitos pasan al estilo liso. Se llama una vez, al cargar el juego. */
 function usarLisos(){const LISOS=lisos();const poner=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n);};
-  for(const k in LISOS.L)poner(LOOK[k]??(LOOK[k]={}),LISOS.L[k]);for(const n of NPCS)if(LISOS.N[n.id])n.look=LISOS.N[n.id];
+  for(const k in LISOS.L)poner(LOOK[k]??(LOOK[k]={}),LISOS.L[k]);for(const n of NPCS){const k=LISOS.N[n.id]||LISOS.N[n.id.replace(/_t$/,"")];if(k)n.look=k;}
   WALK_LOOKS.splice(0,WALK_LOOKS.length,...LISOS.S);WALKERS.filter(p=>p[2]).forEach((p,i)=>{p[2]=LISOS.W[i%LISOS.W.length];});
   for(const k in MITOS)LOOK['mito_'+k]=MITOS[k];}
 /* =========================================================
@@ -2747,7 +2761,7 @@ function carreta(x,z,ry){const g=new THREE.Group();g.position.set(x,H(x,z),z);g.
   box(2.4,.9,3.6,M.wood,0,1.1,0,g);gable(2.6,1.4,3.8,MS.straw,0,2,0,g);
   for(const s of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.TorusGeometry(.85,.12,6,16),MS.darkwood);w.rotation.y=Math.PI/2;w.position.set(s,.9,0);w.castShadow=true;g.add(w);}
   const pole=box(.15,.15,3,M.wood,0,1,-3.2,g);
-  if(z>1500)sAdd(x,z,2.6);else CIRC.push([x,z,2.6]);return g;}
+  if(z>1500)sAdd(x,z,2.6);else if(z<-1500)tAdd(x,z,2.6);else CIRC.push([x,z,2.6]);return g;}
 carreta(32,SZ-304,.3);
 for(const q of ROCAS)if(q.z>1500)mallaRoca(q);
 for(const o of scene.children.slice(_zs1))ZOBJ.sur.push(o);
@@ -2917,6 +2931,201 @@ for(const q of ROCAS)if(q.x<-1500)mallaRoca(q);
 for(const o of scene.children.slice(_zv1))ZOBJ.valpo.push(o);
 ZOBJ.stgo.push(carreta(-152,233,Math.PI/2));
 showZone('stgo');
+/* =========================================================
+   TALCA Y EL RÍO MAULE (otoño de 1813)
+   La zona está en z < -1500: z = TZ + lz. El norte es -z.
+   Al centro el pueblo, al poniente el río Claro, al oriente un cerro para trepar,
+   y al sur las viñas, el camino real y el embarcadero del Maule.
+   Las distancias están achicadas: en la realidad el Maule queda a unos 20 km de Talca.
+   ========================================================= */
+const _zt1=scene.children.length;
+const TRND=(()=>{let s=1813;return()=>(s=(s*16807)%2147483647)/2147483647;})();   // azar propio
+const TPLAZA={x:0,z:TZ-110}, TCERRO={x:205,z:TZ-30,r:62,h:36}, TBALSA={x:22,z:TZ+112}, TCAMPO={x:120,z:TZ+78}, TPOSTA={x:-95,z:TZ+18}, TASALTO={x:-140,z:TZ+82};
+const TP=44,THB=17;                    // cuadra de 34 m, calles de 10 m
+const mauleZ=lx=>TZ+152+9*Math.sin(lx*.015), claroX=lz=>-222+9*Math.sin(lz*.021);
+/* el cerro: por el poniente, paredes de roca con descansos; por el oriente se sube caminando */
+const enRisco=(x,z)=>{const dx=x-TCERRO.x,dz=z-TCERRO.z,d=Math.hypot(dx,dz);if(d>=TCERRO.r||d<5)return 0;return 1-suav(.8,1.12,Math.abs(Math.atan2(dz,-dx)));};
+function cerroH(x,z){const dx=x-TCERRO.x,dz=z-TCERRO.z,d=Math.hypot(dx,dz)/TCERRO.r;if(d>=1)return 0;const t=1-d,h=TCERRO.h*Math.min(1,t*t*(3-2*t)*1.12)*(.9+.2*vnoise(x*.07,z*.07)),w=enRisco(x,z);if(!w)return h;
+  const L=9,a=Math.atan2(dz,-dx),q=Math.max(0,h+((vnoise(a*18+40,7.7)-.5)*2.4+(vnoise(a*3.2+11,2.1)-.5)*7)*suav(0,6,h)*suav(9,24,d*TCERRO.r))/L,i=Math.floor(q),f=q-i;return lerp(h,L*(i+suav(.36,.45,f)*.88+f*.12),w);}
+function talcaLlano(x,z){const lx=x,lz=z-TZ;const m=Math.abs(z-mauleZ(lx));if(m<30)return -2.3;
+  const c=Math.abs(x-claroX(lz));if(c<9&&lz<150)return -2.3;
+  let h=(fbm(x*.011+3,lz*.011)-.42)*11;
+  const dp=Math.max(0,Math.max(Math.abs(lx)-112,-216-lz,lz+44));h*=clamp(dp/70,0,1);           // el pueblo es plano
+  h=Math.max(h,-.3)*clamp((m-30)/26,0,1)*clamp((c-9)/16,0,1);
+  if(lz>-60&&lz<125)h*=clamp((Math.abs(lx-caminoX(lz))-5)/22,0,1);                              // y el camino real también
+  for(const [a,b] of TSOLAS)h*=suav(10,28,Math.hypot(lx-a,lz-b));                               // y donde hay una casa sola
+  const loma=(v,a)=>Math.sin(clamp(v/82,0,1)*Math.PI)*a;                                         // lomas que cierran el valle y bajan por detrás
+  h+=Math.max(loma(lx-264,30),loma(-lz-258,24),loma(-lx-250,26))*(.75+.5*vnoise(x*.02,z*.02))*suav(30,95,m)*suav(9,45,c);
+  return h;}
+const caminoX=lz=>lz<-44?0:22*suav(-30,96,lz)+7*Math.sin(clamp((lz+44)/150,0,1)*Math.PI*2);
+const TSOLAS=[[TPOSTA.x-14,TPOSTA.z-8-TZ],[TBALSA.x-20,TBALSA.z-14-TZ],[-178,-104]];   // posta, balseadero y la casa del río Claro
+const enMuelleT=(x,z)=>Math.abs(x-TBALSA.x)<3&&z>TBALSA.z-1&&z<TBALSA.z+18;
+function talcaH(x,z){if(enMuelleT(x,z))return .55;return Math.max(talcaLlano(x,z),cerroH(x,z));}
+
+/* ---------- Choques ---------- */
+const TRECT=[],TGRID=new Map();
+function tAdd(x,z,r){for(let i=Math.floor((x-r-1)/20);i<=Math.floor((x+r+1)/20);i++)for(let j=Math.floor((z-r-1)/20);j<=Math.floor((z+r+1)/20);j++){const k=i+','+j;if(!TGRID.has(k))TGRID.set(k,[]);TGRID.get(k).push([x,z,r]);}}
+function talcaBorde(x,z,r){const lz=z-TZ;if(x>292||lz<-286)return true;if(enMuelleT(x,z))return Math.abs(x-TBALSA.x)>3-r||z>TBALSA.z+18-r;
+  return z>mauleZ(x)-29-r||x<claroX(lz)+9+r;}
+function blockedTalca(x,z,r){if(talcaBorde(x,z,r))return true;
+  for(const q of TRECT)if(x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
+  const c=TGRID.get(Math.floor(x/20)+','+Math.floor(z/20));if(c)for(const o of c)if(Math.hypot(x-o[0],z-o[1])<o[2]+r)return true;
+  for(const o of CIRC)if(o[1]<-1500&&Math.hypot(x-o[0],z-o[1])<o[2]+r)return true;
+  return false;}
+/* para el jugador: las casas tienen altura (ver suelo() en e2_movimiento.js), así que aquí solo van las cosas chicas */
+function choqueTalca(x,z,y,r){if(talcaBorde(x,z,r))return true;const c1=(c,a)=>Math.hypot(x-c[0],z-c[1])<c[2]+r&&y<talcaH(c[0],c[1])+a;
+  for(const c of CIRC)if(c[1]<-1500&&c1(c,2.9))return true;
+  const e=TGRID.get(Math.floor(x/20)+','+Math.floor(z/20));if(e)for(const c of e)if(c1(c,c[2]<.8?1.3:2.4))return true;return false;}
+function placeTalca(x,z){const lz=z-TZ;
+  if(Math.hypot(x-TCERRO.x,z-TCERRO.z)<TCERRO.r)return 'Cerro de la señal';
+  if(Math.abs(x)<THB+5&&Math.abs(z-TPLAZA.z)<THB+5)return 'Plaza de Talca';
+  if(Math.hypot(x-TCAMPO.x,z-TCAMPO.z)<34)return 'Campamento patriota';
+  if(lz>92&&Math.abs(x-TBALSA.x)<30)return 'Balseadero del Maule';
+  if(lz>96)return 'Orilla del río Maule';
+  if(x<claroX(lz)+24)return 'Río Claro';
+  if(Math.hypot(x-TPOSTA.x,z-TPOSTA.z)<26)return 'Posta de los arrieros';
+  if(Math.abs(x)<112&&lz>-216&&lz<-44)return 'Talca';
+  return lz>-44?'Viñas del Maule':'Campos de Talca';}
+
+/* ---------- Suelo pintado ---------- */
+const TG=720,TGC={x:35,z:TZ-60},TTX=LOW?1024:1536;
+const talcaCanvas=document.createElement('canvas');talcaCanvas.width=talcaCanvas.height=TTX;
+/* viñas y trigales: [x0,lz0,x1,lz1] */
+const TVINAS=[[-70,-26,-12,34],[42,-30,120,22],[-190,-30,-128,26]],TTRIGO=[[-60,52,2,98],[-205,-190,-135,-120],[130,-200,210,-125]];
+(function(){const g=talcaCanvas.getContext('2d'),s=TTX/TG,X=x=>(x-TGC.x+TG/2)*s,Z=z=>(z-TGC.z+TG/2)*s,im=g.createImageData(TTX,TTX),d=im.data;
+  for(let py=0;py<TTX;py++)for(let px=0;px<TTX;px++){const x=px/s-TG/2+TGC.x,z=py/s-TG/2+TGC.z,n=fbm(x*.02,z*.02),m=vnoise(x*.16,z*.16);
+    let r=152+n*58+m*14,q=148+n*40+m*12,b=72+n*24;                                                // pasto dorado de otoño
+    const w=vnoise(x*.012+9,z*.012);if(w>.46){const k=clamp((w-.46)*4,0,.9);r=lerp(r,128,k);q=lerp(q,150,k);b=lerp(b,66,k);}
+    const dm=Math.abs(z-mauleZ(x)),dc=Math.abs(x-claroX(z-TZ));if(dm<37||dc<14){r=196+m*24;q=186+m*20;b=162+m*18;}   // ripio de las orillas
+    const i=(py*TTX+px)*4;d[i]=r;d[i+1]=q;d[i+2]=b;d[i+3]=255;}
+  g.putImageData(im,0,0);
+  for(const v of TVINAS){g.fillStyle='#a8794c';g.fillRect(X(v[0]-2),Z(TZ+v[1]-2),(v[2]-v[0]+4)*s,(v[3]-v[1]+4)*s);}
+  for(const v of TTRIGO){g.fillStyle='#d8b45c';g.fillRect(X(v[0]),Z(TZ+v[1]),(v[2]-v[0])*s,(v[3]-v[1])*s);}
+  const tierra='#c39a6c',borde='#a98458';g.lineCap=g.lineJoin='round';
+  const via=(P,w)=>{for(const [c,e] of [[borde,1.6],[tierra,0]]){g.strokeStyle=c;g.lineWidth=(w+e)*s;g.beginPath();P.forEach(([x,z],k)=>k?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();}};
+  const cam=[];for(let lz=-60;lz<=114;lz+=6)cam.push([caminoX(lz),TZ+lz]);via(cam,8);
+  via([[0,TZ-210],[-4,TZ-250],[6,TZ-290]],8);via([[110,TZ-88],[150,TZ-74],[TCERRO.x-TCERRO.r-3,TZ-42]],5);via([[caminoX(43),TZ+43],[-40,TZ+42],[TPOSTA.x,TPOSTA.z+2],[TASALTO.x,TASALTO.z]],5);
+  via([[caminoX(70),TZ+70],[70,TZ+74],[TCAMPO.x,TCAMPO.z]],5);via([[-110,TZ-88],[-160,TZ-84],[-206,TZ-80]],5);via([[TCERRO.x-50,TZ+30],[TCERRO.x+20,TZ+38],[TCERRO.x+62,TZ+4],[TCERRO.x+46,TZ-22]],4);
+  g.fillStyle=tierra;g.fillRect(X(-110),Z(TZ-216),220*s,172*s);
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=1;j++){if(!i&&!j)continue;g.fillStyle='#93905a';g.fillRect(X(i*TP-THB),Z(TPLAZA.z+j*TP-THB),2*THB*s,2*THB*s);}
+  g.fillStyle='#d9ba8a';g.fillRect(X(-THB),Z(TPLAZA.z-THB),2*THB*s,2*THB*s);
+  g.strokeStyle='#b8946a';g.lineWidth=2.4*s;for(const k of [-1,1]){g.beginPath();g.moveTo(X(-THB),Z(TPLAZA.z-k*THB));g.lineTo(X(THB),Z(TPLAZA.z+k*THB));g.stroke();}
+  g.beginPath();g.arc(X(0),Z(TPLAZA.z),5*s,0,7);g.fillStyle='#b8946a';g.fill();
+  for(let i=0;i<5000;i++){const x=TGC.x+(TRND()-.5)*TG,z=TGC.z+(TRND()-.5)*TG;if(Math.abs(x)<112&&z<TZ-42&&z>TZ-218)continue;g.fillStyle=['rgba(236,150,50,.5)','rgba(250,226,130,.6)','rgba(190,80,40,.4)'][i%3];g.fillRect(X(x),Z(z),2,2);}
+})();
+{const tex=new THREE.CanvasTexture(talcaCanvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  const N=LOW?150:220,geo=new THREE.PlaneGeometry(TG,TG,N,N);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++)p.setY(i,talcaLlano(p.getX(i)+TGC.x,p.getZ(i)+TGC.z));geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,withDetail(new THREE.MeshStandardMaterial({map:tex,roughness:.95}),190));m.position.set(TGC.x,0,TGC.z);m.receiveShadow=true;scene.add(m);
+  const ag=(w,l,x,z)=>{const a=new THREE.Mesh(new THREE.PlaneGeometry(w,l),waterMat);a.rotation.x=-Math.PI/2;a.position.set(x,-.7,z);scene.add(a);};ag(TG+200,82,35,TZ+152);ag(40,420,-222,TZ-100);}
+/* el cerro, con facetas de roca donde se trepa */
+{const nr=LOW?70:110,na=LOW?110:180,v=[],c=[],ix=[],R=TCERRO.r+1,col=new THREE.Color();
+  for(let i=0;i<=nr;i++)for(let k=0;k<=na;k++){const a=k/na*Math.PI*2+(i%2)*Math.PI/na,r=R*i/nr,x=TCERRO.x+Math.cos(a)*r,z=TCERRO.z+Math.sin(a)*r,h=cerroH(x,z),e=.7,j=k%na;
+    const p=Math.hypot(cerroH(x+e,z)-cerroH(x-e,z),cerroH(x,z+e)-cerroH(x,z-e))/(2*e),roca=suav(1.05,1.8,p),n=vnoise(x*.5,z*.5+h*.35),q=roca*.35;
+    v.push(x+(hash(i,j)-.5)*q,(h>.02?h:-.5),z+(hash(j,i)-.5)*q);
+    col.setRGB(lerp(.60+n*.12,.58+n*.2,roca),lerp(.47+n*.1,.42+n*.15,roca),lerp(.12+n*.05,.32+n*.12,roca));c.push(col.r,col.g,col.b);
+    if(i<nr&&k<na){const o=i*(na+1)+k;ix.push(o,o+1,o+na+1,o+1,o+na+2,o+na+1);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true,side:THREE.DoubleSide}));m.receiveShadow=m.castShadow=true;scene.add(m);}
+
+/* ---------- Casas de adobe: se suman a HOUSES y se dibujan en b4_entorno.js con el estilo «talca» ---------- */
+const TIGLESIA={x:0,z:TPLAZA.z-TP},TCABILDO={x:TP,z:TPLAZA.z},TCONVENTO={x:-TP,z:TPLAZA.z-2*TP};
+(function(){const D=8,pon=(x,z,w,ry)=>{HOUSES.push({x,z,w,d:D,h:4.4,ry,c:0xffffff});const v=Math.abs(Math.sin(ry))>.5;TRECT.push(v?[x-D/2,z-w/2,x+D/2,z+w/2]:[x-w/2,z-D/2,x+w/2,z+D/2]);};
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=1;j++){if((!i&&!j)||(!i&&j===-1))continue;const cx=i*TP,cz=TPLAZA.z+j*TP,conv=i===-1&&j===-2,cab=i===1&&!j,borde=Math.abs(i)===2||j===-2;
+    for(const dir of [0,1,2,3]){if(conv&&dir===1||cab&&dir===2)continue;const lat=dir>1,L=lat?2*THB-2*D:2*THB,n=lat?2:3;
+      for(let k=0;k<n;k++){if(borde&&TRND()<.24)continue;const t=-L/2+L/n*(k+.5);lat?pon(cx+(dir===2?-1:1)*(THB-D/2),cz+t,L/n,dir===2?-Math.PI/2:Math.PI/2):pon(cx+t,cz+(dir?1:-1)*(THB-D/2),L/n,dir?0:Math.PI);}}}
+  pon(TPOSTA.x-14,TPOSTA.z-8,11,0);pon(TBALSA.x-20,TBALSA.z-14,9,0);pon(-178,TZ-104,10,Math.PI/2);})();
+const TTECHOS=[];                      // [x,z,w,d,h,th,eje]: se pasan a cajaT en e2_movimiento.js
+const tEdificio=(x,z,w,d,h,th=0,eje='x')=>{TTECHOS.push([x,z,w,d,h,th,eje]);TRECT.push([x-w/2,z-d/2,x+w/2,z+d/2]);};
+
+/* ---------- Iglesia, cabildo, convento de San Agustín (choques) y balseadero ---------- */
+const TAL={balsa:null,llamas:[]};
+(function(){
+  /* aquí van los choques y la bandera; las formas las hace edificiosTalca(), más abajo */
+  tEdificio(TIGLESIA.x,TIGLESIA.z-2.6,13,29.8,9.4,4,'z');tEdificio(TIGLESIA.x,TIGLESIA.z+13.2,15,1.6,9.4);tEdificio(TIGLESIA.x-9.7,TIGLESIA.z+11.7,5,5,14.6);LANDMARKS.push({x:TIGLESIA.x,z:TIGLESIA.z,name:'Iglesia'});
+  {const x=TCABILDO.x-THB+4.5,z=TCABILDO.z,f=makeFlag('patriotas');f.position.set(x-2.2,5.6,z);scene.add(f);tEdificio(x+1,z,7,17,5.4,2.4,'z');for(let k=0;k<6;k++)tAdd(x-4.6,z-7.8+k*3.12,.3);LANDMARKS.push({x,z,name:'Cabildo'});}
+  {const x=TCONVENTO.x,z=TCONVENTO.z+THB-4;tEdificio(x,z,34,8,6,2.6);LANDMARKS.push({x,z,name:'San Agustín'});}
+  /* balseadero: muelle corto y balsa de troncos amarrada a una cuerda */
+  {const {x,z}=TBALSA;box(6,.3,19,M.wood,x,.25,z+8.5);for(let k=0;k<4;k++)for(const s of [-1,1])cyl(.2,.2,3.6,M.wood,x+s*2.7,-2.4,z+3+k*4.6,null,6);
+    const b=new THREE.Group();b.position.set(x,-.45,z+22.6);scene.add(b);for(let k=0;k<9;k++){const t=cyl(.36,.36,8,MS.log,-3.2+k*.8,0,0,b,7);t.rotation.x=Math.PI/2;t.position.y=.1;}for(const s of [-3,0,3])box(7.4,.14,.5,M.wood,0,.4,s,b);
+    for(const s of [-3.5,3.5]){box(.14,1,.14,M.wood,s,.4,-3.6,b);box(.14,1,.14,M.wood,s,.4,3.6,b);box(.1,.1,7.2,M.wood,s,1.3,0,b);}box(1.1,.8,1,M.wood,-2,.5,1.6,b);TAL.balsa=b;LANDMARKS.push({x,z:z+10,name:'Balseadero'});
+    for(const [w,l,q] of [[.16,3,x-4],[.16,3,x+4]]){cyl(w,w,l,M.wood,q,0,z+1,null,6);tAdd(q,z+1,.3);}}
+  /* campamento patriota: tiendas y bandera */
+  {const lona=new THREE.MeshStandardMaterial({color:0xf0e4c8,roughness:.95,side:THREE.DoubleSide}),{x,z}=TCAMPO;for(const [a,b,ry] of [[-16,-14,0],[-5,-17,0],[7,-16,0],[18,-10,.5],[-18,2,1.57]]){gable(6,3.6,5,lona,x+a,H(x+a,z+b)-.1,z+b,null,ry);tAdd(x+a,z+b,2.7);}
+    const f=makeFlag('patriotas');f.position.set(x,H(x,z),z);f.scale.setScalar(1.5);scene.add(f);tAdd(x,z,.4);LANDMARKS.push({x,z,name:'Campamento'});}
+  /* la señal del cerro: una pira que se enciende en la misión */
+  {const {x,z}=TCERRO,g=new THREE.Group();g.position.set(x,cerroH(x,z)-.1,z);scene.add(g);for(let k=0;k<7;k++){const l=cyl(.12,.15,2.6,MS.log,0,0,0,g,6);l.rotation.set(.5,k*.9,0,'YXZ');l.position.set(Math.sin(k*.9)*-.5,1,Math.cos(k*.9)*-.5);}
+    for(let k=0;k<9;k++){const s=new THREE.Mesh(new THREE.DodecahedronGeometry(.4,0),M.stoneP);s.position.set(Math.cos(k*.7)*1.5,.15,Math.sin(k*.7)*1.5);s.castShadow=true;g.add(s);}
+    const fu=new THREE.Group();for(const [r,h,c] of [[.95,3.4,0xff8a1a],[.6,2.4,0xffc43a],[.3,1.5,0xfff0a0]]){const f=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9}));f.position.y=1.2+h/2;fu.add(f);}fu.visible=false;fu.userData.noWarm=1;g.add(fu);TAL.fuego=fu;tAdd(x,z,1.3);}
+  /* nichos de piedra sueltos al pie del cerro */
+})();
+
+/* ---------- Árboles: álamos amarillos de otoño, sauces, espinos y quillayes ---------- */
+const TTREES=[];
+(function(){const pon=(x,z,kind,s=1)=>{if(blockedTalca(x,z,1.4))return;TTREES.push({x,z,kind,esp:kind,s});tAdd(x,z,.55*s);};
+  for(let lz=-34;lz<92;lz+=8)for(const s of [-1,1])pon(caminoX(lz)+s*8.5,TZ+lz,'alamo_oro',.85+TRND()*.25);            // alameda del camino real
+  for(let lz=-280;lz<118;lz+=9+TRND()*8)pon(claroX(lz)+13+TRND()*5,TZ+lz,'sauce',.9+TRND()*.4);
+  for(let x=-195;x<285;x+=11+TRND()*12)if(Math.abs(x-TBALSA.x)>16)pon(x,mauleZ(x)-35-TRND()*5,TRND()<.7?'sauce':'canelo',.9+TRND()*.4);
+  for(const [a,b] of [[-12,-12],[12,-12],[-12,12],[12,12]])pon(a,TPLAZA.z+b,'naranjo',1.2);
+  const campo=(x,lz)=>[...TVINAS,...TTRIGO].some(v=>x>v[0]-4&&x<v[2]+4&&lz>v[1]-4&&lz<v[3]+4),lejos=(x,z)=>[[TCAMPO,30],[TPOSTA,24],[TASALTO,16],[TBALSA,22]].every(([p,r])=>Math.hypot(x-p.x,z-p.z)>r);
+  for(let k=0;k<(LOW?150:230);k++){const x=-200+TRND()*485,lz=-280+TRND()*390,z=TZ+lz;if(Math.abs(x)<122&&lz<-36&&lz>-226||campo(x,lz)||!lejos(x,z)||Math.abs(x-caminoX(lz))<14&&lz>-60||lz<-200&&Math.abs(x)<14)continue;if(enRisco(x,z)||Math.hypot(x-TCERRO.x,z-TCERRO.z)<16||Math.abs(lz+78)<7||Math.hypot(x-TCERRO.x+TCERRO.r,z-TCERRO.z)<34)continue;
+    pon(x,z,['espino','quillay','quillay','alamo_oro'][(TRND()*4)|0],.8+TRND()*.5);}
+})();
+function talcaTick(dt){if(!inTalca(pl.z)&&playing)return;TAL.balsa.position.y=-.45+Math.sin(T*1.1)*.07;TAL.balsa.rotation.z=Math.sin(T*.8)*.015;
+  const f=TAL.fuego;f.visible=(S.ta?.m||0)>=4;if(f.visible)f.children.forEach((c,i)=>{c.scale.set(1+Math.sin(T*9+i*2)*.12,1+Math.sin(T*11+i*1.7)*.16,1+Math.cos(T*8+i)*.12);});}
+carreta(-9,TZ-222,0);tAdd(-9,TZ-222,2.6);
+for(const o of scene.children.slice(_zt1))ZOBJ.talca.push(o);
+ZOBJ.stgo.push(carreta(-196,233,Math.PI/2));
+showZone('stgo');
+
+/* ---------- Cosas chicas: b4_entorno.js llama esto cuando sus piezas ya existen ---------- */
+function cosasTalca(){
+  const mula=(x,z,ry,col,carga)=>{Lote.base=H(x,z);const p=(a,b)=>[x+Math.sin(ry)*a+Math.cos(ry)*b,z+Math.cos(ry)*a-Math.sin(ry)*b],q=(g,a,y,b,sx,sy,sz,c,rx=0)=>{const [u,w]=p(a,b);chicoS.pon(g,u,y,w,sx,sy,sz,c,ry,rx);};
+    q(G.mata,0,1.25,0,.85,.95,1.9,col);for(const a of [-.6,.6])for(const b of [-.24,.24]){q(G.tubo,a,0,b,.19,1.05,.19,col);q(G.tubo,a,0,b,.22,.14,.22,0x2c2420);}
+    q(G.caja,.82,1.35,0,.34,.95,.4,col,.55);q(G.mata,1.42,2.2,0,.38,.42,.8,col);q(G.mata,1.75,2.1,0,.32,.32,.36,0xe8dcc8);for(const b of [-.13,.13])q(G.caja,1.2,2.35,b,.09,.5,.12,col);q(G.caja,-.98,.75,0,.1,.7,.1,0x2c2420);
+    if(carga){q(G.caja,0,1.62,0,.95,.1,1,0xb8323e);for(const b of [-.55,.55])q(G.mata,0,1.35,b,.6,.85,1.1,carga);}Lote.base=0;eAdd(x,z,1);};
+  for(const [a,b,ry,c,g] of [[6,-6,.4,0x8a6446,0xe8d4a4],[11,-2,-.5,0x6e5440,0xdcc490],[14,6,2.4,0xa88a68,0],[3,8,1.2,0x7a5a42,0]])mula(TPOSTA.x+a,TPOSTA.z+b,ry,c,g);
+  mula(TBALSA.x-9,TBALSA.z-4,.3,0x8a6446,0xe8d4a4);mula(11,TPLAZA.z+3,-1,0x6e5440,0xc87a4a);mula(TASALTO.x+9,TASALTO.z-5,2,0xa88a68,0xe8d4a4);mula(TASALTO.x+11,TASALTO.z+1,1.6,0x8a6446,0xdcc490);
+  /* corral de la posta */
+  const valla=(x0,z0,x1,z1)=>{const n=Math.round(Math.hypot(x1-x0,z1-z0)/2.4),ry=Math.atan2(x1-x0,z1-z0);for(let k=0;k<=n;k++){const x=lerp(x0,x1,k/n),z=lerp(z0,z1,k/n),y=H(x,z);chicoS.pon(G.tubo,x,y,z,.2,1.4,.2,0x7a5a3c);tAdd(x,z,.35);if(k<n){const u=lerp(x0,x1,(k+.5)/n),w=lerp(z0,z1,(k+.5)/n);for(const h of [.6,1.15])chico.pon(G.caja,u,H(u,w)+h,w,.1,.12,2.4,0x9a7450,ry);tAdd(u,w,.6);}}};
+  {const {x,z}=TPOSTA;valla(x-2,z-12,x+20,z-12);valla(x+20,z-12,x+20,z+13);valla(x-2,z+13,x+8,z+13);cosaEn('fardo',x+16,z-8,.55);cosaEn('lena',x-16,z-1,0);cosaEn('barril',x-10,z-2);cosaEn('sacos',x-8,z-1);cosaEn('pozo',x-6,z+9);}
+  /* viñas de otoño: hojas rojas y naranjas, uvas oscuras */
+  for(const v of TVINAS)for(let lz=v[1];lz<=v[3];lz+=3.4)for(let x=v[0];x<=v[2];x+=LOW?2.6:1.9){const z=TZ+lz;if(!libre(x,z,.6)||blockedTalca(x,z,.5))continue;const y=H(x,z);chico.pon(G.caja,x,y,z,.12,1.25,.12,0x6a4a30);chicoS.pon(G.mata,x,y+1.02,z,1.9,.95,.95,de([0xd86a2c,0xc8482c,0xe89a34,0xb8a03c]));if(erng()<.5)for(let k=0;k<2;k++)chico.pon(G.bola,x+(erng()-.5),y+.7-k*.1,z+.42,.24,.3,.24,0x5a2a6a);}
+  for(const v of TTRIGO)for(let k=0;k<5;k++)cosaEn('fardo',lerp(v[0],v[2],.12+erng()*.76),TZ+lerp(v[1],v[3],.15+erng()*.7),.8+erng()*.4);
+  /* campamento: fogón, barriles y cañones */
+  {const {x,z}=TCAMPO;for(const [f,a,b] of [['barril',-9,-9],['barril',-10.4,-9.6],['cajon',-7,-10],['sacos',12,-10],['lena',9,2],['carretela',-10,9]])cosaEn(f,x+a,z+b,.4,0x3a7ac8);
+    for(const a of [2,8]){const u=x+a,w=z+15;Lote.base=H(u,w);chicoS.pon(G.tubo,u,.95,w-.8,.5,2.6,.5,0x3a3c40,0,Math.PI/2-.08);for(const s of [-.6,.6])chicoS.pon(G.rueda,u+s,.65,w,1.3,1.3,1.3,0x6a4a30);chico.pon(G.caja,u,.5,w-.9,.35,.3,2.2,0x7a5232);Lote.base=0;eAdd(u,w,1.3);}}
+  /* mercado en la plaza y carga en el balseadero */
+  for(const [a,b,f] of [[8,-9,'carretela'],[-9,-8,'carretela'],[10.4,-6.4,'cajon'],[-6,-9.6,'sacos'],[-11,6,'tinaja'],[-12.3,5,'tinaja'],[9.5,9,'pozo']])cosaEn(f,a,TPLAZA.z+b,erng()*.6,de([0xc84a3a,0x48a05a,0xe0a030]));
+  for(const [a,b,f] of [[6,-5,'barril'],[7.4,-5.4,'barril'],[6.6,-3.6,'cajon'],[-6.6,-7,'sacos'],[9,-8,'carretela']])cosaEn(f,TBALSA.x+a,TBALSA.z+b,.3,0xe0a030);
+  /* piedras del Maule, juncos y matorral */
+  for(let k=0;k<(LOW?120:220);k++){const x=-190+erng()*470,z=mauleZ(x)-27-erng()*9,s=.5+erng()*1.7;if(Math.abs(x-TBALSA.x)<7)continue;chico.pon(G.bola,x,H(x,z)<-1?-1:H(x,z),z,s*1.3,s*.7,s,de([0xd8d0c0,0xb8b2a6,0xe4dccc]),erng()*3);}
+  for(let k=0;k<(LOW?220:420);k++){const x=-200+erng()*485,z=TZ-280+erng()*390;if(Math.abs(x)<116&&z<TZ-40&&z>TZ-220||blockedTalca(x,z,.6)||!libre(x,z,1)||Math.abs(x-caminoX(z-TZ))<7||enRisco(x,z)||[...TVINAS,...TTRIGO].some(v=>x>v[0]&&x<v[2]&&z-TZ>v[1]&&z-TZ<v[3]))continue;const y=H(x,z),s=.7+erng();
+    if(erng()<.25)chicoS.pon(G.bola,x,y+s*.2,z,s*1.4,s,s*1.1,de([0xc8b8a0,0xb0a08a]),erng()*3);else{chicoS.pon(G.mata,x,y+s*.36,z,s*1.4,s,s*1.3,de([0xa8a040,0x8a9a40,0xc0a848]));chicoS.pon(G.mata,x+s*.6,y+s*.24,z+s*.3,s*.9,s*.7,s*.9,0x9a9c42);}}
+}
+
+/* ---------- Iglesia, cabildo y convento, con las piezas de b7_edificios.js, que llama a esto ----------
+   Son una interpretación: adobe encalado, tejas y madera, como los pueblos del valle central. No copian los edificios de 1813. */
+function edificiosTalca(){const C=0xf7efdd,cl=0xe8d6b0,AL=0xa8482e;
+  /* iglesia parroquial, mirando a la plaza */
+  {const F=new Obra(TIGLESIA.x,TIGLESIA.z+14,0),h=9.4,D={a:0,w:2.7,y0:0,y1:3.5,f:1.35,rel:0x3a3028,pr:.9,jam:cl},U={a:0,w:1.7,y0:6.5,y1:7.7,f:.85,rel:VIDRIO,pr:.6};
+    nave(F,{w:13,h,th:4,col:C,cl});F.muro('liso',-7.5,7.5,0,h,0,[D,U],C);for(const s of [-1,1])F.caja('liso',s<0?-7.5:7.45,s<0?-7.45:7.5,0,h,-1.7,-.01,tinte(C,.95));F.caja('liso',-7.5,7.5,h-3,h,-1.7,-.95,tinte(C,.92));F.caja('liso',-7.5,7.5,h-.12,h,-1.7,-.05,tinte(C,.92));
+    zocalo(F,15,[{a:0,w:3.8,y0:0}],AL,.9);puertaIg(F,D,0,cl);F.marco(U,0,.22,.12,cl);for(const a of [2.7,6.9].flatMap(a=>[-a,a]))pilastra(F,a,.9,h-.7,0,.8,cl,.26);cornisa(F,-7.5,7.5,h,0,cl,.8);
+    F.perfil('liso',[[-7.5,h],[7.5,h],[0,h+4.4]],-1.4,.02,tinte(C,1));for(const s of [-1,1]){F.poli('liso',[[s*7.8,h,.3],[0,h+4.4,.3],[0,h+4.7,.3],[s*7.8,h+.3,.3]],[0,0,1],tinte(AL,1));F.poli('liso',[[s*7.8,h+.3,.3],[0,h+4.7,.3],[0,h+4.7,-1.5],[s*7.8,h+.3,-1.5]],[s*.5,1,0],tinte(AL,1.1));}
+    oculo(F,0,h+1.7,.6,.02,cl);F.cruz(0,h+4.6,-.6,1);sube(F,0,-.7,15,1.5,h,4.2);
+    torre(F,-9.7,.2,2.5,[{y0:0,y1:h+.6,col:C,cl,ojo:1},{y0:h+.6,y1:h+5.2,q:2.2,col:C,cl,arco:1.7,pil:1}],{teja:1,alto:2.8});}
+  /* cabildo, con corredor de pilares de madera hacia la plaza */
+  {const x=TCABILDO.x-THB+4.5,z=TCABILDO.z,w=17,h=5.4,D={a:0,w:2.1,y0:0,y1:2.5,f:.5,rel:0x4a3424},V=[-6.4,-3.4,3.4,6.4].map(a=>({a,w:1.2,y0:1.1,y1:2.7})),L=()=>[{a:0,w:1.2,y0:1.2,y1:2.8}];
+    const F=cuerpo(x+1,z,-Math.PI/2,w,7,h,2.4,{col:C,frente:[D,...V],izq:L(),der:L(),atras:[{a:0,w:1.4,y0:0,y1:2.4,rel:0x5a3e2a}]});zocalo(F,w,[D],AL,.8);F.marco(D,0,.22,.1,cl);F.hojas(0,2,0,2.5,-.36,0x7a5232,1);for(const v of V)F.reja(v.a,v.w,v.y0,v.y1,0,.2);
+    const y1=4.35,y0=3.45,b=2.9,n=Math.hypot(b,y1-y0)/2.4;F.poli('teja',[[-w/2-.3,y0,b],[w/2+.3,y0,b],[w/2+.3,y1,0],[-w/2-.3,y1,0]],[0,1,.3],tinte(0xffffff,1),[[0,0],[w/2.4,0],[w/2.4,n],[0,n]]);F.poli('liso',[[-w/2-.3,y0-.1,b],[w/2+.3,y0-.1,b],[w/2+.3,y1-.1,0],[-w/2-.3,y1-.1,0]],[0,-1,0],tinte(MADERA,.8));
+    F.caja('liso',-w/2-.3,w/2+.3,y0-.3,y0-.02,1.98,2.24,tinte(MADERA,1));for(let k=0;k<6;k++){const a=-7.8+k*3.12;F.caja('sillar',a-.28,a+.28,0,.45,1.83,2.38,tinte(0xcdbd9c,1));F.caja('liso',a-.15,a+.15,.45,y0-.25,1.96,2.26,tinte(MADERA,1.1));F.caja('liso',a-.5,a+.5,y0-.52,y0-.28,2,2.22,tinte(MADERA,1));}
+    F.poli('sillar',[[-w/2,.05,0],[w/2,.05,0],[w/2,.05,b],[-w/2,.05,b]],[0,1,0],tinte(0xd6cab2,1));F.canes(-w/2,w/2,h,.75);F.tejitas(-w/2,w/2,h,.75,Math.atan2(2.4,4.25));}
+  /* convento de San Agustín: muro largo, portón y espadaña con dos campanas */
+  {const x=TCONVENTO.x,z=TCONVENTO.z+THB-4,h=6,D={a:0,w:2.4,y0:0,y1:2.9,f:1.2,rel:0x3a3028,pr:.8,jam:cl},V=[-14.5,-11,-7.5,-4,4,7.5,11,14.5].map(a=>({a,w:1,y0:2.2,y1:3.8})),F=cuerpo(x,z,0,34,8,h,2.6,{col:C,frente:[D,...V],atras:V.map(v=>({...v}))});
+    zocalo(F,34,[{a:0,w:3.4,y0:0}],AL,.8);puertaIg(F,D,0,cl);for(const v of V)F.reja(v.a,v.w,v.y0,v.y1,0,.08);F.tejitas(-17,17,h,.75,Math.atan2(2.6,4.75));F.canes(-17,17,h,.75);
+    const A=()=>[-1.15,1.15].map(a=>({a,w:1.2,y0:h+1.2,y1:h+2.4,f:.6,rel:0x8a7a68,pr:.6,jam:cl}));for(const O of [F.gira(0,.05,0),F.gira(0,-.95,Math.PI)]){O.muro('liso',-2.4,2.4,h-.1,h+3.8,0,A(),C);cornisa(O,-2.4,2.4,h+3.8,0,cl,.6);for(const v of A()){O.marco(v,0,.15,.08,cl);O.pon(ed1,G_camp,v.a,v.y1-.3,-.1,.7,.75,.7,0xb8893a);}}
+    for(const s of [-1,1])F.caja('liso',s<0?-2.4:2.38,s<0?-2.38:2.4,h-.1,h+3.8,-.95,.05,tinte(C,.95));F.caja('liso',-2.4,2.4,h+3.7,h+3.8,-.95,.05,tinte(cl,1));F.perfil('liso',[[-2.6,h+3.8],[2.6,h+3.8],[0,h+5]],-1.1,.2,tinte(cl,1));F.cruz(0,h+4.9,-.45,.9);sube(F,0,-.45,4.8,1,h+3.8,1.1);}
+}
 
 /* ---------- Datos del juego ---------- */
 const GR=[.2,.56],PU=[.62,.92],BL=[.5,.72];
@@ -3044,6 +3253,19 @@ const NPCS=[
   {id:'rutrafe',name:'El rütrafe',role:'Platero y armero del lof',shop:1,pos:[LOF.x+14,LOF.z-16],face:Math.PI,look:{model:'Barbarian',rules:[{h:BL,to:0x3a2a3a}],band:0xe8e8f0,h:1.8,noCape:true},say:'Mari mari. Hago joyas de plata, lanzas y corazas de cuero. ¿Qué necesitas?'},
   {id:'kimche',name:'El kimche',role:'Sabio y maestro del lof',train:1,pos:[LOF.x-16,LOF.z-14],face:Math.PI*.75,look:{model:'Mage',rules:[{h:PU,to:0x3a2a22}],band:0xd8d8e0,h:1.75},say:'Mari mari. El que sabe escuchar y practicar se vuelve fuerte. ¿Entrenamos?',say2:'Te traigo un compañero de práctica de tu nivel. Si ganas, aprendes el doble. También puedo ayudarte a ordenar tus habilidades.'},
   {id:'werken2',name:'El werken',role:'Encargos «Se busca»',board:1,pos:[LOF.x+20,LOF.z+2],face:-Math.PI/2,look:{model:'Rogue',rules:[{h:GR,to:0x2a2a44}],band:0xd8d8e0,h:1.75},say:'Traigo noticias de todo el territorio: hay bandidos que nadie ha podido detener.'},
+  {id:'carretero5',name:'Carretero',role:'Viaja a Talca',pos:[-194,238],face:Math.PI,travel:'talca',look:{model:'Barbarian',h:1.8},say:'Voy al sur por el camino real, hasta Talca. Allá ya es otoño de 1813 y empezó la guerra: hay soldados por todas partes. ¿Subes?',cerrado:'Voy a Talca, pero el camino está difícil. Primero ayuda en la misión principal hasta que hagan rendirse a los que molestan, y después te llevo.'},
+  {id:'carretero6',name:'Carretero',role:'Viaja a Santiago',pos:[-5,TZ-226],face:Math.PI/2,travel:'stgo',look:{model:'Barbarian',h:1.8},say:'Este es el camino real, el que une Santiago con el sur. ¿Volvemos a Santiago?'},
+  {id:'rosario',tal:1,name:'Rosario, la arriera',role:'Dueña de una tropa de mulas',pos:[7,TPLAZA.z+5],face:Math.PI,look:{model:'Rogue',h:1.68},
+    offer:['¡Buenos días, {n}! Soy Rosario. Con mis mulas llevo trigo, vino y cartas entre Santiago y el Maule.','Anoche unos cuatreros se llevaron parte de mi tropa. Sin mulas no hay pan para el pueblo.','Pregunta quién vio algo: el herrero de la calle del poniente, la lavandera del río Claro y el vigía del campamento.'],
+    done:['¡Vi la señal desde aquí! Los otros arrieros ya saben que el camino está libre.','Toma, esta manta es de las buenas: aguanta el frío y los golpes.','Si buscas aventuras, habla con el balsero del Maule. Dice que al otro lado, en Yerbas Buenas, pasó algo grande.'],after:'Mis mulas ya van camino a Santiago. En Talca siempre tendrás una amiga.'},
+  {id:'herrero_t',tal:1,name:'El herrero',role:'Herraduras y rejas',pos:[-26.5,TPLAZA.z+6],face:Math.PI/2,look:{model:'Barbarian',h:1.82},noticia:'Anoche un hombre me pidió cuatro herraduras de mula, muy apurado. Tenía barro del río Claro en las botas.',say:'Una mula necesita buenas herraduras para cruzar las piedras del Maule.'},
+  {id:'lavandera_t',tal:1,name:'La lavandera',role:'Orilla del río Claro',pos:[-194,TZ-82],face:-Math.PI/2,look:{model:'Rogue',h:1.62},noticia:'¡Sí las vi! Pasaron cuatro hombres con mulas cargadas, por la orilla del río Claro hacia el sur, donde están las viñas.',say:'El río Claro pasa al lado del pueblo. El Maule es otra cosa: ancho y con mucha corriente.'},
+  {id:'vigia_t',tal:1,name:'El vigía',role:'Campamento patriota',pos:[TCAMPO.x-6,TCAMPO.z-4],face:-Math.PI/2,look:{model:'Knight',h:1.82},noticia:'Vi humo de noche entre las viñas del poniente. Cuando las recuperes, sube al cerro y enciende la pira: así los arrieros sabrán que pueden pasar.',say:'El general Carrera llegó a Talca en abril. Desde aquí cuidamos los pasos del Maule.'},
+  {id:'balsero',tal:1,name:'El balsero',role:'Cruza gente y carga por el Maule',pos:[TBALSA.x-1.6,TBALSA.z+5],face:Math.PI,look:{model:'Barbarian',h:1.8},cruza:['Así que tú eres {n}, quien ayudó a Rosario.','Del otro lado del Maule está Yerbas Buenas. En abril, una columna patriota fue de noche a sorprender un campamento… y se llevó una sorpresa más grande.','¿Quieres ver cómo fue?'],say:'El Maule es ancho y traicionero. Primero ayuda a la gente de Talca, y después cruzamos.'},
+  {id:'fraile_t',name:'Fray Domingo',role:'Convento de San Agustín',pos:[TCONVENTO.x+5,TCONVENTO.z+THB+4],face:0,heal:1,look:{model:'Rogue_Hooded',h:1.75},say:'Talca nació junto a los agustinos: la villa se fundó aquí en 1742. Descansen un poco. (Tu equipo recupera toda la vida.)'},
+  {id:'armero_t',name:'La armera de Talca',role:'Armas y armaduras',shop:1,pos:[26.5,TPLAZA.z-10],face:-Math.PI/2,look:{model:'Barbarian',h:1.72},say:'¡Pase! Con tanta tropa en el pueblo, no paro de trabajar.'},
+  {id:'pregonero_t',name:'El pregonero',role:'Encargos «Se busca»',board:1,pos:[-9,TPLAZA.z+11],face:Math.PI*.8,look:{model:'Mage',h:1.75},say:'¡Atención, Talca! Se busca a los bandidos del Maule.'},
+  {id:'nino_t',name:'Jacinta',role:'Niña de Talca',pos:[4,TPLAZA.z-9],face:.4,look:{model:'Rogue',h:1.3},say:'¡Desde el cerro se ve todo el Maule! Si saltas desde arriba y abres el poncho, llegas casi hasta la plaza.'},
   {id:'centinela2',name:'Centinela',role:'Fuerte de la frontera',pos:[FUERTE.x,FUERTE.z+21],face:0,look:{model:'Knight',ropa:{gorro:'bicornio',c2:ORO,esc:ESC.realistas,pluma:0xf0c04a},h:1.85},say:'Este es un fuerte de la frontera. Al sur del Biobío está el territorio mapuche. Para cruzar con soldados, primero hay que hacer un parlamento con los lonkos.'}
 ];
 const FICHAS=[
@@ -3073,7 +3295,13 @@ const FICHAS=[
   {pos:[30,-14],t:'El primer escudo de Chile',q:['¿Quiénes estaban a los lados de la columna en el escudo de 1812?','Un hombre y una mujer indígenas','Un huemul y un cóndor','Dos soldados españoles'],d:'El primer escudo de Chile, de 1812, tenía una columna que representaba la libertad, con un hombre y una mujer indígenas a los lados. Arriba decía en latín «Después de las tinieblas, la luz».'},
   {pos:[-90,-14],t:'Fray Camilo Henríquez',q:['¿Qué periódico reemplazó a la Aurora de Chile en 1813?','El Monitor Araucano','El Diario del Rey','La Gaceta de Lima'],d:'Fray Camilo Henríquez escribía la Aurora de Chile. En abril de 1813 la reemplazó El Monitor Araucano. El nombre recordaba a los mapuche, porque los patriotas admiraban cómo habían defendido su libertad.'},
   {pos:[-30,-74],t:'El Instituto Nacional',q:['¿En qué año se fundó el Instituto Nacional?','En 1813','En 1541','En 1910'],d:'Se fundó el 10 de agosto de 1813 y reunió a varios colegios en uno solo. La idea fue de Manuel de Salas. En 1811 el Congreso ya había acordado que los estudiantes indígenas entraran a los colegios con los mismos derechos que los demás.'},
-  {pos:[90,46],t:'Iguales en el papel',q:['¿Qué declaró la Junta de Gobierno en febrero de 1811?','La igualdad entre indígenas y españoles','Que todos hablaran latín','Que Santiago cambiara de nombre'],d:'En febrero de 1811 la Junta declaró la igualdad entre indígenas y españoles. Juan Egaña la puso también en su proyecto de constitución. Pero en 1813 un reglamento ordenó juntar los pueblos de indios en villas y rematar las tierras que tenían en común.'}
+  {pos:[90,46],t:'Iguales en el papel',q:['¿Qué declaró la Junta de Gobierno en febrero de 1811?','La igualdad entre indígenas y españoles','Que todos hablaran latín','Que Santiago cambiara de nombre'],d:'En febrero de 1811 la Junta declaró la igualdad entre indígenas y españoles. Juan Egaña la puso también en su proyecto de constitución. Pero en 1813 un reglamento ordenó juntar los pueblos de indios en villas y rematar las tierras que tenían en común.'},
+  {pos:[-8,TPLAZA.z-12],t:'La fundación de Talca',q:['¿En qué año se fundó la villa de Talca?','En 1742','En 1541','En 1810'],d:'El gobernador José Antonio Manso de Velasco fundó Talca el 12 de mayo de 1742, junto a un convento de los agustinos. Partió con unas 15 manzanas ordenadas como un tablero.'},
+  {pos:[30,TPLAZA.z+20],t:'O\'Higgins, niño en Talca',q:['¿Quién vivió parte de su niñez en Talca?','Bernardo O\'Higgins','José Miguel Carrera','Francis Drake'],d:'Bernardo O\'Higgins pasó parte de su niñez en Talca, al cuidado de una familia de la ciudad. Hoy se puede visitar una casa de adobe de esa época: el Museo O\'Higginiano.'},
+  {pos:[TCAMPO.x+10,TCAMPO.z+4],t:'Talca, cuartel de los patriotas',q:['¿Quién llegó a Talca en abril de 1813 a preparar al ejército patriota?','José Miguel Carrera','Pedro de Valdivia','Mateo de Toro y Zambrano'],d:'En 1813 llegó desde el Perú una expedición a recuperar Chile para el rey. José Miguel Carrera viajó a Talca en abril y ahí reunió al ejército patriota. En octubre, la Junta de Gobierno también se trasladó a Talca.'},
+  {pos:[TPOSTA.x+4,TPOSTA.z-6],t:'Los arrieros',q:['¿En qué llevaban la carga los arrieros?','En mulas','En trenes','En camellos'],d:'Los arrieros guiaban tropas de mulas cargadas con trigo, vino, cueros y cartas. Por el Maule pasaba el camino que unía Santiago con Concepción.'},
+  {pos:[TBALSA.x+12,TBALSA.z-1],t:'El río Maule',q:['¿Por qué era importante el río Maule en 1813?','Porque separaba a los dos ejércitos','Porque ahí había una fábrica','Porque llevaba a Valparaíso'],d:'El Maule nace en la cordillera y llega al mar en Constitución. En abril de 1813 los patriotas estaban al norte del río y los realistas venían desde el sur. Parte de la tropa realista no quiso cruzarlo.'},
+  {pos:[22,TPLAZA.z+9],t:'La defensa de Talca, 1814',q:['¿Quién defendió Talca en marzo de 1814?','Carlos Spano','Joaquín Toesca','Samuel Johnston'],d:'En marzo de 1814 los realistas atacaron Talca, que tenía muy pocos defensores. El coronel Carlos Spano, nacido en España pero patriota, defendió la plaza con su bandera hasta el final. Hoy se le recuerda con respeto.'}
 ];
 const SIDE={
   patriotas:{giver:'nina',title:'Las hojas de Catalina',item:'hojas de cuaderno',
@@ -3089,11 +3317,11 @@ const SIDE={
     wait:'¿Encontraste mis piñones? Todavía me faltan.',done:'¡Mis piñones! Mi abuela los va a cocer para todos. Toma, te regalo 50 reales.',
     pos:[[-60,SZ-20],[-110,SZ-60],[-150,SZ-100],[-180,SZ-80],[-90,SZ+90]]}
 };
-const CHESTS=[[-200,-305],[300,60],[262,128],[-300,240],[120,-305],[-270,-150],[180,250],[-150,-340],[-250,SZ+120],[230,SZ+120],[-30,SZ+240],[-230,SZ-200],[150,SZ-300],[-120,SZ+200],[VX-260,-20],[VX+40,190],[VX+260,60],[VX-120,140]];
-const FAROLES=[{id:'plaza',name:'Plaza de Armas',pos:[16,-10]},{id:'puente',name:'Puente de Cal y Canto',pos:[-40,-212]},{id:'lucia',name:'Cumbre del Santa Lucía',pos:[HILL.x+5,HILL.z+5]},{id:'canada',name:'La Cañada',pos:[-60,226]},{id:'chimba',name:'La Chimba',pos:[-40,-292]},{id:'s_paso',sur:1,name:'Paso de la frontera',pos:[52,SZ-290]},{id:'s_vado',sur:1,name:'Vado del Biobío',pos:[104,SZ-188]},{id:'s_lof',sur:1,name:'Fogón del lof',pos:[24,SZ+48]},{id:'s_mira',sur:1,name:'Cerro mirador',pos:[MIRA.x+9,MIRA.z+9]},{id:'s_laguna',sur:1,name:'Laguna',pos:[LAGUNA.x-44,LAGUNA.z-8]},{id:'v_plaza',valpo:1,name:'Plaza del puerto',pos:[VPLAZA.x+12,VPLAZA.z-8]},{id:'v_castillo',valpo:1,name:'Castillo San José',pos:[CASTILLO.x+20,CASTILLO.z+26]},{id:'v_almendral',valpo:1,name:'El Almendral',pos:[VX+180,8]}];
+const CHESTS=[[-200,-305],[300,60],[262,128],[-300,240],[120,-305],[-270,-150],[180,250],[-150,-340],[-250,SZ+120],[230,SZ+120],[-30,SZ+240],[-230,SZ-200],[150,SZ-300],[-120,SZ+200],[VX-260,-20],[VX+40,190],[VX+260,60],[VX-120,140],[-60,TZ-262],[262,TZ+60],[TCERRO.x+9,TCERRO.z+8],[-178,TZ+92]];
+const FAROLES=[{id:'plaza',name:'Plaza de Armas',pos:[16,-10]},{id:'puente',name:'Puente de Cal y Canto',pos:[-40,-212]},{id:'lucia',name:'Cumbre del Santa Lucía',pos:[HILL.x+5,HILL.z+5]},{id:'canada',name:'La Cañada',pos:[-60,226]},{id:'chimba',name:'La Chimba',pos:[-40,-292]},{id:'s_paso',sur:1,name:'Paso de la frontera',pos:[52,SZ-290]},{id:'s_vado',sur:1,name:'Vado del Biobío',pos:[104,SZ-188]},{id:'s_lof',sur:1,name:'Fogón del lof',pos:[24,SZ+48]},{id:'s_mira',sur:1,name:'Cerro mirador',pos:[MIRA.x+9,MIRA.z+9]},{id:'s_laguna',sur:1,name:'Laguna',pos:[LAGUNA.x-44,LAGUNA.z-8]},{id:'v_plaza',valpo:1,name:'Plaza del puerto',pos:[VPLAZA.x+12,VPLAZA.z-8]},{id:'v_castillo',valpo:1,name:'Castillo San José',pos:[CASTILLO.x+20,CASTILLO.z+26]},{id:'v_almendral',valpo:1,name:'El Almendral',pos:[VX+180,8]},{id:'t_plaza',name:'Plaza de Talca',pos:[-6,TPLAZA.z+3]},{id:'t_cerro',name:'Cerro de la señal',pos:[TCERRO.x-1,TCERRO.z+9]},{id:'t_balsa',name:'Balseadero del Maule',pos:[TBALSA.x+9,TBALSA.z-12]},{id:'t_posta',name:'Posta de los arrieros',pos:[TPOSTA.x+4,TPOSTA.z+9]}];
 const CAMPS=[{x:60,z:-312,lvl:2,n:3},{x:-285,z:20,lvl:3,n:3},{x:305,z:150,lvl:4,n:3},{x:150,z:226,lvl:3,n:2},{x:-200,z:-318,lvl:5,n:3},{x:-120,z:-300,lvl:4,n:2},{x:-150,z:SZ+180,lvl:3,n:3,kind:'Cuatrero'},{x:235,z:SZ+40,lvl:4,n:3,kind:'Cuatrero'},{x:-250,z:SZ-30,lvl:5,n:3,kind:'Cuatrero'},{x:200,z:SZ-160,lvl:4,n:2,kind:'Cuatrero'},{x:-110,z:SZ-175,lvl:2,n:2,kind:'Cuatrero'},
-  {x:320,z:-340,lvl:7,n:4},{x:-315,z:300,lvl:6,n:4},{x:330,z:200,lvl:5,n:3},{x:250,z:SZ+255,lvl:7,n:4,kind:'Cuatrero'},{x:-255,z:SZ+90,lvl:8,n:4,kind:'Cuatrero'},{x:10,z:SZ-345,lvl:6,n:3,kind:'Dragón'},{x:-270,z:SZ-160,lvl:9,n:4,kind:'Cuatrero'},{x:VX-275,z:-12,lvl:5,n:3,kind:'Contrabandista'},{x:VX+120,z:150,lvl:6,n:3,kind:'Contrabandista'},{x:VX-60,z:210,lvl:8,n:4,kind:'Contrabandista'}];
-const WALKERS=[[[-30,-150],[-30,150]],[[30,-180],[30,180]],[[-200,90],[160,90]],[[-200,-90],[160,-90]],[[-150,-30],[-40,-30]],[[90,-150],[90,190]],[[-230,226],[170,226]],[[-60,-290],[60,-290]],
+  {x:320,z:-340,lvl:7,n:4},{x:-315,z:300,lvl:6,n:4},{x:330,z:200,lvl:5,n:3},{x:250,z:SZ+255,lvl:7,n:4,kind:'Cuatrero'},{x:-255,z:SZ+90,lvl:8,n:4,kind:'Cuatrero'},{x:10,z:SZ-345,lvl:6,n:3,kind:'Dragón'},{x:-270,z:SZ-160,lvl:9,n:4,kind:'Cuatrero'},{x:VX-275,z:-12,lvl:5,n:3,kind:'Contrabandista'},{x:VX+120,z:150,lvl:6,n:3,kind:'Contrabandista'},{x:VX-60,z:210,lvl:8,n:4,kind:'Contrabandista'},{x:-100,z:TZ-255,lvl:5,n:3,kind:'Cuatrero'},{x:180,z:TZ-225,lvl:6,n:3,kind:'Cuatrero'},{x:235,z:TZ+88,lvl:7,n:4,kind:'Cuatrero'},{x:-62,z:TZ+102,lvl:6,n:3,kind:'Salteador'}];
+const WALKERS=[[[27,TPLAZA.z-60],[27,TPLAZA.z+58]],[[-22,TPLAZA.z-80],[-22,TPLAZA.z+60]],[[-100,TPLAZA.z+22],[100,TPLAZA.z+22]],[[-60,TPLAZA.z-22],[90,TPLAZA.z-22]],[[-30,-150],[-30,150]],[[30,-180],[30,180]],[[-200,90],[160,90]],[[-200,-90],[160,-90]],[[-150,-30],[-40,-30]],[[90,-150],[90,190]],[[-230,226],[170,226]],[[-60,-290],[60,-290]],
   [[30,SZ+60],[110,SZ+125],{model:'Rogue',rules:[{h:GR,to:0x2a2a5a}],band:0xdadbe4}],[[-40,SZ+70],[-64,SZ+26],{model:'Mage',rules:[{h:PU,to:0x5a1a2a}],band:0xdadbe4}],
   [[PALIN.x-40,PALIN.z],[PALIN.x+40,PALIN.z],{model:'Rogue',rules:[{h:GR,to:0x7a2a2a}],weapon:'stick',band:0xdadbe4}],[[PALIN.x+40,PALIN.z+5],[PALIN.x-40,PALIN.z+5],{model:'Rogue',rules:[{h:GR,to:0x2a4a6a}],weapon:'stick',band:0xdadbe4}],
   [[60,SZ-110],[40,SZ+20],{model:'Barbarian',rules:[{h:BL,to:0x3a2a2a}],noCape:true,band:0xdadbe4}],[[-20,SZ+100],[120,SZ+190],{model:'Rogue_Hooded',rules:[{h:GR,to:0x4a3a5a}],noCape:true}]];
@@ -3159,6 +3387,7 @@ const ARMORS={
   cuero:{n:'Coleto de cuero',def:.18,price:170,lvl:3,ve:'coleto',d:'Chaqueta gruesa de cuero.'},
   casaca:{n:'Casaca reforzada y rodela',nm:'Coraza de cuero de lobo marino y rodela',def:.27,price:320,lvl:5,ve:'charreteras',shield:'Round_Shield',d:'Con escudo redondo si eres guerrero.'},
   makun_p:{n:'Makuñ del parlamento',def:.3,price:0,premio:1,lvl:1,ve:'manta',d:'Premio de la misión del parlamento de Arauco. Lo lleva quien sabe escuchar.'},
+  manta_t:{n:'Manta de arriero',def:.24,price:0,premio:1,lvl:1,ve:'manta',d:'Premio de la misión de Talca. Gruesa y firme, como las de los arrieros.'},
   coraza:{n:'Coraza de acero',nm:'Coraza doble de cuero y escudo',def:.36,price:540,lvl:7,ve:'coraza',shield:'Badge_Shield',d:'La mejor protección del juego.'}
 };
 const armorName=(id,fac)=>fac==='mapuche'&&ARMORS[id].nm||ARMORS[id].n;
@@ -3179,6 +3408,7 @@ const DF=()=>DIFF[OPT.diff]||DIFF.normal;
 
 /* ---------- Encargos «Se busca»: jefes opcionales repartidos por el mapa ---------- */
 const BOUNTIES=[
+  {id:'b9',name:'El Zorro del Maule',lvl:7,pos:[150,TZ-255],kind:'Cuatrero',d:'Jefe de cuatreros. Se esconde en los campos al norte de Talca y conoce todos los senderos.',r:260},
   {id:'b8',name:'El capitán Malasombra',lvl:8,pos:[VX-250,30],kind:'Contrabandista',d:'Jefe de los contrabandistas: esconde mercaderías en la caleta de Valparaíso.',r:300},
   {id:'b1',name:'El Cuervo del Mapocho',lvl:4,pos:[-250,-305],kind:'Salteador',d:'Asalta a los arrieros que llegan por La Chimba.',r:120},
   {id:'b2',name:'Doña Ventarrón',lvl:5,pos:[300,270],kind:'Salteador',d:'Roba gallinas y sacos de trigo en las chacras del sur de la ciudad.',r:160},
@@ -3398,7 +3628,7 @@ function groupGuide(){info('Cómo jugar en grupo','Multijugador · jefes de mund
   <div class="bty"><b>🎯 Daño a distancia: cazador</b> (Cazador, Werken). Dispara desde lejos y hace paradas perfectas.</div>
   <div class="bty"><b>❀ Sanador: hierbatero</b> (Hierbatero/a, Lawentuchefe). Cura al equipo y pone la barrera.</div>
   <p><b>4. Jefes de mundo 👑: mitos de Chile.</b> Son cuatro y están marcados en el mapa. Al vencer a cada uno por primera vez se cuenta su mito y ganas su poder para las casillas 3 y 4. Su vida es <b>compartida</b>: el daño de cada jugador cercano se suma. Cuando bajan a 2/3 y a 1/3 llaman refuerzos y se enfurecen. Al rendirse, todos los que pelearon reciben la recompensa. Vuelven a aparecer a los 3 minutos.</p>
-  ${WBOSS.map(w=>`<div class="bty"><b>👑 ${esc(w.name)}</b> · Nivel ${w.lvl} · ${w.r} reales<p>${esc(w.d)} (${{stgo:'Santiago',sur:'Wallmapu',valpo:'Valparaíso'}[zoneOf(w.pos[0],w.pos[1])]})</p></div>`).join('')}
+  ${WBOSS.map(w=>`<div class="bty"><b>👑 ${esc(w.name)}</b> · Nivel ${w.lvl} · ${w.r} reales<p>${esc(w.d)} (${ZNOM[zoneOf(w.pos[0],w.pos[1])]})</p></div>`).join('')}
   <p class="sub">Consejo: solo también se puede, pero conviene llegar con nivel ${WBOSS[0].lvl}+ y buena armadura, o bajar la dificultad en el Menú.</p>`);}
 /* botón de bloqueo en pantallas táctiles: mantener apretado */
 {const b=$('bBlock');const off=()=>{keys.__blk=false;};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();keys.__blk=true;});b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);}
@@ -3541,11 +3771,12 @@ const erng=(()=>{let s=7654321;return()=>(s=(s*16807)%2147483647)/2147483647;})(
 const de=a=>a[(erng()*a.length)|0];
 
 /* ---------- Barrios ---------- */
-function barrioDe(x,z){if(x<-1500)return 'valpo';if(z>1500)return 'wallmapu';if(z<-262)return 'chimba';
+function barrioDe(x,z){if(x<-1500)return 'valpo';if(z>1500)return 'wallmapu';if(z<-1500)return 'talca';if(z<-262)return 'chimba';
   if(Math.hypot(x-HILL.x,z-HILL.z)<HILL.r+12)return 'cerro';if(z<-205)return 'rio';
   if(z>192)return 'canada';if(x<-235||x>192)return 'chacras';
   if(z<-97)return 'norte';if(z>97)return 'sur';if(x<-97)return 'poniente';if(x>97)return 'oriente';return 'centro';}
 const BARRIO={
+  talca:{pared:[0xfffaf0,0xfff0d2,0xf6dcb0,0xffffff,0xf0c896],det:[0x3f6a4a,0x8a3a26,0x2f5f8a,0x6a4228],teja:[0xffd8c0,0xf0c0a8,0xffe8d8],suelo:0xffffff},
   centro:{pared:[0xfff6e0,0xffe08a,0xffd0a8,0xbfe4ff,0xffd2de,0xffffff],det:[0x3f78c4,0x9a4a2a,0x3f8a60,0x8a3048],teja:[0xffffff,0xfff0e8,0xf0dcd4],suelo:0xffffff},
   norte:{pared:[0xe88a58,0xe0a45a,0xd2744c,0xeebc78,0xf2cc92],det:[0x6a4228,0x2f7a7a,0x8a3426,0x4a5a30],teja:[0xc8b0a0,0xb8a498,0xd8bca8],suelo:0xf0c8a8},
   sur:{pared:[0xffffff,0xfffaf0,0xfff2d2],det:[0x2a72dc,0xdc4632,0x2fa45c,0xf0ac20],teja:[0xffe0c0,0xfff0d8,0xffd0b0],suelo:0xfff0cc},
@@ -3585,7 +3816,7 @@ const grande=new Lote(LOW?130:260,true),chico=new Lote(LOW?62:100,false),chicoS=
 const LIBRES=[[ARAUCO.x,ARAUCO.z,ARAUCO.r],[ARAUCO.x,ARAUCO.z+28,22],[CORTE.x,CORTE.z,8],...VCAJAS.map(c=>[...c,3]),...NPCS.map(n=>[...n.pos,3.6]),...FICHAS.map(f=>[...f.pos,2.6]),...FAROLES.map(f=>[...f.pos,4]),...CHESTS.map(c=>[...c,3.5]),...BOUNTIES.map(b=>[...b.pos,6]),...WBOSS.map(b=>[...b.pos,14]),
   ...CAMPS.map(c=>[c.x,c.z,7]),...Object.values(SIDE).flatMap(s=>s.pos.map(p=>[...p,3])),...Object.values(FAC).flatMap(f=>[[f.start[0],f.start[1],4],[...f.fight,8],[...f.boss.pos,9]])];
 const libre=(x,z,r=0)=>!LIBRES.some(l=>Math.hypot(x-l[0],z-l[1])<l[2]+r);
-const eAdd=(x,z,r)=>{if(x<-1500)return vAdd(x,z,r);if(z>1500)return sAdd(x,z,r);const k0=Math.floor((x-r-1)/20),k1=Math.floor((x+r+1)/20),j0=Math.floor((z-r-1)/20),j1=Math.floor((z+r+1)/20);for(let i=k0;i<=k1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;if(!EGRID.has(k))EGRID.set(k,[]);EGRID.get(k).push([x,z,r]);}};
+const eAdd=(x,z,r)=>{if(x<-1500)return vAdd(x,z,r);if(z>1500)return sAdd(x,z,r);if(z<-1500)return tAdd(x,z,r);const k0=Math.floor((x-r-1)/20),k1=Math.floor((x+r+1)/20),j0=Math.floor((z-r-1)/20),j1=Math.floor((z+r+1)/20);for(let i=k0;i<=k1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;if(!EGRID.has(k))EGRID.set(k,[]);EGRID.get(k).push([x,z,r]);}};
 
 /* ---------- Fachadas: 5 modelos. Una máscara dice qué se pinta con el color de la casa y qué con el del zócalo y las puertas ---------- */
 function fachada(h,dibuja){const w=512,S=LOW?.5:1;const mk=()=>{const c=document.createElement('canvas');c.width=w*S;c.height=h*S;const g=c.getContext('2d');g.scale(S,S);return g;};const a=mk(),m=mk();
@@ -3621,8 +3852,8 @@ const FACH=[
 /* cada casa recibe modelo, colores y alto según su barrio */
 for(const h of HOUSES){const b=barrioDe(h.x,h.z);h.b=BARRIO[b]?b:b==='canada'?'sur':'norte';const B=BARRIO[h.b],q=erng();h.c=de(B.pared);h.det=de(B.det);h.teja=de(B.teja);
   const p2={centro:.5,oriente:.22,poniente:.2,norte:.1,sur:0}[h.b];h.two=h.w>8&&erng()<p2;
-  h.mod=h.two?4:{centro:q<.35?0:q<.6?1:2,norte:q<.55?2:q<.75?1:3,sur:q<.5?3:q<.8?0:1,poniente:q<.5?0:q<.8?3:1,oriente:q<.45?1:q<.8?0:2}[h.b];
-  h.h=h.two?7.6+erng()*1:{centro:5,norte:4.1,sur:4.2,poniente:4.5,oriente:4.7}[h.b]+erng()*.9;h.th={centro:2.1,norte:2.6,sur:1.9,poniente:2.2,oriente:2.3}[h.b]+erng()*.5;
+  h.mod=h.two?4:{centro:q<.35?0:q<.6?1:2,norte:q<.55?2:q<.75?1:3,sur:q<.5?3:q<.8?0:1,talca:q<.45?3:q<.7?0:q<.86?1:2,poniente:q<.5?0:q<.8?3:1,oriente:q<.45?1:q<.8?0:2}[h.b];
+  h.h=h.two?7.6+erng()*1:{centro:5,norte:4.1,sur:4.2,talca:4,poniente:4.5,oriente:4.7}[h.b]+erng()*.9;h.th={centro:2.1,norte:2.6,sur:1.9,talca:2.4,poniente:2.2,oriente:2.3}[h.b]+erng()*.5;
   h.paja=h.b==='norte'&&!h.two&&erng()<.3;}
 for(const h of HOUSES)if(h.esp)Object.assign(h,h.esp,{two:false,paja:false});   // edificios con forma propia, en b7_edificios.js
 
@@ -3685,7 +3916,7 @@ function cosaEn(f,x,z,...r){if(!libre(x,z,.8))return;Lote.base=H(x,z);COSA[f](x,
 /* ---------- Cosas de cada casa, según el barrio ---------- */
 const TOLDO=[[0xe0483a,0xfff4e0],[0x2f86d0,0xfff4e0],[0xf2b52c,0xfff4e0],[0x3fa85a,0xfff4e0]];
 for(const h of HOUSES){if(h.esp)continue;const c=Math.cos(h.ry),s=Math.sin(h.ry),F=h.d/2;   // P(a,b): a a lo largo del frente, b hacia la calle
-  const P=(a,b)=>[h.x+c*a+s*(F+b),h.z-s*a+c*(F+b)];const enCalle=h.z<CANADA.z1&&h.z>-262;const pon=(L,g,a,y,b,sx,sy,sz,col,rx=0,rz=0)=>{const q=P(a,b);L.pon(g,q[0],y,q[1],sx,sy,sz,col,h.ry,rx,rz);};
+  const P=(a,b)=>[h.x+c*a+s*(F+b),h.z-s*a+c*(F+b)];const enCalle=h.z<CANADA.z1&&h.z>-262||h.b==='talca';const pon=(L,g,a,y,b,sx,sy,sz,col,rx=0,rz=0)=>{const q=P(a,b);L.pon(g,q[0],y,q[1],sx,sy,sz,col,h.ry,rx,rz);};
   const cosa=(f,a,b,...r)=>{const q=P(a,b);if(enCalle&&libre(q[0],q[1],.6))COSA[f](q[0],q[1],...r);};const w=h.w,al=h.h;
   if(h.two){for(const a of [-.297,0,.297]){const x=a*w;pon(grande,G.caja,x,al/2-.12,.42,1.75,.14,.85,0x8a5a36);pon(chico,G.caja,x,al/2+.72,.8,1.75,.09,.09,0x3a2c26);for(let k=0;k<7;k++)pon(chico,G.caja,x-.78+k*.26,al/2,.8,.05,.74,.05,0x3a2c26);
       if(erng()<.6)for(let k=0;k<4;k++){pon(chico,G.mata,x-.6+k*.4,al/2+.28,.88,.46,.42,.36,0x5fae3c);pon(chico,G.bola,x-.6+k*.4,al/2+.44,1,.2,.2,.2,de(FLOR));}}
@@ -3697,7 +3928,7 @@ for(const h of HOUSES){if(h.esp)continue;const c=Math.cos(h.ry),s=Math.sin(h.ry)
   if(h.b==='centro'){pon(chico,G.caja,.11*w,2.7,.3,.08,.08,.5,0x2a2a2e);pon(chico,G.caja,.11*w,2.25,.5,.3,.42,.3,0xffdf90);if(erng()<.45){cosa('maceta',-.12*w,.4);cosa('maceta',.12*w,.4);}}
   else if(h.b==='norte'){const q=erng();if(q<.3)cosa('lena',.3*w,.6,h.ry);else if(q<.5)cosa('barril',.36*w,.7);else if(q<.62)cosa('tinaja',.34*w,.7);if(erng()<.3)cosa('barril',.36*w-1.1,.7);
     pon(grande,G.caja,(erng()-.5)*w*.5,al+h.th*.35,-F-1.5,.7,1.7,.7,0xa8705a);}
-  else if(h.b==='sur'){   // corredor con pilares, típico de las casas de campo
+  else if(h.b==='sur'||h.b==='talca'){   // corredor con pilares, típico de las casas de campo
     if(erng()<.62){const n=Math.max(3,Math.round(w/2.6));for(let k=0;k<n;k++){const a=(k/(n-1)-.5)*(w-.4);pon(grande,G.caja,a,0,1.45,.2,al*.7,.2,h.det);pon(chico,G.caja,a,0,1.45,.36,.35,.36,0xd8ccb4);}pon(grande,G.caja,0,al*.79,.72,w,.14,2.2,0xc8603c,.2);pon(chico,G.caja,0,al*.67,1.45,w,.16,.18,h.det);
       if(erng()<.6)for(let k=0;k<7;k++){const a=(erng()-.5)*w;pon(chico,G.mata,a,al*.7-.1,1.55,.95,.55,.6,0x55a53a);for(let j=0;j<3;j++)pon(chico,G.bola,a+(erng()-.5)*.7,al*.7-.1+(erng()-.5)*.3,1.8,.2,.2,.2,0xff4f8a);}}
     for(let k=0;k<3;k++)if(erng()<.6)cosa('maceta',(erng()-.5)*w*.85,.45,0,.8+erng()*.4);}
@@ -3751,16 +3982,17 @@ for(const r of RUKAS){const R1=r.r*1.5+1.2;cosaEn('lena',r.x-1.5,r.z+R1+.6,erng(
   const F=[[0xc02c2c,0xf6ecd8],[0x23233f,0xe8c24a],[0x3a5a9a,0xf6ecd8]][RUKAS.indexOf(r)%3];for(const s of [-.85,.85]){chicoS.pon(G.caja,x+s,.7,z,1.4,1.3,.06,F[0]);for(const y of [.85,1.25,1.65])chico.pon(G.caja,x+s,y,z,1.42,.1,.09,F[1]);}Lote.base=0;for(const s of [-1.7,0,1.7])eAdd(x+s,z,.3);}
 
 /* ---------- Árboles: cada especie con su silueta ---------- */
-function especie(partes,tronco){const P=[],N=[],C=[],v=new THREE.Vector3(),c=new THREE.Color();
+function especie(partes,tronco,base=.55){const P=[],N=[],C=[],v=new THREE.Vector3(),c=new THREE.Color();
   const mete=(g,col,centro,a)=>{const q=g.index?g.toNonIndexed():g,p=q.attributes.position,n=q.attributes.normal;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);P.push(v.x,v.y,v.z);let s=1;if(centro){s=clamp(lerp(a[2],a[3],(v.y-a[0])/(a[1]-a[0])),.4,1.4);v.sub(centro).normalize();N.push(v.x,v.y,v.z);}else N.push(n.getX(i),n.getY(i),n.getZ(i));c.set(col);C.push(c.r*s,c.g*s,c.b*s);}};
   mete(new THREE.CylinderGeometry(tronco[0]*.6,tronco[0],tronco[1],6).translate(0,tronco[1]/2,0),tronco[2]);
   let y0=1e9,y1=-1e9,cy=0;for(const q of partes){y0=Math.min(y0,q[1]-q[4]);y1=Math.max(y1,q[1]+q[4]);cy+=q[1]/partes.length;}
   for(const [x,y,z,rx,ry,rz,col,suelta] of partes){const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=1+.3*(vnoise(v.x*2.1+x*3+9,v.y*2.1+v.z*1.9+z*3+9)-.5);p.setXYZ(i,v.x*n*rx+x,v.y*n*ry+y,v.z*n*rz+z);}
-    mete(g,col,suelta?new THREE.Vector3(0,y,0):new THREE.Vector3(x*.45,lerp(y,cy,.4)-.3,z*.45),[y0,y1,.55,1.22]);}
+    mete(g,col,suelta?new THREE.Vector3(0,y,0):new THREE.Vector3(x*.45,lerp(y,cy,.4)-.3,z*.45),[y0,y1,base,1.22]);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g;}
 const ESP={
   naranjo:especie([[0,3.3,0,2,1.8,2,0x4f9c38],[1.2,2.8,.5,1.3,1.1,1.3,0x5fae40],[-1,2.9,-.8,1.4,1.2,1.4,0x458c34]],[.24,2.3,0x7a5638]),
   alamo:especie([[0,4.4,0,1.35,3,1.35,0x5c9a34],[.15,8.4,.1,1.35,3.8,1.35,0x74b23e],[0,12.6,0,.85,3.2,.85,0x90c84c]],[.3,3,0x8a7a62]),
+  alamo_oro:especie([[0,4.4,0,1.35,3,1.35,0xffc94a],[.15,8.4,.1,1.35,3.8,1.35,0xecb62e],[0,12.6,0,.85,3.2,.85,0xf8d450]],[.3,3,0x8a7a62],.84),
   sauce:especie([[0,5.6,0,2.8,1.7,2.8,0x8cc048],[1.5,5.1,.9,1.8,1.3,1.8,0x9ccc54],[-1.4,5.2,-.8,1.8,1.3,1.8,0x82b444],...[0,1,2,3,4,5,6,7].map(k=>[Math.cos(k*.785)*(2.7+k%2*.5),3.5-k%3*.3,Math.sin(k*.785)*(2.7+k%2*.5),.62,2.1,.62,k%2?0xa4d25c:0x90c44c,1])],[.42,4.6,0x7a644a]),
   quillay:especie([[0,5.6,0,2.4,2,2.4,0x3f8038],[2,4.6,.6,1.8,1.4,1.8,0x4a9040],[-1.7,4.9,1.1,1.8,1.5,1.8,0x468a3c],[-.4,4.5,-2,1.9,1.4,1.8,0x387634]],[.42,4.2,0x6a4e38]),
   espino:especie([[0,3.3,0,2.5,.85,2.5,0xc8b43a],[1.7,2.9,.8,1.5,.7,1.5,0xf0c832],[-1.6,3,-.9,1.7,.7,1.6,0xdcc036],[.2,3.8,-.6,1.4,.6,1.4,0xffdc4a]],[.22,2.9,0x5a4434]),
@@ -3785,6 +4017,7 @@ for(const t of TREES){const q=erng(),campo=t.kind==='quillay'&&Math.hypot(t.x-HI
 const LADERA=[];for(let k=0;k<2000&&LADERA.length<(LOW?55:240);k++){const x=-60+erng()*400,z=-376-erng()*200,y=baseH(x,z);if(y<8||erng()>.35+.5*vnoise(x*.03,z*.03))continue;LADERA.push({x,z,s:.8+erng()*.7,esp:erng()<.6?'espino':'quillay'});}
 planta(TREES.concat(LADERA),'stgo',170);
 planta(STREES.map(t=>({...t,esp:t.kind})),'sur',170);
+planta(TTREES,'talca',170);
 
 /* ---------- Pasto: matas bajas, con el color de cada lugar ---------- */
 const mataGeo=(()=>{const p=[],c=[],n=LOW?6:10;for(let k=0;k<n;k++){const a=k*2.4+.3,r=.03+.2*((k*.618)%1),x=Math.cos(a)*r,z=Math.sin(a)*r,w=.034,dx=-Math.sin(a+.5)*w,dz=Math.cos(a+.5)*w,al=.27+(k%3)*.1,inc=.09+.11*(k%2),mx=x+Math.cos(a)*inc*.35,mz=z+Math.sin(a)*inc*.35;
@@ -3810,6 +4043,9 @@ siembra(LOW?16000:60000,'sur',()=>{const x=-300+erng()*560,z=SZ-200+erng()*440,y
 
 siembra(LOW?9000:26000,'valpo',()=>{const lx=-300+erng()*600,z=40+erng()*200,x=VX+lx,y=valpoH(x,z);if(y<2.5||y>58)return null;if(Math.hypot(x-CASTILLO.x,z-CASTILLO.z)<13)return null;
   if(erng()<.1)return{x,z,c:de([0xffd23c,0xffffff,0xff5a8a,0xff8a3a]),s:1,a:1.1};return{x,z,c:de([0x7cc044,0x92cc4c,0x68b040]),s:.6+erng()*.5,a:.8+erng()*.5};});
+
+siembra(LOW?11000:32000,'talca',()=>{const x=-205+erng()*490,lz=-282+erng()*400,z=TZ+lz;if(Math.abs(x)<112&&lz>-218&&lz<-42||Math.abs(x-caminoX(lz))<5||z>mauleZ(x)-34||x<claroX(lz)+12)return null;if(TVINAS.some(v=>x>v[0]-2&&x<v[2]+2&&lz>v[1]-2&&lz<v[3]+2)||enRisco(x,z)>.1)return null;
+  const t=TTRIGO.some(v=>x>v[0]&&x<v[2]&&lz>v[1]&&lz<v[3]);if(!t&&erng()>.2+1.3*vnoise(x*.09,z*.09))return null;return t?{x,z,c:de([0xf0c850,0xe8b840]),s:1.1+erng()*.4,a:1.5}:{x,z,c:erng()<.05?de([0xff8a3a,0xffffff]):de([0xd8b048,0xc89a3c,0xb8a848,0xa0a040]),s:.6+erng()*.5,a:.8+erng()*.6};});
 
 /* ---------- Palomas en la Plaza y gallinas en el barrio sur ----------
    Caminan, picotean y miran; si te acercas, la bandada vuela en círculo y se posa en otro lado.
@@ -3882,6 +4118,7 @@ function aveDibuja(a,i,dt){const M=AVES.M,vuela=a.m==='vuela',anda=Math.min(1,a.
   const pat=vuela?a.pat||0:0;for(const [n,l] of [[0,1],[1,-1]]){av_l.compose(av_p.set(l*.045,s?.135:.12,-.01),av_q.setFromEuler(av_e.set(pat*1.35-a.pic*.5+Math.sin(a.paso+(l>0?0:Math.PI))*.6*anda,0,0)),av_s.set(1,s?1.12:1,1)).premultiply(av_b);M.pata.setMatrixAt(i*2+n,av_l);}}
 function avesTick(dt,px,pz){if(ZONE!=='stgo')return;let cerca=false;AVES.forEach((a,i)=>{const d=Math.hypot(a.x-px,a.z-pz);if(d<(LOW?60:95))cerca=true;if(d>70&&a.m!=='vuela'&&a.listo)return;a.listo=1;aveTick(a,dt,px,pz);aveDibuja(a,i,dt);});
   for(const k in AVES.M){const m=AVES.M[k];m.visible=cerca;if(cerca)m.instanceMatrix.needsUpdate=true;}}
+cosasTalca();
 for(const [x,y,z] of NARANJAS)chico.pon(G.bola,x,y-.17,z,.34,.34,.34,0xf5921e);
 /* los lotes se cierran al final de b7_edificios.js, que les agrega rejas, molduras y tejas */
 
@@ -3894,6 +4131,7 @@ const AIRE={
   chimba:{sol:0xffe2ae,fs:3.05,cielo:0xf0f0d8,suelo:0xb09a50,fh:1.4,niebla:0xeee6c0,n0:120,n1:1500,alto:V3(.20,.50,.86),medio:V3(.56,.78,.92),hor:V3(.96,.92,.76)},
   cerro:{sol:0xfff4dc,fs:3,cielo:0xd0e6ff,suelo:0x98a468,fh:1.45,niebla:0xc8def2,n0:240,n1:3000,alto:V3(.12,.40,.88),medio:V3(.38,.68,.98),hor:V3(.80,.90,.98)},
   wallmapu:{sol:0xfff2cc,fs:2.75,cielo:0xd2ecec,suelo:0x7c8c58,fh:1.55,niebla:0xc2e0d4,n0:46,n1:720,alto:V3(.30,.52,.68),medio:V3(.56,.76,.80),hor:V3(.80,.91,.86)},
+  talca:{sol:0xffe2b4,fs:2.9,cielo:0xe6ecff,suelo:0xa88c58,fh:1.4,niebla:0xeee0cc,n0:110,n1:1300,alto:V3(.24,.44,.78),medio:V3(.56,.74,.92),hor:V3(.97,.88,.74)},
   valpo:{sol:0xfff2d0,fs:3.1,cielo:0xc0ecff,suelo:0xc0a880,fh:1.5,niebla:0xbce8f6,n0:140,n1:1500,alto:V3(.04,.42,.90),medio:V3(.26,.74,.98),hor:V3(.76,.94,.99)}};
 Object.assign(AIRE,{norte:AIRE.rio,sur:AIRE.canada,poniente:AIRE.centro,oriente:AIRE.cerro,chacras:AIRE.chimba});
 for(const a of new Set(Object.values(AIRE)))for(const k of ['sol','cielo','suelo','niebla'])a[k]=new THREE.Color(a[k]);
@@ -4000,7 +4238,7 @@ for(const h of HOUSES){if(h.esp)continue;const w=h.w,al=h.h,k=Math.min(1,w/9.2),
   else{pu(0);ve(-.297);ve(.297);for(const a of [-.297,0,.297])B.push({a:a*w,w:1.15,y0:al2,y1:al2+2.35,f:.18});}
   const HF=[...P,...V,...B,...(porton?[porton]:[]),...(tienda?[tienda]:[])];
   /* ¿es casa de esquina? el lado que da a la otra calle lleva ventanas y el techo termina en faldón */
-  const lado=s=>{if(Math.abs(Math.sin(h.ry)*Math.cos(h.ry))>.01||h.z>CANADA.z1||h.z<-262)return false;const x=h.x+Math.cos(h.ry)*s*w/2,z=h.z-Math.sin(h.ry)*s*w/2;return Math.abs(x-Math.round(x/P0)*P0)>HB-.1&&Math.abs(h.z-Math.round(h.z/P0)*P0)>HB-h.d;},P0=60,ci=lado(-1),cd=lado(1);
+  const tal=h.b==='talca',P0=tal?TP:60,hb=tal?THB:HB,z0=tal?TPLAZA.z:0,lado=s=>{if(Math.abs(Math.sin(h.ry)*Math.cos(h.ry))>.01||!tal&&(h.z>CANADA.z1||h.z<-262))return false;const x=h.x+Math.cos(h.ry)*s*w/2,z=h.z-Math.sin(h.ry)*s*w/2;return Math.abs(x-Math.round(x/P0)*P0)>hb-.1&&Math.abs(h.z-z0-Math.round((h.z-z0)/P0)*P0)>hb-h.d;},ci=lado(-1),cd=lado(1);
   const HL=()=>[{a:-h.d*.22,w:1.1,y0:1.05,y1:2.6},{a:h.d*.22,w:1.1,y0:1.05,y1:2.6},...(h.two?[{a:-h.d*.22,w:1.1,y0:al2+.7,y1:al2+2.2},{a:h.d*.22,w:1.1,y0:al2+.7,y1:al2+2.2}]:[])],izq=ci?HL():[],der=cd?HL():[];
   const F=cuerpo(h.x,h.z,h.ry,w,h.d,al,h.th,{col,teja:h.paja?0xd9b866:h.teja,frente:HF,atras:[{a:w*.2,w:1.2,y0:0,y1:2.3,rel:0x5a3e2a},{a:-w*.2,w:1,y0:1.1,y1:2.3}],izq,der,ci,cd,paja:h.paja});
   zocalo(F,w,HF,h.det);const inc=Math.atan2(h.th,h.d/2+.75),r0=-w/2-(ci?.75:.2),r1=w/2+(cd?.75:.2);if(!h.paja)F.tejitas(r0,r1,al,.75,inc);F.canes(-w/2,w/2,al,.75);
@@ -4222,11 +4460,13 @@ const puertaIg=(F,D,b,col,m='liso')=>{F.marco(D,b,.42,.2,col,m);F.caja('liso',D.
   F.poli('sillar',[[-13,.05,-35],[13,.05,-35],[13,.05,-9],[-13,.05,-9]],[0,1,0],tinte(0xd6cab2,1));
   ALTOS.push([-180,199.4,14,6.8,T,0,'x']);})();
 
+edificiosTalca();   // iglesia, cabildo y convento de Talca: están en b5_talca.js
+
 /* veredas de laja al pie de los edificios grandes y piso de los portales */
 for(const [x0,x1,z0,z1] of [[-23,23,-41,-37],[-38.7,-37,-23,23],[-83,-38.7,21,23],[-83,-38.7,-23,-21],[-23,23,37,40],[-23.3,-22.7,-83,-38],[22.7,23.3,-83,-38],[47,73,-97,-95.6],[51,69,83,84.4],[47,69,143,144.4],[16,46,253,255.5],[-135,-105,35.4,37],[-203,-157,202,204]]){const O=new Obra((x0+x1)/2,(z0+z1)/2),a=(x1-x0)/2,b=(z1-z0)/2;O.poli('sillar',[[-a,.05,-b],[a,.05,-b],[a,.05,b],[-a,.05,b]],[0,1,0],tinte(0xd6cab2,1));}
 for(const l of [grande,chico,chicoS])l.listo();   // cierra los lotes de b4_entorno.js: así las rejas y molduras no agregan dibujos aparte
-for(const b of EDIF.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));if(b.m!=='liso')g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setIndex(b.i);g.computeBoundingSphere();
-  const m=new THREE.Mesh(g,EMAT[b.m]);m.castShadow=m.receiveShadow=true;m.userData.entero=1;/* ya viene por cuadros: b6_fluidez.js no lo parte más */scene.add(m);ZOBJ.stgo.push(m);}EDIF.clear();
+for(const [k,b] of EDIF){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));if(b.m!=='liso')g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setIndex(b.i);g.computeBoundingSphere();
+  const m=new THREE.Mesh(g,EMAT[b.m]);m.castShadow=m.receiveShadow=true;m.userData.entero=1;/* ya viene por cuadros: b6_fluidez.js no lo parte más */scene.add(m);const zo=+k.split(',')[1]*ECEL<-1500?'talca':'stgo';m.visible=zo==='stgo';ZOBJ[zo].push(m);}EDIF.clear();
 /* =========================================================
    AIRE: rayos de sol entre los árboles del sur y del cerro, y polen que flota.
    Todo quieto en la memoria: el movimiento lo hace el dibujante, no cuesta cálculo por cuadro.
@@ -4263,7 +4503,7 @@ function aireTick(dt,lugar){const f=polen.material.uniforms.fu;f.value+=((POLEN[
    Un objeto que se mueve o que cambia después NO debe juntarse: ponerle userData.vivo=1
    (o tenerlo dentro de un grupo con userData.vivo).
    ========================================================= */
-for(const h of HORSES)h.g.userData.vivo=1;for(const s of SHIPS)s.g.userData.vivo=1;for(const g of GULLS)g.g.userData.vivo=1;for(const p of smokeP)p.m.userData.vivo=1;
+for(const h of HORSES)h.g.userData.vivo=1;for(const s of SHIPS)s.g.userData.vivo=1;for(const g of GULLS)g.g.userData.vivo=1;for(const p of smokeP)p.m.userData.vivo=1;TAL.balsa.userData.vivo=TAL.fuego.userData.vivo=1;
 /* material sin brillo: se ve casi igual que el estándar rugoso y cuesta cerca de la mitad por punto de pantalla */
 const MATES=new Map();
 function mate(m){if(!m.isMeshStandardMaterial||m.metalness>0||m.roughness<.7)return m;if(MATES.has(m))return MATES.get(m);
@@ -4350,7 +4590,7 @@ function audioTick(dt,zone,px,pz){if(!AC)return;audioInit();if(AC.state!=='runni
   if(MUS.next<now-1)MUS.next=now+.05;
   while(OPT.music&&MUS.next<now+.3){MUS.next+=schedBeat(MUS.next,zone);}
   if(!OPT.music)MUS.next=now+.1;
-  const rd=zone==='sur'?Math.abs(pz-(SZ-228)):Math.abs(pz+244);riverG.gain.value=lerp(riverG.gain.value,clamp(1-rd/70,0,1)*.06,.05);
+  const rd=zone==='sur'?Math.abs(pz-(SZ-228)):zone==='talca'?Math.min(Math.abs(pz-mauleZ(px))-25,Math.abs(px-claroX(pz-TZ))):Math.abs(pz+244);riverG.gain.value=lerp(riverG.gain.value,clamp(1-rd/70,0,1)*.06,.05);
   windG.gain.value=lerp(windG.gain.value,zone==='sur'?.05:.025,.02);
   if(!OPT.sfx)return;AMB.bird-=dt;if(AMB.bird<0){AMB.bird=(zone==='sur'?1.5:4)+rnd()*4;const t=now+.05,f=2200+rnd()*1600,n=2+(rnd()*3|0);
     for(let i=0;i<n;i++){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(f,t+i*.13);o.frequency.exponentialRampToValueAtTime(f*(1.25+rnd()*.3),t+i*.13+.08);env(o,t+i*.13,.01,.012,.11).connect(ambG);o.start(t+i*.13);o.stop(t+i*.13+.15);}}
@@ -4516,6 +4756,7 @@ function foeDown(f){f.state='down';f.t=0;f.c.play('Sit_Floor_Down',{once:true});
   gainXP(f.lvl*16);S.reales+=3+f.lvl*2;
   if(f.camp)f.camp.alive--;
   if(f.world)wbDown(f);
+  if(f.talca)talcaCae(f);
   if(f.pa)paCae(f);
   if(f.spar){gainXP(f.lvl*30);setTimeout(()=>flashBanner('¡Buen entrenamiento!','Ganaste experiencia extra'),600);}
   if(f.elite&&!f.elite.world&&!S.bounties.includes(f.elite.id)){const b=f.elite;S.bounties.push(b.id);setTimeout(()=>{S.reales+=b.r;gainXP(b.lvl*40);flashBanner('¡Encargo cumplido!',`${b.name} se rindió · +${b.r} reales`);SFX.lvl();refreshParty();save();},900);}
@@ -4585,9 +4826,11 @@ function interactTarget(){let best=null,bd=3.2;
   for(const n of npcs){const d=Math.hypot(n.x-pl.x,n.z-pl.z);if(d<bd){bd=d;best={kind:'npc',o:n,label:'Hablar con '+n.d.name};}}
   for(const c of chestObjs){if(c.open)continue;const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d<2.6&&d<bd){bd=d;best={kind:'chest',o:c,label:'Abrir cofre'};}}
   for(const f of farolObjs){const d=Math.hypot(f.x-pl.x,f.z-pl.z);if(d<3&&d<bd){bd=d;best={kind:'farol',o:f,label:S.faroles.includes(f.f.id)?(f.f.sur?'Descansar junto al fogón':'Descansar junto al farol'):(f.f.sur?'Encender fogón':'Encender farol')};}}
+  if(ZONE==='talca'&&ta().m===3&&Math.hypot(pl.x-TCERRO.x,pl.z-TCERRO.z)<3.6)best={kind:'senal',label:'Encender la señal'};
   return best;}
 function interact(){if(paused)return;const t=interactTarget();if(!t)return;
   if(t.kind==='npc')talk(t.o);
+  else if(t.kind==='senal')enciendeSenal();
   else if(t.kind==='chest'){const c=t.o;c.open=true;S.chests.push(c.i);SFX.chest();const r=25+((rnd()*35)|0);S.reales+=r;gainXP(40);burst(c.x,H(c.x,c.z)+1,c.z,0xffd66a,26,4,1.1);toast(`Cofre: +${r} reales y experiencia`);openLid(c);save();}
   else if(t.kind==='farol'){const f=t.o;if(!S.faroles.includes(f.f.id)){S.faroles.push(f.f.id);setFarol(f);burst(f.x,H(f.x,f.z)+3.6,f.z,0x8ad0ff,30,4,1.2);SFX.chest();toast((f.f.sur?'Fogón encendido: ':'Farol encendido: ')+f.f.name+'. Ya puedes viajar aquí desde el mapa.');}
     S.party.forEach(m=>m.hp=maxHp(m));refreshParty();SFX.heal();S.pos=[pl.x,pl.z+1.5,pl.face];save(true);toast('Partida guardada. Tu equipo recuperó toda la vida');}}
@@ -4616,17 +4859,19 @@ function talk(n){const d=n.d,F=FAC[S.fac];const c=n.c;c.g.rotation.y=Math.atan2(
       info('Lo que pasó de verdad','La primera imprenta de Chile','<p>La imprenta llegó a Valparaíso en noviembre de 1811, en la fragata Galloway, desde Estados Unidos. Con ella vinieron tres tipógrafos, entre ellos Samuel Burr Johnston.</p><p>El 13 de febrero de 1812 salió en Santiago el primer número de la <b>Aurora de Chile</b>, el primer periódico del país. Lo escribía fray Camilo Henríquez.</p><p>Antes, en Chile casi todo lo impreso llegaba de afuera. Con la imprenta, las ideas y las noticias empezaron a circular mucho más rápido.</p>');});
     if(V.imp===1)return openDlg(d,[d.wait+` (${V.cajas.length}/5)`]);
     return openDlg(d,[d.after]);}
+  if(d.tal)return hablaTalca(d);
+  if(d.travel==='talca'&&S.stage<5)return openDlg(d,[d.cerrado]);
   if(d.travel){return openDlg(d,[d.say],()=>travelTo(d.travel,zoneOf(n.x,n.z)));}
   if(d.shop){return openDlg(d,[d.say],()=>openShop(d));}
   if(d.train){return openDlg(d,[d.say],()=>openTrainer(d));}
   if(d.board){return openDlg(d,[d.say],()=>openBounties(d));}
   if(d.heal){return openDlg(d,[d.say],()=>{S.party.forEach(m=>m.hp=maxHp(m));SFX.heal();burst(pl.x,pl.y+1,pl.z,0x8af08a,16,3,.8);refreshParty();});}
   openDlg(d,[d.say||'Buenos días.']);}
-function travelTo(dest,desde){paused=true;fade(()=>{const p=dest==='sur'?[36,SZ-290,0]:dest==='valpo'?[VX+244,12,-Math.PI/2]:desde==='valpo'?[-148,229,Math.PI]:[-100,229,Math.PI];pl.x=p[0];pl.z=p[1];pl.face=p[2];pl.y=H(pl.x,pl.z);pl.vy=0;camS.yaw=pl.face+Math.PI;camTgt.set(pl.x,pl.y+1.4,pl.z);paused=false;flashBanner(dest==='sur'?'Río Biobío':dest==='valpo'?'Valparaíso':'Santiago',dest==='sur'?'La frontera del Wallmapu':dest==='valpo'?'El puerto del reino':'Vuelves a La Cañada');if(dest==='valpo')makeVCajas();});}
+function travelTo(dest,desde){paused=true;fade(()=>{const p=dest==='talca'?[0,TZ-224,0]:desde==='talca'?[-192,229,Math.PI]:dest==='sur'?[36,SZ-290,0]:dest==='valpo'?[VX+244,12,-Math.PI/2]:desde==='valpo'?[-148,229,Math.PI]:[-100,229,Math.PI];pl.x=p[0];pl.z=p[1];pl.face=p[2];pl.y=H(pl.x,pl.z);pl.vy=0;camS.yaw=pl.face+Math.PI;camTgt.set(pl.x,pl.y+1.4,pl.z);paused=false;flashBanner(dest==='talca'?'Talca':dest==='sur'?'Río Biobío':dest==='valpo'?'Valparaíso':'Santiago',dest==='talca'?'Otoño de 1813':dest==='sur'?'La frontera del Wallmapu':dest==='valpo'?'El puerto del reino':'Vuelves a La Cañada');if(dest==='valpo')makeVCajas();if(dest==='talca')talcaRivales();setZone(zoneOf(pl.x,pl.z));refreshQuest();});}
 function addMember(id,npc){if(S.party.some(m=>m.id===id))return;const lvl=Math.max(2,...S.party.map(m=>m.lvl));S.party.push(newMember(id,lvl));ensurePartyChars();
   if(npc)removeNPC(id);else removeNPC(id);burst(pl.x,pl.y+1,pl.z,0xffe08a,20,3,.9);SFX.lvl();
   toast(`${nm(id)} se une a tu equipo. Cámbialo con la tecla ${S.party.length} o tocando su retrato`);refreshParty();}
-function questTarget(){const pm=paMeta();if(pm)return pm;const F=FAC[S.fac];const g=NPCS.find(n=>n.id===F.giver);
+function questTarget(){if(ZONE==='talca'){const m=talcaMeta();if(m)return m;}const pm=paMeta();if(pm)return pm;const F=FAC[S.fac];const g=NPCS.find(n=>n.id===F.giver);
   if(S.stage===0||S.stage===2||S.stage===4)return{x:g.pos[0],z:g.pos[1],name:g.name};
   if(S.stage===1){let best=null,bd=1e9;for(const id of F.helpers){if(S.deliv.includes(id))continue;const n=NPCS.find(q=>q.id===id);const d=Math.hypot(n.pos[0]-pl.x,n.pos[1]-pl.z);if(d<bd){bd=d;best={x:n.pos[0],z:n.pos[1],name:n.name};}}return best;}
   if(S.stage===3)return{x:F.fight[0],z:F.fight[1],name:F.foe+'es'};
@@ -4674,6 +4919,7 @@ for(const s of SHIPS){const k=s.g.scale.x,ry=s.g.rotation.y,px=s.g.position.x,pz
 {const x=FUERTE.x,z=FUERTE.z,y=H(x,z),h=18;cajaT(x,z-h,37,1,y+4.7);cajaT(x-h,z,1,36,y+4.7);cajaT(x+h,z,1,36,y+4.7);cajaT(x-10.5,z+h,15,1,y+4.7);cajaT(x+10.5,z+h,15,1,y+4.7);cajaT(x+h-3,z+h-3,5.4,5.4,y+8.4,2.2);cajaT(x-6,z-6,14,9,y+4,2.4);}
 /* Fuerte de Arauco: muro, torres y casa */
 {const x=ARAUCO.x,z=ARAUCO.z,y=H(x,z);cajaT(x,z+19,30,1.2,y+4.4);cajaT(x,z+37,30,1.2,y+4.2);for(const s of [-15,15]){cajaT(x+s,z+28,1.2,18,y+4.2);cajaT(x+s,z+19,5,5,y+6,2);}cajaT(x,z+31,18,7,y+3.6,2.6);}
+for(const t of TTECHOS)cajaT(...t);   // Talca: iglesia, cabildo y convento
 function techo(x,z){const c=TECHO.get(Math.floor(x/20)+','+Math.floor(z/20));let m=-99;if(c)for(const b of c){if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)continue;let u=x-b.x,v=z-b.z;
   if(b.s){const q=u*b.c-v*b.s;v=u*b.s+v*b.c;u=q;if(Math.abs(u)>b.w/2||Math.abs(v)>b.d/2)continue;}
   const y=b.h+(b.th?b.th*(1-(b.eje==='x'?Math.abs(v)/(b.d+1.5):Math.abs(u)/(b.w+1.5))*2):0);if(y>m)m=y;}return m;}
@@ -4701,7 +4947,7 @@ function aguaTick(){const h=H(pl.x,pl.z);if(pl.ground&&h>-.7&&pl.y<h+.5&&!blocke
   pl.trepa=pl.sube=null;pl.x=pl.seco[0];pl.z=pl.seco[1];pl.y=H(pl.x,pl.z);pl.mx=pl.mz=pl.vy=0;pl.dash=0;pl.ground=true;pl.saltos=0;pl.pica=null;toast('¡Al agua! Volviste a la orilla');}
 /* los barcos suben y bajan con el mar, y su cubierta también */
 function barcosTick(){for(const s of SHIPS)for(const c of s.cajas)c.h=c.h0+s.g.position.y;}
-function choque(x,z,y,r){if(x<-1500||z>1500)return choqueZona(x,z,y,r);
+function choque(x,z,y,r){if(x<-1500||z>1500)return choqueZona(x,z,y,r);if(z<-1500)return choqueTalca(x,z,y,r);
   if(x<-330||x>360||z<-380||z>330)return true;
   if(!OTROS)OTROS=RECTS.slice(NCUADRAS).map(q=>[...q,Math.abs(q[2]-q[0])>200?4:techo((q[0]+q[2])/2,(q[1]+q[3])/2)>1?-9:2.7]);
   for(const q of OTROS)if(y<(q[4]===4&&!pl.ground?-9:q[4])&&x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
@@ -5029,6 +5275,42 @@ function burstAtk(){const m=activeM(),c=activeC(),k=KIT[m.id];if(m.energy<100||!
     case'field':{c.play('Spellcast_Long',{once:true,lock:.8});const flag=makeFlag(S.fac),fx=pl.x+Math.sin(pl.face)*1.5,fz=pl.z+Math.cos(pl.face)*1.5,fy=H(fx,fz);flag.position.set(fx,fy,fz);scene.add(flag);sacudir(.22);
       vfxSuelo(fx,fz,0x7af07a,8,10,1);vfxDomo(fx,fy,fz,0x8af0a0,8,10);vfxSuelo(fx,fz,0xd8ffc8,9,.7);chispas(fx,fy+.5,fz,{n:26,col:HOJAS,v:7,up:3,g:-2,life:1.4,size:.5,kind:2});pl.fields.push({x:fx,z:fz,t:10,flag,tick:0});SFX.heal();break;}
   }refreshSkills();}
+/* =========================================================
+   TALCA: viaje, misión «La señal del Maule» y paso a Yerbas Buenas
+   S.ta = {m: etapa, v: [vecinos ya consultados]}
+   m: 0 sin empezar · 1 preguntar a tres vecinos · 2 rescatar las mulas · 3 encender la señal
+      4 volver con Rosario · 5 cruzar el Maule · 6 terminada
+   ========================================================= */
+const TNOTICIAS=['herrero_t','lavandera_t','vigia_t'];
+const ta=()=>{const q=S.ta=S.ta||{};q.m=q.m||0;q.v=q.v||[];return q;};
+const TOBJ={0:()=>'Habla con Rosario, en la Plaza de Talca',1:q=>`Pregunta por las mulas en Talca: ${q.v.length}/3`,2:()=>'Rescata las mulas junto al río Claro',3:()=>'Trepa el cerro y enciende la señal',4:()=>'Vuelve con Rosario, en la Plaza de Talca',5:()=>'Habla con el balsero del Maule'};
+const talcaObj=()=>{const q=ta();return TOBJ[q.m]?TOBJ[q.m](q):'';};
+function talcaMarca(d){const q=ta();return d.id==='rosario'&&(!q.m||q.m===4)||q.m===1&&TNOTICIAS.includes(d.id)&&!q.v.includes(d.id)||d.id==='balsero'&&q.m===5;}
+/* hacia dónde ir, mientras el jugador esté en Talca */
+function talcaMeta(){const q=ta(),de=id=>{const n=NPCS.find(n=>n.id===id);return{x:n.pos[0],z:n.pos[1],name:n.name};};
+  if(!q.m||q.m===4)return de('rosario');if(q.m===1)return TNOTICIAS.filter(i=>!q.v.includes(i)).map(de).sort((a,b)=>Math.hypot(a.x-pl.x,a.z-pl.z)-Math.hypot(b.x-pl.x,b.z-pl.z))[0]||null;
+  if(q.m===2)return{x:TASALTO.x,z:TASALTO.z,name:'Las mulas'};if(q.m===3)return{x:TCERRO.x,z:TCERRO.z,name:'La señal'};if(q.m===5)return de('balsero');return null;}
+function talcaRivales(){if(ta().m!==2||foes.some(f=>f.talca))return;[[-3,-3,5,'Cuatrero'],[4,-2,5,'Cuatrero'],[-5,4,5,'Hondero'],[2,5,6,'Cuatrero',1]].forEach(([a,b,l,k,j])=>{spawnFoe(TASALTO.x+a,TASALTO.z+b,l,k,{jefe:!!j}).talca=1;});}
+function talcaCae(f){if(!f.talca||ta().m!==2||foes.some(o=>o.talca&&o.state!=='down'))return;setTimeout(()=>{if(ta().m!==2)return;ta().m=3;S.reales+=60;gainXP(120);flashBanner('¡Mulas a salvo!','Ahora, avisa desde el cerro');refreshQuest();save();},1200);}
+function enciendeSenal(){ta().m=4;SFX.chest();burst(TCERRO.x,H(TCERRO.x,TCERRO.z)+2,TCERRO.z,0xffb040,40,6,1.4);gainXP(100);flashBanner('¡Señal encendida!','Los arrieros la ven desde el camino');toast('Vuelve con Rosario. Desde aquí puedes planear hasta el pueblo');refreshQuest();save();}
+function hablaTalca(d){const q=ta();
+  if(d.id==='rosario'){
+    if(!q.m)return openDlg(d,d.offer,()=>{q.m=1;refreshQuest();save();});
+    if(q.m===4)return openDlg(d,d.done,()=>{q.m=5;S.reales+=120;gainXP(200);if(!S.inv.includes('manta_t'))S.inv.push('manta_t');refreshQuest();save();SFX.lvl();
+      info('Lo que pasó de verdad','Los arrieros y el camino a Talca',`<p>En 1813 no había camiones ni trenes. Los <b>arrieros</b> llevaban la carga en tropas de mulas y unían Santiago con el sur, pasando por el Maule.</p><p>Ese otoño empezó la guerra. En abril, <b>José Miguel Carrera</b> llegó a Talca y desde ahí preparó al ejército patriota.</p><p style="opacity:.8">Rosario, las mulas robadas y la señal del cerro son inventadas para el juego.</p><p>🧥 Ganaste la <b>Manta de arriero</b> y 120 reales. Póntela en el inventario.</p>`);});
+    return openDlg(d,[q.m===5||q.m===6?d.after:q.m===1?`¿Preguntaste por mis mulas? Habla con el herrero, la lavandera del río Claro y el vigía del campamento. (${q.v.length}/3)`:q.m===2?'¿Las tienen junto al río Claro? ¡Corre, antes de que se las lleven!':'¡Mis mulas volvieron solas a la posta! Falta la señal: la pira está arriba del cerro, al oriente.']);}
+  if(q.m===1&&TNOTICIAS.includes(d.id)&&!q.v.includes(d.id))return openDlg(d,[d.noticia],()=>{q.v.push(d.id);toast(`Noticias de las mulas: ${q.v.length}/3`);if(q.v.length>=3){q.m=2;talcaRivales();toast('Las tienen en las viñas del poniente, junto al río Claro');}refreshQuest();save();});
+  if(d.id==='balsero'&&q.m>=5)return openDlg(d,q.m===6?['¡Volviste! ¿Cruzamos otra vez el Maule?']:d.cruza,cruzaMaule);
+  openDlg(d,[d.say]);}
+/* La aventura vive en su propia página, en el mismo sitio. Si todavía no está publicada, el balsero espera. */
+async function cruzaMaule(){let hay=false;try{hay=(await fetch('amigos/index.html',{method:'HEAD'})).ok;}catch(e){}
+  if(!playing)return;
+  if(!hay)return info('Balseadero del Maule','El río viene crecido','<p>El balsero mira el agua y niega con la cabeza: hoy no se puede cruzar.</p><p>La aventura de <b>Yerbas Buenas</b> se abrirá aquí pronto.</p>');
+  S.pos=[pl.x,pl.z,pl.face];save();
+  info('La sorpresa de Yerbas Buenas','Aventura de 5 a 8 minutos, solo o con amigos',`<p>Es de noche, el 26 de abril de 1813. Una columna patriota cruzó el Maule para sorprender un campamento realista en Yerbas Buenas.</p><p>Tu partida queda guardada aquí. En la aventura juegas con un personaje aparte, del bando patriota.</p><div class="tops"><button class="opt" id="irYB">Cruzar a Yerbas Buenas</button></div>`);
+  $('irYB').onclick=()=>{location.href='amigos/index.html?desde=talca';};}
+/* al volver de la aventura: premio una sola vez por partida */
+function talcaPremio(){let ok=false;try{ok=localStorage.getItem('pv3d-yb')==='1';}catch(e){}if(!ok||ta().m!==5)return;ta().m=6;S.reales+=200;gainXP(300);save();refreshQuest();setTimeout(()=>{flashBanner('¡Cruzaste el Maule!','Yerbas Buenas · +200 reales');SFX.lvl();},1500);}
 
 /* ---------- HUD ---------- */
 let PORT={};
@@ -5038,11 +5320,11 @@ function refreshParty(){const el=$('party');el.innerHTML=S.party.map((m,i)=>{con
   const m=activeM();if(!m)return;const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;
   $('lv').innerHTML=`${esc(nm(m.id))} · <b>Nv. ${m.lvl}</b>`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;}
 function refreshSkills(){const m=activeM();if(!m)return;const k=KIT[m.id];$('sNm').textContent=k.skill.n;$('qNm').textContent=k.burst.n;}
-function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;if(paOn()){$('qt').textContent='El parlamento de Arauco';o=paObj();}$('qo').textContent=o;
-  const sd=SIDE[S.fac];const V=S.vp||{};$('qs').textContent=V.imp===1?`La imprenta del Galloway: ${(V.cajas||[]).length}/5 cajas`:S.side===1?`${sd.title}: ${S.sc.length}/5 ${sd.item}`:S.side===2?'':'';$('nf').textContent=`${S.fichas.length}/${FICHAS.length}`;
+function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;const tq=ZONE==='talca'&&talcaObj();if(tq){$('qt').textContent='La señal del Maule';o=tq;}else if(paOn()){$('qt').textContent='El parlamento de Arauco';o=paObj();}$('qo').textContent=o;
+  const sd=SIDE[S.fac];const V=S.vp||{};$('qs').textContent=tq?'':V.imp===1?`La imprenta del Galloway: ${(V.cajas||[]).length}/5 cajas`:S.side===1?`${sd.title}: ${S.sc.length}/5 ${sd.item}`:S.side===2?'':'';$('nf').textContent=`${S.fichas.length}/${FICHAS.length}`;
   for(const n of npcs){const d=n.d;let mk='',q=false;if(d.id===F.giver&&[0,2,4,7].includes(S.stage))mk='!';else if(paMarca(d.id))mk='!';else if(d.champ&&S.stage===5)mk='!';else if(F.helpers.includes(d.id)&&S.stage===1&&!S.deliv.includes(d.id))mk='!';
     else if(d.id===sd.giver&&(S.side===0||(S.side===1&&S.sc.length>=5))){mk='!';q=true;}
-    else if(d.vimp&&(!V.imp||(V.imp===1&&(V.cajas||[]).length>=5))){mk='!';q=true;}n.mk.textContent=mk;n.mk.classList.toggle('q',q);n.hasMk=!!mk;}
+    else if(d.vimp&&(!V.imp||(V.imp===1&&(V.cajas||[]).length>=5))){mk='!';q=true;}else if(d.tal&&talcaMarca(d)){mk='!';q=true;}n.mk.textContent=mk;n.mk.classList.toggle('q',q);n.hasMk=!!mk;}
   refreshParty();}
 const _p=new THREE.Vector3();
 function project(x,y,z){_p.set(x,y,z).project(camera);if(_p.z>1)return null;return[(_p.x*.5+.5)*innerWidth,(-_p.y*.5+.5)*innerHeight];}
@@ -5067,11 +5349,12 @@ let MB={x0:-340,z0:-390,x1:370,z1:340,s:1.6};
 let mapBase=document.createElement('canvas');
 const MB0=MB,mapBase0=mapBase,MBS={x0:-330,z0:SZ-390,x1:330,z1:SZ+310,s:1.6},mapBaseSur=document.createElement('canvas');
 const MBV={x0:VX-320,z0:-240,x1:VX+320,z1:270,s:1.6},mapBaseValpo=document.createElement('canvas');
-const fzone=f=>f.valpo?'valpo':f.sur?'sur':'stgo';
-const ZTIT={stgo:'Santiago, 1810',sur:'Wallmapu, 1810',valpo:'Valparaíso, 1810'};
+const MBT={x0:-250,z0:TZ-290,x1:310,z1:TZ+200,s:1.8},mapBaseTalca=document.createElement('canvas');
+const fzone=f=>zoneOf(f.pos[0],f.pos[1]);
+const ZTIT={stgo:'Santiago, 1810',sur:'Wallmapu, 1810',valpo:'Valparaíso, 1810',talca:'Talca y el río Maule, 1813'};
 let ZONE='stgo';
-function setZone(z){if(z===ZONE)return;ZONE=z;showZone(z);MB=z==='sur'?MBS:z==='valpo'?MBV:MB0;mapBase=z==='sur'?mapBaseSur:z==='valpo'?mapBaseValpo:mapBase0;
-  const t=document.querySelector('#map .mh b');if(t)t.textContent=ZTIT[z];$('mapHint').textContent=z==='sur'?'Toca un fogón encendido para viajar':'Toca un farol encendido para viajar';}
+function setZone(z){if(z===ZONE)return;ZONE=z;showZone(z);for(const m of CORDILLERA)m.position.z=z==='talca'?TZ:0;MB={sur:MBS,valpo:MBV,talca:MBT}[z]||MB0;mapBase={sur:mapBaseSur,valpo:mapBaseValpo,talca:mapBaseTalca}[z]||mapBase0;
+  const t=document.querySelector('#map .mh b');if(t)t.textContent=ZTIT[z];$('mapHint').textContent=z==='sur'?'Toca un fogón encendido para viajar':'Toca un farol encendido para viajar';if(playing)refreshQuest();}
 function paintMapValpo(){const B=MBV,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBaseValpo.width=W;mapBaseValpo.height=Hh;const g=mapBaseValpo.getContext('2d');
   const k=VTX/VG;g.fillStyle='#2a6aa8';g.fillRect(0,0,W,Hh);
   g.drawImage(valpoCanvas,(B.x0-(VGC.x-VG/2))*k,(B.z0-(VGC.z-VG/2))*k,(B.x1-B.x0)*k,(B.z1-B.z0)*k,0,0,W,Hh);
@@ -5081,6 +5364,15 @@ function paintMapValpo(){const B=MBV,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBas
   for(const h of VHOUSES){g.fillStyle='#'+h.c.toString(16).padStart(6,'0');g.fillRect((h.x-h.w/2-B.x0)*B.s,(h.z-h.d/2-B.z0)*B.s,h.w*B.s,h.d*B.s);}
   for(const s of SHIPS){g.fillStyle='#6a3a22';g.fillRect((s.g.position.x-2-B.x0)*B.s,(s.g.position.z-8-B.z0)*B.s,4*B.s,16*B.s);}}
 paintMapValpo();
+function paintMapTalca(){const B=MBT,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBaseTalca.width=W;mapBaseTalca.height=Hh;const g=mapBaseTalca.getContext('2d'),X=x=>(x-B.x0)*B.s,Z=z=>(z-B.z0)*B.s,k=TTX/TG;
+  g.drawImage(talcaCanvas,(B.x0-(TGC.x-TG/2))*k,(B.z0-(TGC.z-TG/2))*k,(B.x1-B.x0)*k,(B.z1-B.z0)*k,0,0,W,Hh);g.strokeStyle='#5f9aa8';g.lineJoin='round';
+  g.lineWidth=58*B.s;g.beginPath();for(let x=B.x0-40;x<=B.x1+40;x+=10)g.lineTo(X(x),Z(mauleZ(x)));g.stroke();g.lineWidth=18*B.s;g.beginPath();for(let lz=-300;lz<=130;lz+=10)g.lineTo(X(claroX(lz)),Z(TZ+lz));g.stroke();
+  for(const [r,c] of [[1,'rgba(176,140,74,.8)'],[.6,'rgba(150,118,72,.8)'],[.28,'rgba(196,166,110,.9)']]){g.fillStyle=c;g.beginPath();g.arc(X(TCERRO.x),Z(TCERRO.z),TCERRO.r*r*B.s,0,7);g.fill();}
+  for(const t of TTREES){g.fillStyle=t.kind==='alamo_oro'?'#d8a02c':'#5c7a34';g.beginPath();g.arc(X(t.x),Z(t.z),1.8*B.s,0,7);g.fill();}
+  g.fillStyle='#b5593a';for(const h of HOUSES)if(h.z<-1500){const v=Math.abs(Math.sin(h.ry))>.5,w=v?h.d:h.w,d=v?h.w:h.d;g.fillRect(X(h.x-w/2),Z(h.z-d/2),w*B.s,d*B.s);}
+  g.fillStyle='#f4ead2';for(const [x,z,w,d] of TTECHOS)g.fillRect(X(x-w/2),Z(z-d/2),w*B.s,d*B.s);g.fillStyle='#6b4a30';g.fillRect(X(TBALSA.x-3),Z(TBALSA.z),6*B.s,18*B.s);
+  g.font='700 15px Georgia';g.textAlign='center';g.lineWidth=3.5;g.strokeStyle='rgba(255,246,222,.85)';g.fillStyle='#24303a';for(const [t,x,z] of [['Plaza',TPLAZA.x,TPLAZA.z+15],['Iglesia',TIGLESIA.x,TIGLESIA.z],['San Agustín',TCONVENTO.x,TCONVENTO.z],['Río Maule',150,mauleZ(150)],['Río Claro',claroX(-60)+34,TZ-60],['Cerro de la señal',TCERRO.x,TCERRO.z+44],['Campamento',TCAMPO.x,TCAMPO.z-24],['Posta',TPOSTA.x,TPOSTA.z],['Balseadero',TBALSA.x+38,TBALSA.z+4],['Viñas',-160,TZ-2]]){g.strokeText(t,X(x),Z(z));g.fillText(t,X(x),Z(z));}}
+paintMapTalca();
 function paintMapSur(){const B=MBS,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBaseSur.width=W;mapBaseSur.height=Hh;const g=mapBaseSur.getContext('2d');
   const X=x=>(x-B.x0)*B.s,Z=z=>(z-B.z0)*B.s,k=STX/SG;
   g.drawImage(surCanvas,(B.x0-(SGC.x-SG/2))*k,(B.z0-(SGC.z-SG/2))*k,(B.x1-B.x0)*k,(B.z1-B.z0)*k,0,0,W,Hh);
@@ -5158,8 +5450,8 @@ $('mMus').onclick=()=>{OPT.music=!OPT.music;saveOpt();refreshMenuOpts();};
 $('mSfx').onclick=()=>{OPT.sfx=!OPT.sfx;saveOpt();refreshMenuOpts();};
 $('mAlbum').onclick=()=>{$('menuP').classList.add('hide');paused=false;showAlbum();};
 $('pFichas').onpointerdown=e=>{e.stopPropagation();if(playing&&!paused)showAlbum();};
-function showAlbum(){if(document.pointerLockElement)document.exitPointerLock();const ZDONDE={stgo:'en Santiago',sur:'en el Wallmapu',valpo:'en Valparaíso'};const grp=(z)=>FICHAS.map((f,i)=>[f,i]).filter(([f])=>zoneOf(f.pos[0],f.pos[1])===z).map(([f,i])=>S.fichas.includes(i)?`<div class="alb"><b>${esc(f.t)}</b><p>${esc(f.d)}</p></div>`:`<div class="alb no"><b>???</b><p>Todavía no la encuentras. Búscala ${ZDONDE[z]}: brilla de color celeste.</p></div>`).join('');
-  info('Álbum de historia',`${S.fichas.length} de ${FICHAS.length} fichas descubiertas`,`<div class="albh">Santiago</div>${grp('stgo')}<div class="albh">Wallmapu, al sur del Biobío</div>${grp('sur')}<div class="albh">Valparaíso, el puerto</div>${grp('valpo')}`);}
+function showAlbum(){if(document.pointerLockElement)document.exitPointerLock();const ZDONDE={stgo:'en Santiago',sur:'en el Wallmapu',valpo:'en Valparaíso',talca:'en Talca'};const grp=(z)=>FICHAS.map((f,i)=>[f,i]).filter(([f])=>zoneOf(f.pos[0],f.pos[1])===z).map(([f,i])=>S.fichas.includes(i)?`<div class="alb"><b>${esc(f.t)}</b><p>${esc(f.d)}</p></div>`:`<div class="alb no"><b>???</b><p>Todavía no la encuentras. Búscala ${ZDONDE[z]}: brilla de color celeste.</p></div>`).join('');
+  info('Álbum de historia',`${S.fichas.length} de ${FICHAS.length} fichas descubiertas`,`<div class="albh">Santiago</div>${grp('stgo')}<div class="albh">Wallmapu, al sur del Biobío</div>${grp('sur')}<div class="albh">Valparaíso, el puerto</div>${grp('valpo')}<div class="albh">Talca y el río Maule</div>${grp('talca')}`);}
 $('mHelp').onclick=()=>{$('menuP').classList.add('hide');paused=false;showHelp();};
 $('mExit').onclick=()=>{S.pos=[pl.x,pl.z,pl.face];save();$('menuP').classList.add('hide');exitToTitle();};
 function exitToTitle(){playing=false;paused=false;
@@ -5217,7 +5509,7 @@ let titleA=0;
 function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-(loop.last||now))/1000));loop.last=now;T+=dt;WIND.value=T;
   if(!playing){entornoTick(dt,VISTA.on?VISTA.x:0,VISTA.on?VISTA.z:0);if(ZONE==='sur')surTick(dt);audioTick(dt,ZONE,0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
     for(const n of npcs)n.c.update(dt);moverSol(camera.position.x,0,camera.position.z);if(VISTA.on){vistaTick(dt);vistaDibuja();}else dibujar();return;}
-  tomarMouse();setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);
+  tomarMouse();setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);talcaTick(dt);
   chicosTick(dt,pl.x,pl.z);adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
   if(!paused){updPlayer(dt);mythTick(dt);}updBlock(dt);
   if(!paused){for(const m of S.party){if(m.cd>0)m.cd=Math.max(0,m.cd-dt);}updShots(dt);updFields(dt);}
@@ -5268,12 +5560,12 @@ function startGame(fac,keep,opt){if(!keep){S=fresh(fac);Object.assign(S,opt);}S.
   if(!S.party.length)S.party=[newMember(F.hero,2)];
   $('title').classList.add('hide');$('hud').classList.remove('hide');
   for(const n of npcs){n.c.dispose();n.el.remove();}npcs=[];
-  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();paRivales();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
+  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();paRivales();talcaRivales();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
   const st=S.pos||F.start;pl.x=st[0];pl.z=st[1];pl.face=st[2]||0;pl.y=H(pl.x,pl.z);camS.yaw=pl.face+Math.PI;
   for(const m of S.party){const c=partyChars[m.id];c.visible=false;}
   if(!S.party[S.active]||S.party[S.active].hp<=0)S.active=Math.max(0,S.party.findIndex(m=>m.hp>0));
   activeC().visible=true;playing=true;paused=false;refreshQuest();refreshSkills();S.tree=S.tree||[];S.mslot=S.mslot||[null,null];drawSbar();refreshKeyHints();
-  camTgt.set(pl.x,pl.y+1.4,pl.z);pl.mx=pl.mz=pl.vy=0;pl.trepa=pl.sube=null;hacerVuelo();
+  camTgt.set(pl.x,pl.y+1.4,pl.z);pl.mx=pl.mz=pl.vy=0;pl.trepa=pl.sube=null;hacerVuelo();if(keep)talcaPremio();
   if(!keep)setTimeout(()=>{info(F.introTitle,F.name,introHTML(true),()=>{info('Cómo se juega','',`${helpHTML()}<p>Busca el <b style="color:#f6d98a">!</b> amarillo y sigue el rayo de luz dorada: te lleva a tu misión.</p>`,()=>{if(!isTouch)$('lock').classList.remove('hide');});});$('iOk').textContent='¡Vamos!';flashBanner(F.place,F.year);},300);
   else if(!isTouch)$('lock').classList.remove('hide');
   save();}
@@ -5361,7 +5653,7 @@ function equip(kind,id){if(kind==='w')S.eq.w=id;else S.eq.a=id;buildHero();tone(
 function openBounties(d){paused=true;if(document.pointerLockElement)document.exitPointerLock();
   const done=S.bounties.length;info('Se busca',`${done} de ${BOUNTIES.length} encargos cumplidos · Puedes hacerlos en cualquier orden`,
     '<p>Bandidos que nadie ha podido detener. Están marcados con ★ en el mapa. Cuando pierden, se rinden y te dan la recompensa.</p>'+
-    BOUNTIES.map(b=>{const ok=S.bounties.includes(b.id);return `<div class="bty${ok?' done':''}"><b>${ok?'✓ ':'★ '}${esc(b.name)}</b> · Nivel ${b.lvl} · ${b.r} reales<p>${esc(b.d)} (${{stgo:'Santiago',sur:'Wallmapu',valpo:'Valparaíso'}[zoneOf(b.pos[0],b.pos[1])]})</p></div>`;}).join(''));}
+    BOUNTIES.map(b=>{const ok=S.bounties.includes(b.id);return `<div class="bty${ok?' done':''}"><b>${ok?'✓ ':'★ '}${esc(b.name)}</b> · Nivel ${b.lvl} · ${b.r} reales<p>${esc(b.d)} (${ZNOM[zoneOf(b.pos[0],b.pos[1])]})</p></div>`;}).join(''));}
 /* =========================================================
    TU PERSONAJE EN GRANDE: menú de inicio, creación de personaje e inventario.
    Los tres usan la misma VISTA: el personaje en el MIRADOR (c8_mirador.js), un paisaje aparte del mundo del juego,

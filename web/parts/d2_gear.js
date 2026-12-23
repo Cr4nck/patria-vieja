@@ -32,6 +32,7 @@ const ARMORS={
   cuero:{n:'Coleto de cuero',def:.18,price:170,lvl:3,ve:'coleto',d:'Chaqueta gruesa de cuero.'},
   casaca:{n:'Casaca reforzada y rodela',nm:'Coraza de cuero de lobo marino y rodela',def:.27,price:320,lvl:5,ve:'charreteras',shield:'Round_Shield',d:'Con escudo redondo si eres guerrero.'},
   makun_p:{n:'Makuñ del parlamento',def:.3,price:0,premio:1,lvl:1,ve:'manta',d:'Premio de la misión del parlamento de Arauco. Lo lleva quien sabe escuchar.'},
+  manta_t:{n:'Manta de arriero',def:.24,price:0,premio:1,lvl:1,ve:'manta',d:'Premio de la misión de Talca. Gruesa y firme, como las de los arrieros.'},
   coraza:{n:'Coraza de acero',nm:'Coraza doble de cuero y escudo',def:.36,price:540,lvl:7,ve:'coraza',shield:'Badge_Shield',d:'La mejor protección del juego.'}
 };
 const armorName=(id,fac)=>fac==='mapuche'&&ARMORS[id].nm||ARMORS[id].n;
@@ -52,6 +53,7 @@ const DF=()=>DIFF[OPT.diff]||DIFF.normal;
 
 /* ---------- Encargos «Se busca»: jefes opcionales repartidos por el mapa ---------- */
 const BOUNTIES=[
+  {id:'b9',name:'El Zorro del Maule',lvl:7,pos:[150,TZ-255],kind:'Cuatrero',d:'Jefe de cuatreros. Se esconde en los campos al norte de Talca y conoce todos los senderos.',r:260},
   {id:'b8',name:'El capitán Malasombra',lvl:8,pos:[VX-250,30],kind:'Contrabandista',d:'Jefe de los contrabandistas: esconde mercaderías en la caleta de Valparaíso.',r:300},
   {id:'b1',name:'El Cuervo del Mapocho',lvl:4,pos:[-250,-305],kind:'Salteador',d:'Asalta a los arrieros que llegan por La Chimba.',r:120},
   {id:'b2',name:'Doña Ventarrón',lvl:5,pos:[300,270],kind:'Salteador',d:'Roba gallinas y sacos de trigo en las chacras del sur de la ciudad.',r:160},

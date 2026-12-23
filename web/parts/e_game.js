@@ -45,7 +45,7 @@ function audioTick(dt,zone,px,pz){if(!AC)return;audioInit();if(AC.state!=='runni
   if(MUS.next<now-1)MUS.next=now+.05;
   while(OPT.music&&MUS.next<now+.3){MUS.next+=schedBeat(MUS.next,zone);}
   if(!OPT.music)MUS.next=now+.1;
-  const rd=zone==='sur'?Math.abs(pz-(SZ-228)):Math.abs(pz+244);riverG.gain.value=lerp(riverG.gain.value,clamp(1-rd/70,0,1)*.06,.05);
+  const rd=zone==='sur'?Math.abs(pz-(SZ-228)):zone==='talca'?Math.min(Math.abs(pz-mauleZ(px))-25,Math.abs(px-claroX(pz-TZ))):Math.abs(pz+244);riverG.gain.value=lerp(riverG.gain.value,clamp(1-rd/70,0,1)*.06,.05);
   windG.gain.value=lerp(windG.gain.value,zone==='sur'?.05:.025,.02);
   if(!OPT.sfx)return;AMB.bird-=dt;if(AMB.bird<0){AMB.bird=(zone==='sur'?1.5:4)+rnd()*4;const t=now+.05,f=2200+rnd()*1600,n=2+(rnd()*3|0);
     for(let i=0;i<n;i++){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(f,t+i*.13);o.frequency.exponentialRampToValueAtTime(f*(1.25+rnd()*.3),t+i*.13+.08);env(o,t+i*.13,.01,.012,.11).connect(ambG);o.start(t+i*.13);o.stop(t+i*.13+.15);}}
@@ -211,6 +211,7 @@ function foeDown(f){f.state='down';f.t=0;f.c.play('Sit_Floor_Down',{once:true});
   gainXP(f.lvl*16);S.reales+=3+f.lvl*2;
   if(f.camp)f.camp.alive--;
   if(f.world)wbDown(f);
+  if(f.talca)talcaCae(f);
   if(f.pa)paCae(f);
   if(f.spar){gainXP(f.lvl*30);setTimeout(()=>flashBanner('¡Buen entrenamiento!','Ganaste experiencia extra'),600);}
   if(f.elite&&!f.elite.world&&!S.bounties.includes(f.elite.id)){const b=f.elite;S.bounties.push(b.id);setTimeout(()=>{S.reales+=b.r;gainXP(b.lvl*40);flashBanner('¡Encargo cumplido!',`${b.name} se rindió · +${b.r} reales`);SFX.lvl();refreshParty();save();},900);}
@@ -280,9 +281,11 @@ function interactTarget(){let best=null,bd=3.2;
   for(const n of npcs){const d=Math.hypot(n.x-pl.x,n.z-pl.z);if(d<bd){bd=d;best={kind:'npc',o:n,label:'Hablar con '+n.d.name};}}
   for(const c of chestObjs){if(c.open)continue;const d=Math.hypot(c.x-pl.x,c.z-pl.z);if(d<2.6&&d<bd){bd=d;best={kind:'chest',o:c,label:'Abrir cofre'};}}
   for(const f of farolObjs){const d=Math.hypot(f.x-pl.x,f.z-pl.z);if(d<3&&d<bd){bd=d;best={kind:'farol',o:f,label:S.faroles.includes(f.f.id)?(f.f.sur?'Descansar junto al fogón':'Descansar junto al farol'):(f.f.sur?'Encender fogón':'Encender farol')};}}
+  if(ZONE==='talca'&&ta().m===3&&Math.hypot(pl.x-TCERRO.x,pl.z-TCERRO.z)<3.6)best={kind:'senal',label:'Encender la señal'};
   return best;}
 function interact(){if(paused)return;const t=interactTarget();if(!t)return;
   if(t.kind==='npc')talk(t.o);
+  else if(t.kind==='senal')enciendeSenal();
   else if(t.kind==='chest'){const c=t.o;c.open=true;S.chests.push(c.i);SFX.chest();const r=25+((rnd()*35)|0);S.reales+=r;gainXP(40);burst(c.x,H(c.x,c.z)+1,c.z,0xffd66a,26,4,1.1);toast(`Cofre: +${r} reales y experiencia`);openLid(c);save();}
   else if(t.kind==='farol'){const f=t.o;if(!S.faroles.includes(f.f.id)){S.faroles.push(f.f.id);setFarol(f);burst(f.x,H(f.x,f.z)+3.6,f.z,0x8ad0ff,30,4,1.2);SFX.chest();toast((f.f.sur?'Fogón encendido: ':'Farol encendido: ')+f.f.name+'. Ya puedes viajar aquí desde el mapa.');}
     S.party.forEach(m=>m.hp=maxHp(m));refreshParty();SFX.heal();S.pos=[pl.x,pl.z+1.5,pl.face];save(true);toast('Partida guardada. Tu equipo recuperó toda la vida');}}
@@ -311,17 +314,19 @@ function talk(n){const d=n.d,F=FAC[S.fac];const c=n.c;c.g.rotation.y=Math.atan2(
       info('Lo que pasó de verdad','La primera imprenta de Chile','<p>La imprenta llegó a Valparaíso en noviembre de 1811, en la fragata Galloway, desde Estados Unidos. Con ella vinieron tres tipógrafos, entre ellos Samuel Burr Johnston.</p><p>El 13 de febrero de 1812 salió en Santiago el primer número de la <b>Aurora de Chile</b>, el primer periódico del país. Lo escribía fray Camilo Henríquez.</p><p>Antes, en Chile casi todo lo impreso llegaba de afuera. Con la imprenta, las ideas y las noticias empezaron a circular mucho más rápido.</p>');});
     if(V.imp===1)return openDlg(d,[d.wait+` (${V.cajas.length}/5)`]);
     return openDlg(d,[d.after]);}
+  if(d.tal)return hablaTalca(d);
+  if(d.travel==='talca'&&S.stage<5)return openDlg(d,[d.cerrado]);
   if(d.travel){return openDlg(d,[d.say],()=>travelTo(d.travel,zoneOf(n.x,n.z)));}
   if(d.shop){return openDlg(d,[d.say],()=>openShop(d));}
   if(d.train){return openDlg(d,[d.say],()=>openTrainer(d));}
   if(d.board){return openDlg(d,[d.say],()=>openBounties(d));}
   if(d.heal){return openDlg(d,[d.say],()=>{S.party.forEach(m=>m.hp=maxHp(m));SFX.heal();burst(pl.x,pl.y+1,pl.z,0x8af08a,16,3,.8);refreshParty();});}
   openDlg(d,[d.say||'Buenos días.']);}
-function travelTo(dest,desde){paused=true;fade(()=>{const p=dest==='sur'?[36,SZ-290,0]:dest==='valpo'?[VX+244,12,-Math.PI/2]:desde==='valpo'?[-148,229,Math.PI]:[-100,229,Math.PI];pl.x=p[0];pl.z=p[1];pl.face=p[2];pl.y=H(pl.x,pl.z);pl.vy=0;camS.yaw=pl.face+Math.PI;camTgt.set(pl.x,pl.y+1.4,pl.z);paused=false;flashBanner(dest==='sur'?'Río Biobío':dest==='valpo'?'Valparaíso':'Santiago',dest==='sur'?'La frontera del Wallmapu':dest==='valpo'?'El puerto del reino':'Vuelves a La Cañada');if(dest==='valpo')makeVCajas();});}
+function travelTo(dest,desde){paused=true;fade(()=>{const p=dest==='talca'?[0,TZ-224,0]:desde==='talca'?[-192,229,Math.PI]:dest==='sur'?[36,SZ-290,0]:dest==='valpo'?[VX+244,12,-Math.PI/2]:desde==='valpo'?[-148,229,Math.PI]:[-100,229,Math.PI];pl.x=p[0];pl.z=p[1];pl.face=p[2];pl.y=H(pl.x,pl.z);pl.vy=0;camS.yaw=pl.face+Math.PI;camTgt.set(pl.x,pl.y+1.4,pl.z);paused=false;flashBanner(dest==='talca'?'Talca':dest==='sur'?'Río Biobío':dest==='valpo'?'Valparaíso':'Santiago',dest==='talca'?'Otoño de 1813':dest==='sur'?'La frontera del Wallmapu':dest==='valpo'?'El puerto del reino':'Vuelves a La Cañada');if(dest==='valpo')makeVCajas();if(dest==='talca')talcaRivales();setZone(zoneOf(pl.x,pl.z));refreshQuest();});}
 function addMember(id,npc){if(S.party.some(m=>m.id===id))return;const lvl=Math.max(2,...S.party.map(m=>m.lvl));S.party.push(newMember(id,lvl));ensurePartyChars();
   if(npc)removeNPC(id);else removeNPC(id);burst(pl.x,pl.y+1,pl.z,0xffe08a,20,3,.9);SFX.lvl();
   toast(`${nm(id)} se une a tu equipo. Cámbialo con la tecla ${S.party.length} o tocando su retrato`);refreshParty();}
-function questTarget(){const pm=paMeta();if(pm)return pm;const F=FAC[S.fac];const g=NPCS.find(n=>n.id===F.giver);
+function questTarget(){if(ZONE==='talca'){const m=talcaMeta();if(m)return m;}const pm=paMeta();if(pm)return pm;const F=FAC[S.fac];const g=NPCS.find(n=>n.id===F.giver);
   if(S.stage===0||S.stage===2||S.stage===4)return{x:g.pos[0],z:g.pos[1],name:g.name};
   if(S.stage===1){let best=null,bd=1e9;for(const id of F.helpers){if(S.deliv.includes(id))continue;const n=NPCS.find(q=>q.id===id);const d=Math.hypot(n.pos[0]-pl.x,n.pos[1]-pl.z);if(d<bd){bd=d;best={x:n.pos[0],z:n.pos[1],name:n.name};}}return best;}
   if(S.stage===3)return{x:F.fight[0],z:F.fight[1],name:F.foe+'es'};

@@ -46,7 +46,7 @@
 | Pieza | Qué hace |
 |---|---|
 | `head.html` | HTML, estilos (CSS) y todas las pantallas: carga, portada, creación, HUD, menús. |
-| `a_world.js` | Escena, cámara, luces, cielo, calidad de imagen, zonas (`zoneOf`: Santiago, sur, Valparaíso). |
+| `a_world.js` | Escena, cámara, luces, cielo, calidad de imagen, zonas (`zoneOf`: Santiago, sur, Valparaíso, Talca). |
 | `a2_luz.js` | Luz: niebla dorada hacia el sol, bordes suaves de las sombras y hojas que dejan pasar la luz. |
 | `a2_rocas.js` | Peñones para trepar de Valparaíso y el Wallmapu (`ROCAS`): su altura y su malla. |
 | `b_build.js` | Santiago 1810: suelo, calles, cuadras, plaza, edificios, río, cerro, cordillera. |
@@ -64,6 +64,8 @@
 | `c12_ligero.js` | Versión liviana de cada personaje: se usa de lejos y para dibujar su sombra. |
 | `b2_sur.js` | Wallmapu al sur del Biobío (z > 1500). |
 | `b3_valpo.js` | Valparaíso al poniente (x < -1500). |
+| `b5_talca.js` | Talca y el río Maule (z < -1500): terreno, cerro para trepar, cosas chicas (`cosasTalca`, que llama `b4_entorno.js`) e iglesia, cabildo y convento (`edificiosTalca`, que llama `b7_edificios.js`). |
+| `e4_talca.js` | Misión «La señal del Maule» y paso a la aventura de Yerbas Buenas (`amigos/`). |
 | `d_data.js` | **Datos del juego**: `LOOK`, `KIT`, `FAC`, `NPCS`, `FICHAS`, `SIDE`, `CAMPS`, `CLASSES`… |
 | `d2_gear.js` | Armas, armaduras, dificultad, encargos «Se busca». |
 | `d3_extra.js` | Teclas configurables, bloqueo, árbol de habilidades, maestros, mitos (`WBOSS`). |
@@ -113,6 +115,7 @@ Godot todavía no tiene los personajes en estilo liso: al exportar, todo persona
 - **Santiago:** alrededor de (0, 0). Cuadras de 46 m.
 - **Wallmapu:** `z > 1500` (centro en `SZ = 2400`).
 - **Valparaíso:** `x < -1500` (centro en `VX = -3000`).
+- **Talca:** `z < -1500` (centro en `TZ = -3000`).
 - Se viaja entre zonas en carreta.
 
 ## Publicación (`publicar.yml`)

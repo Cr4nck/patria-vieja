@@ -26,6 +26,7 @@ for(const s of SHIPS){const k=s.g.scale.x,ry=s.g.rotation.y,px=s.g.position.x,pz
 {const x=FUERTE.x,z=FUERTE.z,y=H(x,z),h=18;cajaT(x,z-h,37,1,y+4.7);cajaT(x-h,z,1,36,y+4.7);cajaT(x+h,z,1,36,y+4.7);cajaT(x-10.5,z+h,15,1,y+4.7);cajaT(x+10.5,z+h,15,1,y+4.7);cajaT(x+h-3,z+h-3,5.4,5.4,y+8.4,2.2);cajaT(x-6,z-6,14,9,y+4,2.4);}
 /* Fuerte de Arauco: muro, torres y casa */
 {const x=ARAUCO.x,z=ARAUCO.z,y=H(x,z);cajaT(x,z+19,30,1.2,y+4.4);cajaT(x,z+37,30,1.2,y+4.2);for(const s of [-15,15]){cajaT(x+s,z+28,1.2,18,y+4.2);cajaT(x+s,z+19,5,5,y+6,2);}cajaT(x,z+31,18,7,y+3.6,2.6);}
+for(const t of TTECHOS)cajaT(...t);   // Talca: iglesia, cabildo y convento
 function techo(x,z){const c=TECHO.get(Math.floor(x/20)+','+Math.floor(z/20));let m=-99;if(c)for(const b of c){if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)continue;let u=x-b.x,v=z-b.z;
   if(b.s){const q=u*b.c-v*b.s;v=u*b.s+v*b.c;u=q;if(Math.abs(u)>b.w/2||Math.abs(v)>b.d/2)continue;}
   const y=b.h+(b.th?b.th*(1-(b.eje==='x'?Math.abs(v)/(b.d+1.5):Math.abs(u)/(b.w+1.5))*2):0);if(y>m)m=y;}return m;}
@@ -53,7 +54,7 @@ function aguaTick(){const h=H(pl.x,pl.z);if(pl.ground&&h>-.7&&pl.y<h+.5&&!blocke
   pl.trepa=pl.sube=null;pl.x=pl.seco[0];pl.z=pl.seco[1];pl.y=H(pl.x,pl.z);pl.mx=pl.mz=pl.vy=0;pl.dash=0;pl.ground=true;pl.saltos=0;pl.pica=null;toast('¡Al agua! Volviste a la orilla');}
 /* los barcos suben y bajan con el mar, y su cubierta también */
 function barcosTick(){for(const s of SHIPS)for(const c of s.cajas)c.h=c.h0+s.g.position.y;}
-function choque(x,z,y,r){if(x<-1500||z>1500)return choqueZona(x,z,y,r);
+function choque(x,z,y,r){if(x<-1500||z>1500)return choqueZona(x,z,y,r);if(z<-1500)return choqueTalca(x,z,y,r);
   if(x<-330||x>360||z<-380||z>330)return true;
   if(!OTROS)OTROS=RECTS.slice(NCUADRAS).map(q=>[...q,Math.abs(q[2]-q[0])>200?4:techo((q[0]+q[2])/2,(q[1]+q[3])/2)>1?-9:2.7]);
   for(const q of OTROS)if(y<(q[4]===4&&!pl.ground?-9:q[4])&&x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;

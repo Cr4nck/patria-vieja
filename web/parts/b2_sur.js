@@ -197,7 +197,7 @@ function carreta(x,z,ry){const g=new THREE.Group();g.position.set(x,H(x,z),z);g.
   box(2.4,.9,3.6,M.wood,0,1.1,0,g);gable(2.6,1.4,3.8,MS.straw,0,2,0,g);
   for(const s of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.TorusGeometry(.85,.12,6,16),MS.darkwood);w.rotation.y=Math.PI/2;w.position.set(s,.9,0);w.castShadow=true;g.add(w);}
   const pole=box(.15,.15,3,M.wood,0,1,-3.2,g);
-  if(z>1500)sAdd(x,z,2.6);else CIRC.push([x,z,2.6]);return g;}
+  if(z>1500)sAdd(x,z,2.6);else if(z<-1500)tAdd(x,z,2.6);else CIRC.push([x,z,2.6]);return g;}
 carreta(32,SZ-304,.3);
 for(const q of ROCAS)if(q.z>1500)mallaRoca(q);
 for(const o of scene.children.slice(_zs1))ZOBJ.sur.push(o);

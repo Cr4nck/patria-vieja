@@ -94,7 +94,7 @@ for(const h of HOUSES){if(h.esp)continue;const w=h.w,al=h.h,k=Math.min(1,w/9.2),
   else{pu(0);ve(-.297);ve(.297);for(const a of [-.297,0,.297])B.push({a:a*w,w:1.15,y0:al2,y1:al2+2.35,f:.18});}
   const HF=[...P,...V,...B,...(porton?[porton]:[]),...(tienda?[tienda]:[])];
   /* ¿es casa de esquina? el lado que da a la otra calle lleva ventanas y el techo termina en faldón */
-  const lado=s=>{if(Math.abs(Math.sin(h.ry)*Math.cos(h.ry))>.01||h.z>CANADA.z1||h.z<-262)return false;const x=h.x+Math.cos(h.ry)*s*w/2,z=h.z-Math.sin(h.ry)*s*w/2;return Math.abs(x-Math.round(x/P0)*P0)>HB-.1&&Math.abs(h.z-Math.round(h.z/P0)*P0)>HB-h.d;},P0=60,ci=lado(-1),cd=lado(1);
+  const tal=h.b==='talca',P0=tal?TP:60,hb=tal?THB:HB,z0=tal?TPLAZA.z:0,lado=s=>{if(Math.abs(Math.sin(h.ry)*Math.cos(h.ry))>.01||!tal&&(h.z>CANADA.z1||h.z<-262))return false;const x=h.x+Math.cos(h.ry)*s*w/2,z=h.z-Math.sin(h.ry)*s*w/2;return Math.abs(x-Math.round(x/P0)*P0)>hb-.1&&Math.abs(h.z-z0-Math.round((h.z-z0)/P0)*P0)>hb-h.d;},ci=lado(-1),cd=lado(1);
   const HL=()=>[{a:-h.d*.22,w:1.1,y0:1.05,y1:2.6},{a:h.d*.22,w:1.1,y0:1.05,y1:2.6},...(h.two?[{a:-h.d*.22,w:1.1,y0:al2+.7,y1:al2+2.2},{a:h.d*.22,w:1.1,y0:al2+.7,y1:al2+2.2}]:[])],izq=ci?HL():[],der=cd?HL():[];
   const F=cuerpo(h.x,h.z,h.ry,w,h.d,al,h.th,{col,teja:h.paja?0xd9b866:h.teja,frente:HF,atras:[{a:w*.2,w:1.2,y0:0,y1:2.3,rel:0x5a3e2a},{a:-w*.2,w:1,y0:1.1,y1:2.3}],izq,der,ci,cd,paja:h.paja});
   zocalo(F,w,HF,h.det);const inc=Math.atan2(h.th,h.d/2+.75),r0=-w/2-(ci?.75:.2),r1=w/2+(cd?.75:.2);if(!h.paja)F.tejitas(r0,r1,al,.75,inc);F.canes(-w/2,w/2,al,.75);
@@ -316,8 +316,10 @@ const puertaIg=(F,D,b,col,m='liso')=>{F.marco(D,b,.42,.2,col,m);F.caja('liso',D.
   F.poli('sillar',[[-13,.05,-35],[13,.05,-35],[13,.05,-9],[-13,.05,-9]],[0,1,0],tinte(0xd6cab2,1));
   ALTOS.push([-180,199.4,14,6.8,T,0,'x']);})();
 
+edificiosTalca();   // iglesia, cabildo y convento de Talca: están en b5_talca.js
+
 /* veredas de laja al pie de los edificios grandes y piso de los portales */
 for(const [x0,x1,z0,z1] of [[-23,23,-41,-37],[-38.7,-37,-23,23],[-83,-38.7,21,23],[-83,-38.7,-23,-21],[-23,23,37,40],[-23.3,-22.7,-83,-38],[22.7,23.3,-83,-38],[47,73,-97,-95.6],[51,69,83,84.4],[47,69,143,144.4],[16,46,253,255.5],[-135,-105,35.4,37],[-203,-157,202,204]]){const O=new Obra((x0+x1)/2,(z0+z1)/2),a=(x1-x0)/2,b=(z1-z0)/2;O.poli('sillar',[[-a,.05,-b],[a,.05,-b],[a,.05,b],[-a,.05,b]],[0,1,0],tinte(0xd6cab2,1));}
 for(const l of [grande,chico,chicoS])l.listo();   // cierra los lotes de b4_entorno.js: así las rejas y molduras no agregan dibujos aparte
-for(const b of EDIF.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));if(b.m!=='liso')g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setIndex(b.i);g.computeBoundingSphere();
-  const m=new THREE.Mesh(g,EMAT[b.m]);m.castShadow=m.receiveShadow=true;m.userData.entero=1;/* ya viene por cuadros: b6_fluidez.js no lo parte más */scene.add(m);ZOBJ.stgo.push(m);}EDIF.clear();
+for(const [k,b] of EDIF){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));if(b.m!=='liso')g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setIndex(b.i);g.computeBoundingSphere();
+  const m=new THREE.Mesh(g,EMAT[b.m]);m.castShadow=m.receiveShadow=true;m.userData.entero=1;/* ya viene por cuadros: b6_fluidez.js no lo parte más */scene.add(m);const zo=+k.split(',')[1]*ECEL<-1500?'talca':'stgo';m.visible=zo==='stgo';ZOBJ[zo].push(m);}EDIF.clear();

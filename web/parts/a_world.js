@@ -56,7 +56,7 @@ function applyQuality(m){QMODE=m;try{localStorage.setItem('pv3d-q',m);}catch(e){
   const q={baja:{pr:Math.min(DPR,.9),bloom:false,shadow:false,grass:.3},media:{pr:Math.min(DPR,1.3),bloom:true,shadow:true,grass:.65},alta:{pr:Math.min(DPR,2),bloom:true,shadow:true,grass:1}}[m]||{pr:Math.min(DPR,LOW?1.25:1.75),bloom:!LOW,shadow:true,grass:LOW?.6:1};
   if(Math.abs(q.pr-PR)>.001){PR=q.pr;renderer.setPixelRatio(PR);composer.setPixelRatio(PR);}bloom.enabled=q.bloom;if(sun.castShadow!==q.shadow){sun.castShadow=q.shadow;warmShaders();}Object.assign(QA,{slow:0,drops:0,ups:0,bad:0,cool:4});
   scene.traverse(o=>{if(o.userData.grass)o.count=Math.floor(o.userData.grass*q.grass);});}
-const ZOBJ={stgo:[],sur:[],valpo:[]};
+const ZOBJ={stgo:[],sur:[],valpo:[],talca:[]};
 /* Precompila todos los shaders (las dos zonas) para que no se compilen en medio del juego. */
 let warming=null;
 function warmShaders(){if(warming)return warming;const hid=[];scene.traverse(o=>{if(!o.visible&&(o.isMesh||o.isGroup||o.isInstancedMesh)&&!o.userData.noWarm){hid.push(o);o.visible=true;}});
@@ -64,7 +64,7 @@ function warmShaders(){if(warming)return warming;const hid=[];scene.traverse(o=>
   const dest=directo()?null:composer.readBuffer;let pr;renderer.setRenderTarget(dest);try{pr=renderer.compileAsync(scene,camera);}catch(e){pr=Promise.resolve();}renderer.setRenderTarget(null);
   for(const o of hid)o.visible=false;/* compileAsync arma la lista de programas al llamarlo; luego solo espera */
   const end=()=>{try{for(const o of hid)o.visible=true;renderer.setRenderTarget(directo()?null:composer.readBuffer);renderer.render(scene,camera);}catch(e){}renderer.setRenderTarget(null);for(const o of hid)o.visible=false;warming=null;};warming=pr.then(end,end);return warming;}
-function showZone(z){for(const o of ZOBJ.stgo)o.visible=z==='stgo';for(const o of ZOBJ.sur)o.visible=z==='sur';for(const o of ZOBJ.valpo)o.visible=z==='valpo';}
+function showZone(z){for(const k in ZOBJ)for(const o of ZOBJ[k])o.visible=k===z;}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 
 /* ---------- Luz y cielo ---------- */
@@ -163,8 +163,11 @@ const SUR={x0:-330,x1:330,z0:SZ-390,z1:SZ+310}, FORD={x0:58,x1:96};
 const inSur=z=>z>1500;
 const VX=-3000;                        // centro de Valparaíso (al poniente, detrás de la cordillera de la costa)
 const inValpo=x=>x<-1500;
-const zoneOf=(x,z)=>x<-1500?'valpo':z>1500?'sur':'stgo';
-function H(x,z){if(x<-1500)return valpoH(x,z);if(z>1500)return surH(x,z);return Math.max(baseH(x,z),hillH(x,z),bridgeH(x,z));}
+const TZ=-3000;                        // centro de Talca
+const inTalca=z=>z<-1500;
+const zoneOf=(x,z)=>x<-1500?'valpo':z>1500?'sur':z<-1500?'talca':'stgo';
+const ZNOM={stgo:'Santiago',sur:'Wallmapu',valpo:'Valparaíso',talca:'Talca'};
+function H(x,z){if(x<-1500)return valpoH(x,z);if(z>1500)return surH(x,z);if(z<-1500)return talcaH(x,z);return Math.max(baseH(x,z),hillH(x,z),bridgeH(x,z));}
 
 /* colisiones: rectángulos [x0,z0,x1,z1] y círculos */
 const RECTS=[],CIRC=[],EGRID=new Map();   // EGRID: cosas chicas de b4_entorno.js, en grilla de 20 m
@@ -173,6 +176,7 @@ RECTS.push([-600,RIVER.z0-1,BRIDGE.x0,RIVER.z1+1.2],[BRIDGE.x1,RIVER.z0-1,600,RI
 function blocked(x,z,r){
   if(x<-1500)return blockedValpo(x,z,r);
   if(z>1500)return blockedSur(x,z,r);
+  if(z<-1500)return blockedTalca(x,z,r);
   if(x<-330||x>360||z<-380||z>330)return true;
   for(const q of RECTS)if(x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
   for(const c of CIRC)if(Math.hypot(x-c[0],z-c[1])<c[2]+r)return true;
@@ -183,6 +187,7 @@ function blocked(x,z,r){
 function placeName(x,z){
   if(x<-1500)return placeValpo(x,z);
   if(z>1500)return placeSur(x,z);
+  if(z<-1500)return placeTalca(x,z);
   if(Math.abs(x)<HB&&Math.abs(z)<HB)return 'Plaza de Armas';
   if(z<RIVER.z0-2)return 'La Chimba';
   if(z<-216)return x>BRIDGE.x0-6&&x<BRIDGE.x1+6?'Puente de Cal y Canto':'Río Mapocho';
@@ -195,5 +200,5 @@ function placeName(x,z){
   if(onX&&onZ&&nx&&nz)return nx.replace('Calle ','')+' esquina '+nz.replace('Calle ','');
   if(onX&&nx)return nx;if(onZ&&nz)return nz;return 'Santiago';
 }
-const REGIONS=[['Plaza de Armas','El corazón de la ciudad'],['Puente de Cal y Canto','Sobre el río Mapocho'],['La Chimba','Al otro lado del río'],['Cerro Santa Lucía (Huelén)','Donde se fundó Santiago'],['La Cañada','La gran avenida de los álamos'],['Río Biobío','La frontera del Wallmapu'],['Lof mapuche','Tierra de la comunidad'],['Cancha de palín','Donde se juega el palín'],['Cerro mirador','Bosque de araucarias, para trepar y planear'],['Fuerte de la frontera','Orilla norte del Biobío'],['Laguna','Entre canelos y coigües'],['Fuerte de Arauco','Lugar de parlamentos'],['Cerros de Valparaíso','Trepa las rocas y planea hasta el muelle']];
+const REGIONS=[['Plaza de Armas','El corazón de la ciudad'],['Puente de Cal y Canto','Sobre el río Mapocho'],['La Chimba','Al otro lado del río'],['Cerro Santa Lucía (Huelén)','Donde se fundó Santiago'],['La Cañada','La gran avenida de los álamos'],['Río Biobío','La frontera del Wallmapu'],['Lof mapuche','Tierra de la comunidad'],['Cancha de palín','Donde se juega el palín'],['Cerro mirador','Bosque de araucarias, para trepar y planear'],['Fuerte de la frontera','Orilla norte del Biobío'],['Laguna','Entre canelos y coigües'],['Fuerte de Arauco','Lugar de parlamentos'],['Cerros de Valparaíso','Trepa las rocas y planea hasta el muelle'],['Plaza de Talca','Otoño de 1813'],['Cerro de la señal','Trepa las rocas del poniente'],['Campamento patriota','Las tropas que llegaron en abril'],['Balseadero del Maule','El paso hacia el sur'],['Posta de los arrieros','Mulas, carga y descanso'],['Viñas del Maule','Uvas de otoño']];
 function regionOf(x,z){const p=placeName(x,z);return REGIONS.find(r=>r[0]===p)||null;}
