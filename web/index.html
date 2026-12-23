@@ -783,31 +783,11 @@ for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.2
 
 /* ---------- Edificios importantes ---------- */
 const LANDMARKS=[];
-function church(x,z,ry,name,col=0xf1eadb){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
-  const wm=new THREE.MeshStandardMaterial({color:col,roughness:.85});
-  box(14,12,30,wm,0,0,0,g);gable(31,5,14.8,M.roof,0,12,0,g,Math.PI/2);
-  box(16,15,2,wm,0,0,15.5,g);gable(16,4,2,wm,0,15,15.5,g);box(4,7,.4,M.wood,0,0,16.6,g);
-  box(6.5,24,6.5,wm,-9,0,13,g);box(7,1,7,M.stoneP,-9,24,13,g);box(5,5,5,wm,-9,25,13,g);pyramid(5.6,5,M.roof,-9,30,13,g);
-  const bell=new THREE.Mesh(new THREE.SphereGeometry(.9,10,8,0,6.3,0,1.7),M.gold);bell.position.set(-9,26.6,15.6);g.add(bell);
-  const cr=box(.25,2.2,.25,M.iron,-9,35,13,g);box(1.4,.25,.25,M.iron,-9,36.2,13,g);
-  LANDMARKS.push({x,z,name});return g;}
 (function landmarks(){
-  // La Catedral, la Real Audiencia, el Cabildo, el Portal de Sierra Bella y la Casa Colorada se dibujan en b7_edificios.js
+  // La Catedral, la Real Audiencia, el Cabildo, el Portal de Sierra Bella, la Casa Colorada, las iglesias, el Consulado y La Moneda se dibujan en b7_edificios.js
   LANDMARKS.push({x:-40,z:0,name:'Catedral (en construcción)'},{x:-3,z:-42,name:'Real Audiencia'},{x:14.5,z:-42,name:'Cabildo'},{x:0,z:41,name:'Portal de Sierra Bella'},{x:60,z:41,name:'Casa Colorada'});
-  // Consulado (calle Compañía)
-  {const g=new THREE.Group();g.position.set(-120,0,48);scene.add(g);box(30,12,22,M.white,0,0,0,g);gable(30.6,4,23,M.roof,0,12,0,g);
-    for(let k=0;k<6;k++)box(1.2,12,1,M.stoneP,-12.5+k*5,0,-11.3,g);gable(14,3.5,1.4,M.stoneP,0,12,-11.4,g);box(3,6,.4,M.wood,0,0,-11.4,g);
-    for(let k=0;k<5;k++)box(1.6,2.6,.3,M.dark,-10+k*5,7,-11.2,g);
-    LANDMARKS.push({x:-120,z:38,name:'Real Tribunal del Consulado'});}
-  // La Moneda (Toesca, 1805)
-  {const g=new THREE.Group();g.position.set(-180,0,180);scene.add(g);box(44,13,44,M.white,0,0,0,g);box(45,1.2,45,M.stoneP,0,13,0,g);
-    box(14,15.5,2,M.white,0,0,22.6,g);gable(15,3.5,2,M.white,0,15.5,22.6,g);for(let k=0;k<4;k++)cyl(.6,.6,13,M.stoneP,-4.5+k*3,0,24,g);
-    for(let k=0;k<12;k++){if(Math.abs(-20+k*3.6)<8)continue;box(1.4,2.4,.3,M.dark,-20+k*3.6,3,22.1,g);box(1.4,2.4,.3,M.dark,-20+k*3.6,8.5,22.1,g);}
-    box(3.4,5,.4,M.wood,0,0,23.4,g);
-    const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.7),new THREE.MeshStandardMaterial({color:0xf3f0e6,side:THREE.DoubleSide}));flag.position.set(1.4,22,22.6);g.add(flag);cyl(.08,.08,4.5,M.iron,0,18.5,22.6,g);
-    LANDMARKS.push({x:-180,z:205,name:'Real Casa de Moneda'});}
-  church(60,-113.5,0,'Iglesia de Santo Domingo');church(60,66.5,0,'Iglesia de La Merced',0xf0e2c8);church(60,126.5,0,'Iglesia de San Agustín',0xe8dcc8);
-  church(30,272,Math.PI,'Iglesia de San Francisco',0xd8a07a);RECTS.push([20,254,40,290]);
+  LANDMARKS.push({x:-120,z:38,name:'Real Tribunal del Consulado'},{x:-180,z:205,name:'Real Casa de Moneda'},{x:60,z:-113.5,name:'Iglesia de Santo Domingo'},{x:60,z:66.5,name:'Iglesia de La Merced'},{x:60,z:126.5,name:'Iglesia de San Agustín'},{x:30,z:272,name:'Iglesia de San Francisco'});
+  RECTS.push([17,254,44,290]);   // San Francisco no está dentro de una manzana
   // Puente de Cal y Canto (11 arcos)
   {const zm=(RIVER.z0+RIVER.z1)/2,len=RIVER.z1-RIVER.z0+16;const geo=new THREE.BoxGeometry(10,1,1,1,1,60);const p=geo.attributes.position;
     for(let i=0;i<p.count;i++){const z=p.getZ(i)*len+zm;p.setZ(i,z);p.setY(i,p.getY(i)*1.2+bridgeH(-30,z)-.6);}geo.computeVertexNormals();
@@ -3930,6 +3910,7 @@ function entornoTick(dt,x,z){const b=barrioDe(x,z),A=AIRE[b],zona=zoneOf(x,z),sa
    Plaza de Armas hacia 1810-1814: la Catedral de Toesca sin sus torres (son de 1897-1906) y con campanario
    provisorio (1789); la Real Audiencia (1808) con torre baja y sin reloj (es de 1868), entre el palacio de los
    gobernadores y el Cabildo (1790); el Portal de Sierra Bella con sus 22 pilares; y la Casa Colorada (1769-1779).
+   Más abajo, las cuatro iglesias, el Consulado y La Moneda.
    Va después de b4_entorno.js, que elige modelo, colores y alto de cada casa. El choque de los techos está en e2_movimiento.js.
    ========================================================= */
 const tejaTex=canvasTex(256,256,(g,w,h)=>{const n=6,u=w/n,r=h/5;g.fillStyle='#5c2a1c';g.fillRect(0,0,w,h);
@@ -4135,8 +4116,114 @@ for(const h of HOUSES){if(h.esp)continue;const w=h.w,al=h.h,k=Math.min(1,w/9.2),
   for(const a of [-7.5,7.5]){F.pon(ed2,Gc,a,3.35,.7,.07,.07,.5,FIERRO);F.pon(ed2,Gc,a,2.85,.95,.3,.42,.3,0xffdf90);}
 })();
 
+/* ---------- Iglesias, Consulado y Moneda ----------
+   Hacia 1810: Santo Domingo con su frente de piedra y las dos torres de ladrillo estucado recién terminadas (1808);
+   La Merced todavía sin torres (son de 1859 y 1885); San Agustín antes de sus torres y su pórtico actuales;
+   San Francisco con la torre de mediados del 1700 (la de hoy es de 1857) y su portada de piedra (1758).
+   La espadaña de La Merced, la torre de San Agustín, los cuerpos de la torre de San Francisco y el frente del Consulado son interpretación.
+   ALTOS guarda los techos que se trepan, para e2_movimiento.js: [x, z, ancho, fondo, alto, alto del techo, cumbrera]. */
+const ALTOS=[];
+/* sube el techo de un cuerpo dado en coordenadas de la fachada (la fachada mira a +z o a -z) */
+const sube=(F,a,b,w,d,h,th=0,eje='x')=>{const q=F.P(a,b);ALTOS.push([q[0],q[1],w,d,h,th,eje]);};
+const pilastra=(O,a,y0,y1,b,w,col,sale=.26)=>{const c=tinte(col,1.03);O.caja('liso',a-w/2,a+w/2,y0,y1,b,b+sale,c);O.caja('liso',a-w/2-.12,a+w/2+.12,y0,y0+.7,b,b+sale+.12,tinte(col,.96));O.caja('liso',a-w/2-.12,a+w/2+.12,y1-.4,y1,b,b+sale+.12,tinte(col,1.06));};
+const cornisa=(O,a0,a1,y,b,col,k=1)=>{O.caja('liso',a0-.1,a1+.1,y-.75*k,y-.35*k,b-.1,b+.22*k,tinte(col,.98));O.caja('liso',a0-.2*k,a1+.2*k,y-.35*k,y,b-.1,b+.6*k,tinte(col,1.06));};
+/* círculo para los óculos y arco para los frontones curvos */
+const rueda=(a,y,r,n=14)=>Array.from({length:n},(_,i)=>[a+Math.cos(i/n*6.283)*r,y+Math.sin(i/n*6.283)*r]);
+const curvo=(a,y,r,h,n=10)=>{const q=[[a-r,y],[a+r,y]];for(let i=1;i<n;i++){const t=i/n*Math.PI;q.push([a+Math.cos(t)*r,y+Math.sin(t)*h]);}return q;};
+const oculo=(O,a,y,r,b,col)=>{O.perfil('liso',rueda(a,y,r*1.4),b,b+.14,tinte(col,1.04));O.perfil('liso',rueda(a,y,r),b+.14,b+.15,tinte(VIDRIO,1));};
+/* torre cuadrada por cuerpos. (a,b) = medio del frente; r = medio ancho. cuerpo: {y0,y1,q,m,col,cl,arco,pil} */
+function torre(F,a,b,r,C,rem){const T=F.gira(a,b,0);for(const c of C){const q=c.q||r,i=r-q,H=()=>c.arco?[{a:0,w:c.arco,y0:c.y0+.95,y1:c.y1-1.3-c.arco/2,f:c.arco/2,rel:0x4a3e34,pr:.7,jam:c.cl}]:c.ojo?[{a:0,w:.9,y0:(c.y0+c.y1)/2-.6,y1:(c.y0+c.y1)/2+.6,rel:VIDRIO}]:[];
+    for(let k=0;k<4;k++){const L=T.gira(k===1?q:k===3?-q:0,k===0?-i:k===2?-i-2*q:-r,k*Math.PI/2),h=H();L.muro(c.m||'liso',-q,q,c.y0,c.y1,0,h,c.col);cornisa(L,-q,q,c.y1,0,c.cl,.8);if(c.pil)for(const s of [-1,1])pilastra(L,s*(q-.45),c.y0,c.y1-.6,0,.6,c.cl,.16);
+      if(c.arco){L.marco(h[0],0,.2,.1,c.cl);L.pon(ed1,G_camp,0,h[0].y1-.35,-.35,c.arco*.55,c.arco*.6,c.arco*.55,0xb8893a);L.pon(ed1,Gc,0,h[0].y1+.2,-.35,c.arco,.12,.12,MADERA);}}
+    T.caja('liso',-q,q,c.y1-.02,c.y1,-r-q,-r+q,tinte(c.cl,.92));}
+  const u=C[C.length-1],q=(u.q||r)+.45,y=u.y1;
+  if(rem.teja){const p=[[-q,y,-r+q],[q,y,-r+q],[q,y,-r-q],[-q,y,-r-q]];for(let k=0;k<4;k++)T.poli('teja',[p[k],p[(k+1)%4],[0,y+rem.alto,-r]],[[0,1,1],[1,1,0],[0,1,-1],[-1,1,0]][k],tinte(0xffffff,1),[[0,0],[q/1.2,0],[q/2.4,rem.alto/2]]);}
+  else{/* cupulín en forma de campana */const n=8,P=[[1,0],[.98,.2],[.8,.46],[.5,.68],[.26,.84],[.2,1]],R=q-.5,f=(j,i)=>{const t=(i+.5)/n*6.283;return[Math.cos(t)*R*P[j][0]*1.08,y+P[j][1]*rem.alto,-r+Math.sin(t)*R*P[j][0]*1.08];};
+    for(let j=0;j<P.length-1;j++)for(let i=0;i<n;i++)T.poli('liso',[f(j,i),f(j,i+1),f(j+1,i+1),f(j+1,i)],[Math.cos((i+1)/n*6.283),.4,Math.sin((i+1)/n*6.283)],tinte(rem.col,.9+j*.05));T.caja('liso',-.3,.3,y+rem.alto-.05,y+rem.alto+.2,-r-.3,-r+.3,tinte(u.cl,1));}
+  T.cruz(0,y+rem.alto-.05,-r,.95);sube(F,a,b-r,2*r,2*r,(C.length>1?C[C.length-1]:u).y1);return T;}
+/* nave con techo a dos aguas, ventanas altas y contrafuertes; el frente de la iglesia está en b=0 */
+function nave(F,{w=14,b0=-1.6,L=29.9,h=12,th=4.6,m='liso',col,cl,cruc}){const q=F.P(0,b0-L/2),V=()=>Array.from({length:5},(_,i)=>({a:(i-2)*5.6,w:1.3,y0:h-4.6,y1:h-2.6,f:.65}));
+  const N=cuerpo(q[0],q[1],F.ry+Math.PI/2,L,w,h,th,{m,col,frente:V(),atras:V()}),A=N.gira(0,-w,Math.PI),c=tinte(col,.97);sube(F,0,b0-L/2,w,L,h,th,'z');
+  for(const O of [N,A]){for(const v of V())O.marco(v,0,.2,.09,cl);for(let i=0;i<6;i++){const a=(i-2.5)*5.6;O.caja(m,a-.55,a+.55,0,h-4.2,0,.75,c);O.poli('liso',[[a-.55,h-4.2,.75],[a+.55,h-4.2,.75],[a+.55,h-2.9,0],[a-.55,h-2.9,0]],[0,1,1],tinte(cl,.95));}O.tejitas(-L/2,L/2,h,.75,Math.atan2(th,w/2+.75));O.canes(-L/2,L/2,h,.75,1.4);}
+  return N;}
+/* puerta grande de iglesia: arco, marco de piedra y dos hojas con clavos */
+const puertaIg=(F,D,b,col,m='liso')=>{F.marco(D,b,.42,.2,col,m);F.caja('liso',D.a-D.w/2,D.a+D.w/2,D.y1-.3,D.y1,b-.75,b-.4,tinte(col,1));F.hojas(D.a,D.w-.1,0,D.y1-.35,b-.62,0x6a4428,1);F.caja('liso',D.a-D.w/2-.7,D.a+D.w/2+.7,0,.14,b,b+.42,tinte(0xc8bca4,1));};
+
+/* Santo Domingo: piedra a la vista, orden dórico y dos torres */
+(function santoDomingo(){const F=new Obra(60,-97,0),S='sillar',C=0xe6dcc6,cl=0xf2ead6,h=14.6,D=[{a:0,w:3,y0:0,y1:4.6,f:1.5,rel:0x3a3028,pr:.9,jam:C},...[-4.35,4.35].map(a=>({a,w:1.9,y0:0,y1:3.7,f:.95,rel:0x3a3028,pr:.9,jam:C}))],V=[-4.35,4.35].map(a=>({a,w:1.4,y0:9.6,y1:11.2,f:.7,rel:VIDRIO,pr:.6})),N={a:0,w:1.9,y0:9.3,y1:11.6,f:.95,rel:tinte(C,.6),pr:.6,jam:C};
+  nave(F,{col:0xeee4d0,cl,m:'liso'});F.muro(S,-6.3,6.3,0,h,0,[...D,...V,N],C);F.caja(S,-6.3,6.3,h-3,h,-1.7,-.95,tinte(C,.92));F.caja('liso',-6.3,6.3,h-.12,h,-1.7,-.05,tinte(C,.92));for(const d of D)puertaIg(F,d,0,cl);
+  for(const v of [...V,N])F.marco(v,0,.24,.12,cl);F.perfil('liso',[[-.3,9.3],[.3,9.3],[.36,10.9],[0,11.7],[-.36,10.9]],-.5,-.2,tinte(cl,1.05));
+  for(const a of [2.45,6].flatMap(a=>[-a,a])){pilastra(F,a,0,7.5,0,.8,cl,.34);pilastra(F,a,8.4,h-.8,0,.7,cl,.28);}cornisa(F,-6.3,6.3,8.4,.1,cl,1.05);cornisa(F,-6.3,6.3,h,.1,cl,1.05);
+  F.caja('liso',-4.6,4.6,h,h+.5,-1.5,.35,tinte(cl,1));F.perfil(S,curvo(0,h+.5,4.4,2.5),-1.4,.2,tinte(C,1));F.perfil('liso',curvo(0,h+.5,3.6,1.9),.2,.3,tinte(cl,1.02));oculo(F,0,h+1.35,.5,.3,cl);F.cruz(0,h+2.9,-.5,1);for(const s of [-1,1])F.jarron(s*5.5,h,-.2,cl);
+  const e=0xf0dfbc;for(const s of [-1,1]){torre(F,s*9.2,.02,2.95,[{y0:0,y1:h,m:S,col:C,cl,ojo:1},{y0:h,y1:h+5.6,q:2.6,col:e,cl,arco:1.9,pil:1},{y0:h+5.6,y1:h+9.4,q:1.95,col:e,cl,arco:1.3,pil:1}],{alto:3.3,col:0xc87a58});}
+  sube(F,0,-.8,12.6,1.8,h);sube(F,0,-.6,9,1.8,h+2.2);})();
+
+/* La Merced: frente enlucido, frontón y espadaña con tres campanas */
+(function laMerced(){const F=new Obra(60,83,0),C=0xe7a986,cl=0xfaf0dc,h=13,D={a:0,w:3.2,y0:0,y1:4.6,f:1.6,rel:0x3a3028,pr:.9,jam:cl},V=[-5.2,5.2].map(a=>({a,w:1.5,y0:8,y1:9.9,f:.75,rel:VIDRIO,pr:.6})),U={a:0,w:2.1,y0:8.2,y1:10,f:1.05,rel:VIDRIO,pr:.6};
+  nave(F,{col:0xefc8a8,cl});F.muro('liso',-8,8,0,h,0,[D,...V,U],C);for(const s of [-1,1])F.caja('liso',s<0?-8:7.95,s<0?-7.95:8,0,h,-1.7,-.01,tinte(C,.95));F.caja('liso',-8,8,h-3,h,-1.7,-.95,tinte(C,.92));F.caja('liso',-8,8,h-.12,h,-1.7,-.05,tinte(C,.92));
+  F.caja('sillar',-8.05,-2.3,0,1.1,-.02,.14,tinte(0xcdbd9c,1));F.caja('sillar',2.3,8.05,0,1.1,-.02,.14,tinte(0xcdbd9c,1));puertaIg(F,D,0,cl);for(const v of [...V,U])F.marco(v,0,.24,.12,cl);for(const s of [-1,1]){F.perfil('liso',curvo(s*5.2,5.2,1.1,1.1),0,.12,tinte(cl,1));F.caja('liso',s*5.2-1.1,s*5.2+1.1,2.2,5.2,0,.12,tinte(cl,1));F.caja('liso',s*5.2-.8,s*5.2+.8,2.5,5.1,.12,.14,tinte(C,.94));}
+  for(const a of [2.75,7.5].flatMap(a=>[-a,a]))pilastra(F,a,1.1,h-.8,0,.95,cl,.32);cornisa(F,-8,8,7.3,0,cl,.7);cornisa(F,-8,8,h,.1,cl,1.05);
+  F.perfil('liso',[[-8.2,h],[8.2,h],[0,h+3]],-1.4,.5,tinte(cl,1.02));F.perfil('liso',[[-6.4,h+.3],[6.4,h+.3],[0,h+2.6]],.5,.56,tinte(C,1));
+  /* espadaña */
+  const y=h+2.4,A=[-1.55,1.55].map(a=>({a,w:1.5,y0:y+.9,y1:y+2.3,f:.75,rel:0x8a7a68,pr:.7,jam:cl})),B={a:0,w:1.4,y0:y+4.6,y1:y+5.7,f:.7,rel:0x8a7a68,pr:.7,jam:cl};
+  for(const [O,k] of [[F.gira(0,-.1,0),1],[F.gira(0,-1.1,Math.PI),-1]]){O.muro('liso',-3,3,y-.6,y+4,0,A.map(v=>({...v,a:v.a*k})),C);O.muro('liso',-1.4,1.4,y+4,y+7,0,[{...B}],C);cornisa(O,-3,3,y+4,0,cl,.6);cornisa(O,-1.4,1.4,y+7,0,cl,.6);for(const v of [...A,B]){O.marco(v,0,.18,.09,cl);O.pon(ed1,G_camp,v.a,v.y1-.4,-.1,.85,.9,.85,0xb8893a);O.pon(ed1,Gc,v.a,v.y1+.1,-.1,1.5,.12,.12,MADERA);}}
+  for(const s of [-1,1]){F.caja('liso',s<0?-3:2.98,s<0?-2.98:3,y-.6,y+4,-1.1,-.1,tinte(C,.95));F.caja('liso',s<0?-1.4:1.38,s<0?-1.38:1.4,y+4,y+7,-1.1,-.1,tinte(C,.95));F.jarron(s*2.4,y+4,-.6,cl);}
+  F.caja('liso',-3,3,y+3.9,y+4,-1.1,-.1,tinte(cl,1));F.perfil('liso',[[-1.7,y+7],[1.7,y+7],[0,y+8]],-1.25,.05,tinte(cl,1));F.cruz(0,y+7.9,-.6,.95);
+  sube(F,0,-.75,16,1.9,h,2.4);sube(F,0,-.6,6,1.2,y+4);sube(F,0,-.6,2.8,1.2,y+7);})();
+
+/* San Agustín: colonial, muro blanco encalado, portada de piedra y una torre baja de tejas */
+(function sanAgustin(){const F=new Obra(60,143,0),C=0xf7efdd,cl=0xe4cfa4,S='sillar',h=12.4,D={a:0,w:3,y0:0,y1:4,f:1.5,rel:0x3a3028,pr:.9,jam:cl};
+  nave(F,{col:C,cl,th:4.6});F.muro('liso',-7.9,8,0,h,0,[D],C);F.caja('liso',7.95,8,0,h,-1.7,-.01,tinte(C,.95));F.caja('liso',-8,8,h-3,h,-1.7,-.95,tinte(C,.92));F.caja('liso',-8,8,h-.12,h,-1.7,-.05,tinte(C,.92));puertaIg(F,D,0,cl,S);
+  for(const s of [-1,1]){F.columna('liso',s*2.6,.45,.36,.5,6.2,cl,8);F.caja(S,s*2.6-.6,s*2.6+.6,0,.3,0,1,tinte(cl,.95));}cornisa(F,-3.3,3.3,6.9,.35,cl,.9);F.caja('liso',-3.3,3.3,6.2,6.9,0,.4,tinte(cl,1));
+  const N={a:0,w:1.5,y0:7.4,y1:8.7,f:.75};F.caja(S,-1.5,1.5,6.9,10.2,0,.2,tinte(cl,1));F.perfil('liso',curvo(0,10.2,1.7,.9),0,.32,tinte(cl,1.05));F.perfil('liso',curvo(0,8.7,.75,.75),.2,.22,tinte(cl,.62));F.caja('liso',-.75,.75,7.4,8.7,.2,.22,tinte(cl,.62));F.perfil('liso',[[-.28,7.4],[.28,7.4],[.32,8.6],[0,9.2],[-.32,8.6]],.22,.4,tinte(0xfaf4e4,1));
+  for(const s of [-1,1]){oculo(F,s*5.2,8.9,.75,0,cl);F.pon(ed1,G.jarron||G.barril,s*3.9,0,.8,.6,.8,.6,0xb8683c);}F.caja(S,-7.9,-2.9,0,1,-.02,.12,tinte(0xcdbd9c,1));F.caja(S,2.9,8.05,0,1,-.02,.12,tinte(0xcdbd9c,1));F.caja('liso',7.3,8.05,1,h-.5,0,.16,tinte(cl,1));
+  cornisa(F,-7.9,8,h,0,cl,.7);
+  /* remate ondulado, de adobe encalado */
+  const on=[[-8,h],[8,h],[8,h+.6],[6.6,h+1.1],[5,h+2.3],[3.2,h+3],[2,h+4.4],[0,h+5]];F.perfil('liso',[...on,...on.slice(3,7).reverse().map(p=>[-p[0],p[1]]),[-8,h+.6]],-1.2,.02,tinte(C,1));
+  for(const s of [-1,1])for(let i=2;i<7;i++){const p=on[i],q=on[i+1];F.poli('liso',[[s*p[0],p[1]-.05,.2],[s*q[0],q[1]-.05,.2],[s*q[0],q[1]+.16,.2],[s*p[0],p[1]+.16,.2]],[0,0,1],tinte(cl,1));F.poli('liso',[[s*p[0],p[1]+.16,.2],[s*q[0],q[1]+.16,.2],[s*q[0],q[1]+.16,-1.35],[s*p[0],p[1]+.16,-1.35]],[s*.4,1,0],tinte(cl,1.04));}oculo(F,0,h+2,.6,.02,cl);F.cruz(0,h+5.1,-.6,1);
+  torre(F,-10.2,.3,2.6,[{y0:0,y1:h+.6,col:C,cl,ojo:1},{y0:h+.6,y1:h+5.4,q:2.35,col:C,cl,arco:1.8,pil:1}],{teja:1,alto:2.6});
+  sube(F,0,-.6,16,1.3,h,4.2);})();
+
+/* San Francisco: muros de piedra encalados, portada de piedra y torre de tres cuerpos */
+(function sanFrancisco(){const F=new Obra(30,255.5,Math.PI),C=0xf3e6cf,cl=0xdcc49a,S='sillar',h=12.4,D={a:0,w:3,y0:0,y1:4,f:1.5,rel:0x3a3028,pr:.9,jam:cl},U={a:0,w:2,y0:8.4,y1:10,f:1,rel:VIDRIO,pr:.7};
+  nave(F,{col:C,cl});F.muro('liso',-8,8,0,h,0,[D,U],C);for(const s of [-1,1])F.caja('liso',s<0?-8:7.95,s<0?-7.95:8,0,h,-1.7,-.01,tinte(C,.95));F.caja('liso',-8,8,h-3,h,-1.7,-.95,tinte(C,.92));F.caja('liso',-8,8,h-.12,h,-1.7,-.05,tinte(C,.92));
+  /* las piedras del muro asoman en las esquinas y abajo */
+  for(const s of [-1,1])for(let j=0;j<9;j++){const l=j%2?.9:1.5;F.caja('liso',s<0?-8.06:8.06-l,s<0?-8.06+l:8.06,.2+j*1.28,1.3+j*1.28,-.05,.07,tinte(0xcab48c,.96+(j*7%5)*.02));}F.caja(S,-6.4,-2.9,0,1.2,-.02,.12,tinte(0xcdb98e,1));F.caja(S,2.9,6.4,0,1.2,-.02,.12,tinte(0xcdb98e,1));
+  F.muro(S,-3.6,3.6,0,7.2,.3,[{...D}],cl);for(const s of [-1,1]){F.poli(S,[[s*3.6,0,0],[s*3.6,0,.3],[s*3.6,7.2,.3],[s*3.6,7.2,0]],[s,0,0],tinte(cl,.9));pilastra(F,s*2.9,0,6.5,.3,.7,cl,.25);}puertaIg(F,D,.3,0xeadcb8,S);cornisa(F,-3.6,3.6,7.2,.3,cl,.9);F.perfil(S,[[-3.6,7.2],[-2,7.2],[-1.9,7.7],[-2.8,8.1],[-3.4,8]],0,.5,tinte(cl,1));F.perfil(S,[[3.6,7.2],[2,7.2],[1.9,7.7],[2.8,8.1],[3.4,8]],0,.5,tinte(cl,1));
+  F.marco(U,0,.28,.14,cl);cornisa(F,-8,8,h,0,cl,.8);F.perfil('liso',[[-8,h],[8,h],[0,h+4]],-1.4,.02,tinte(C,1));for(const s of [-1,1]){F.poli('liso',[[s*8.2,h,.35],[0,h+4,.35],[0,h+4.35,.35],[s*8.2,h+.35,.35]],[0,0,1],tinte(cl,1));F.poli('liso',[[s*8.2,h+.35,.35],[0,h+4.35,.35],[0,h+4.35,-1.5],[s*8.2,h+.35,-1.5]],[s*.4,1,0],tinte(cl,1.05));}oculo(F,0,h+1.6,.7,.02,cl);
+  const t=0xf6ead4;torre(F,-9.6,.4,3.2,[{y0:0,y1:13.4,col:C,cl,ojo:1},{y0:13.4,y1:19,q:2.8,col:t,cl,arco:2,pil:1},{y0:19,y1:23.4,q:2.1,col:t,cl,arco:1.45,pil:1}],{teja:1,alto:4.4});
+  F.cruz(0,h+4.3,-.6,1);sube(F,0,-.7,16,1.5,h,4);})();
+
+/* Real Tribunal del Consulado, frente a la calle Compañía: dos pisos, pilastras y frontón */
+(function consulado(){const w=30,h=10.6,C=0xf6ecd4,cl=0xe6d2a6,F0=cuerpo(-120,48.2,Math.PI,w,21.6,h,3.6,{col:C,sinTecho:0,frente:[],atras:[-10,-5,0,5,10].map(a=>({a,w:1.3,y0:6,y1:8})),ci:1,cd:1}),F=F0.gira(0,.42,0),X=[5.2,8.6,12].flatMap(a=>[-a,a]),V=X.map(a=>({a,w:1.35,y0:1.4,y1:3.6})),U=X.map(a=>({a,w:1.3,y0:5.9,y1:8.2,f:.2})),D={a:0,w:3,y0:0,y1:3.4,f:1.5,rel:0x3a3028,pr:.36,jam:cl},A=[-1.9,0,1.9].map(a=>({a,w:1.15,y0:6,y1:8,f:.57}));
+  F.muro('liso',-w/2,w/2,0,h+.1,0,[...V,...U,D,...A],C);for(const s of [-1,1])F.poli('liso',[[s*w/2,0,0],[s*w/2,0,-.42],[s*w/2,h+.1,-.42],[s*w/2,h+.1,0]],[s,0,0],tinte(C,.94));F.caja('liso',-w/2,w/2,h,h+.1,-.42,0,tinte(cl,1));
+  for(const [a,b] of [[-15.03,-2.1],[2.1,15.03]])F.caja('sillar',a,b,0,1.05,-.02,.14,tinte(0xcdbd9c,1));cornisa(F,-w/2,w/2,5.2,0,cl,.7);cornisa(F,-w/2,w/2,h+.1,0,cl,1);
+  for(const a of [3.4,6.9,10.3,14.4].flatMap(a=>[-a,a]))pilastra(F,a,1.05,h-.75,0,.75,cl,.22);F.marco(D,0,.4,.2,cl,'sillar');F.hojas(0,2.9,0,3.35,-.3,0x6a4428,1);F.pon(ed1,Gc,0,0,.2,4.4,.14,.42,0xc8bca4);
+  for(const v of V){F.marco(v,0,.18,.09,cl);F.reja(v.a,v.w,v.y0,v.y1,0,.05);}for(const u of [...U,...A]){F.marco(u,0,.16,.09,cl);F.hojas(u.a,u.w,u.y0,u.y1,-.3,0x4a5a50);}for(const u of U){F.caja('liso',u.a-.95,u.a+.95,8.65,8.85,0,.32,tinte(cl,1.03));F.balcon(u.a,1.8,5.82,0,.6);}F.balcon(0,5.8,5.9,0,1,ed1);
+  F.perfil('liso',[[-4.4,h+.1],[4.4,h+.1],[0,h+2.5]],-.5,.55,tinte(cl,1.04));F.perfil('liso',[[-3.3,h+.35],[3.3,h+.35],[0,h+2.1]],.55,.6,tinte(C,1));F.perfil('liso',[[-.45,h+1.4],[.45,h+1.4],[.42,h+.75],[0,h+.4],[-.42,h+.75]],.6,.7,tinte(cl,.85));for(const a of [-14.4,-6.9,6.9,14.4])F.jarron(a,h+.1,.1,cl);
+  ALTOS.push([-120,48.2,30,21.6,h,3.6,'x'],[-120,37.2,8.8,1.1,h,2.4,'x']);})();
+
+/* Real Casa de Moneda, de Toesca (1805): dos pisos, pilastras dóricas de todo el alto, balaustrada y patio con crujías de teja */
+(function moneda(){const R=22,h=11.6,d=9,C=0xf4ecda,cl=0xe9dcbc,F=new Obra(-180,202,0);
+  for(let k=0;k<4;k++){const L=F.gira(k===1?R:k===3?-R:0,k===0?0:k===2?-2*R:-R,k*Math.PI/2),fr=k===0,X=[9.2,12.8,16.4,20].flatMap(a=>[-a,a]).concat(fr?[]:[-5.6,-2,2,5.6]),V=X.map(a=>({a,w:1.4,y0:1.5,y1:3.9})),U=X.map(a=>({a,w:1.35,y0:6.3,y1:8.8}));
+    if(fr)for(const s of [-1,1])L.muro('liso',s<0?-R:7,s<0?-7:R,0,h,0,[...V,...U].filter(v=>v.a*s>0),C);else L.muro('liso',-R,R,0,h,0,[...V,...U],C);
+    for(const [a0,a1] of fr?[[-R,-7],[7,R]]:[[-R,R]]){L.caja('sillar',a0,a1,0,1.1,-.02,.18,tinte(0xcdbd9c,1));L.caja('liso',a0,a1,5.3,5.55,0,.16,tinte(cl,1));cornisa(L,a0,a1,h,.12,cl,1.1);L.balaustrada(a0+.2,a1-.2,h,.05,cl);}
+    for(const a of [7.5,11,14.6,18.2,21.5].flatMap(a=>[-a,a]).concat(fr?[]:[-3.8,0,3.8])){pilastra(L,a,1.1,h-.8,0,.85,cl,.3);L.caja('liso',a-.42,a+.42,h,h+1.15,-.3,.3,tinte(cl,1));}
+    for(const v of V){L.marco(v,0,.18,.09,cl);if(fr)L.reja(v.a,v.w,v.y0,v.y1,0,.06);}for(const u of U){L.marco(u,0,.17,.09,cl);if(fr){L.caja('liso',u.a-.95,u.a+.95,9.15,9.35,0,.34,tinte(cl,1.04));L.hojas(u.a,u.w,u.y0,u.y1,-.36,0x4a5a50);L.balcon(u.a,1.8,6.2,0,.5);}}
+    /* techo de la crujía y muro que da al patio */
+    const m=k%2?R-d:R-.5;const I=L.gira(0,-.5,0);I.tejado(-m,m,d-.5,h-.1,1.9,0xffffff,{v:.02,lado:0});const p=R-d,Q=[-9.6,-4.8,0,4.8,9.6];L.gira(0,-d,Math.PI).muro('liso',-p,p,0,h,0,[...Q.map(a=>({a,w:2.4,y0:0,y1:2.8,f:1.2,rel:0x7a6a58,pr:1.2,jam:C})),...Q.map(a=>({a,w:1.4,y0:6.2,y1:8.6}))],C);
+    const q=L.P(0,-d/2),v=k%2;ALTOS.push([q[0],q[1],v?d:2*R,v?2*(R-d):d,h,1.9,v?'z':'x']);}
+  /* cuerpo del medio, con tres pisos y la gran puerta */
+  const T=16,D={a:0,w:3.6,y0:0,y1:4.2,f:1.8,rel:0x3a3028,pr:1.1,jam:cl},J=[-4.6,4.6],W=[...J.map(a=>({a,w:1.4,y0:1.5,y1:3.9})),...[-4.6,0,4.6].map(a=>({a,w:1.6,y0:7,y1:9.4,f:a?0:.8})),...[-4.6,0,4.6].map(a=>({a,w:1.4,y0:12.9,y1:14.5}))];
+  F.muro('liso',-7,7,0,T,.75,[D,...W],C);for(const s of [-1,1]){F.poli('liso',[[s*7,0,0],[s*7,0,.75],[s*7,T,.75],[s*7,T,0]],[s,0,0],tinte(C,.95));F.poli('liso',[[s*7,h-.2,-6],[s*7,h-.2,0],[s*7,T,0],[s*7,T,-6]],[s,0,0],tinte(C,.95));}F.poli('liso',[[-7,h-.2,-6],[7,h-.2,-6],[7,T,-6],[-7,T,-6]],[0,0,-1],tinte(C,.92));F.poli('liso',[[-7,T-.02,-6],[7,T-.02,-6],[7,T-.02,.75],[-7,T-.02,.75]],[0,1,0],tinte(cl,.95));
+  puertaIg(F,D,.75,cl,'sillar');for(const v of W){F.marco(v,.75,.18,.1,cl);if(v.y0<2)F.reja(v.a,v.w,v.y0,v.y1,.75,.06);else F.hojas(v.a,v.w,v.y0,v.y1,.42,0x4a5a50);}for(const a of [2.45,3.25,6.15].flatMap(a=>[-a,a])){pilastra(F,a,0,h-.8,.75,.62,cl,.34);pilastra(F,a,h+.1,T-.7,.75,.6,cl,.2);}
+  cornisa(F,-7,7,h,.85,cl,1.1);cornisa(F,-7,7,T,.8,cl,1);F.balcon(0,4,6.9,.75,.95,ed1);F.balaustrada(-6.8,6.8,T,.6,cl);for(const a of [-6.7,-2.4,2.4,6.7])F.jarron(a,T,.6,cl);
+  F.caja('liso',-.07,.07,T,T+6,-1.6,-1.46,tinte(FIERRO,1));F.pon(ed1,Gc,1.3,T+4.1,-1.53,2.4,1.6,.05,0xf3f0e6);
+  F.poli('sillar',[[-13,.05,-35],[13,.05,-35],[13,.05,-9],[-13,.05,-9]],[0,1,0],tinte(0xd6cab2,1));
+  ALTOS.push([-180,199.4,14,6.8,T,0,'x']);})();
+
 /* veredas de laja al pie de los edificios grandes y piso de los portales */
-for(const [x0,x1,z0,z1] of [[-23,23,-41,-37],[-38.7,-37,-23,23],[-83,-38.7,21,23],[-83,-38.7,-23,-21],[-23,23,37,40],[-23.3,-22.7,-83,-38],[22.7,23.3,-83,-38]]){const O=new Obra((x0+x1)/2,(z0+z1)/2),a=(x1-x0)/2,b=(z1-z0)/2;O.poli('sillar',[[-a,.05,-b],[a,.05,-b],[a,.05,b],[-a,.05,b]],[0,1,0],tinte(0xd6cab2,1));}
+for(const [x0,x1,z0,z1] of [[-23,23,-41,-37],[-38.7,-37,-23,23],[-83,-38.7,21,23],[-83,-38.7,-23,-21],[-23,23,37,40],[-23.3,-22.7,-83,-38],[22.7,23.3,-83,-38],[47,73,-97,-95.6],[51,69,83,84.4],[47,69,143,144.4],[16,46,253,255.5],[-135,-105,35.4,37],[-203,-157,202,204]]){const O=new Obra((x0+x1)/2,(z0+z1)/2),a=(x1-x0)/2,b=(z1-z0)/2;O.poli('sillar',[[-a,.05,-b],[a,.05,-b],[a,.05,b],[-a,.05,b]],[0,1,0],tinte(0xd6cab2,1));}
 for(const l of [grande,chico,chicoS])l.listo();   // cierra los lotes de b4_entorno.js: así las rejas y molduras no agregan dibujos aparte
 for(const b of EDIF.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));if(b.m!=='liso')g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setIndex(b.i);g.computeBoundingSphere();
   const m=new THREE.Mesh(g,EMAT[b.m]);m.castShadow=m.receiveShadow=true;m.userData.entero=1;/* ya viene por cuadros: b6_fluidez.js no lo parte más */scene.add(m);ZOBJ.stgo.push(m);}EDIF.clear();
@@ -4576,8 +4663,7 @@ for(const h of HOUSES)if(h.moj!==undefined){const c=Math.cos(h.ry),s=Math.sin(h.
 cajaT(-39.6,0,3,44,14.4);cajaT(-39.4,0,2.8,13.6,17,2.5,'x');cajaT(-43.3,-14.5,6.2,6.2,20,3);cajaT(-61.2,0,39.5,16,16.2,4);cajaT(-61.2,-14.6,39.5,13.2,10.4,2.3);cajaT(-61.2,14.6,39.5,13.2,10.4,2.3);   // Catedral
 cajaT(-17.5,-43.7,11,11,8.2,2.4);cajaT(-3,-43.7,18,11,10.7);cajaT(-3,-43.9,17.4,8.6,10.7,2.1);cajaT(-3,-38.1,18,.6,11.8);cajaT(-3,-40.9,4.8,4.8,18);cajaT(14.5,-43.7,17,11,9.4,2.4);   // palacio, Real Audiencia y Cabildo
 cajaT(-18.75,-60.1,8.5,21.8,5.6,2,'z');cajaT(18.75,-60.1,8.5,21.8,5.6,2,'z');cajaT(0,-77,46,12,5.6,2.4);cajaT(60,39.3,5,5.4,8.4,2.4,'z');   // patios de atrás y portada de la Casa Colorada
-cajaT(-120,48,30,22,12,4);cajaT(-180,180,45,45,14.2);cajaT(-180,202.6,14,2,15.5,3.5);                          // Consulado y Moneda
-for(const [x,z,s] of [[60,-113.5,1],[60,66.5,1],[60,126.5,1],[30,272,-1]]){cajaT(x,z,14,30,12,5,'z');cajaT(x,z+15.5*s,16,2,15,4);cajaT(x-9*s,z+13*s,7,7,25);}   // iglesias
+for(const q of ALTOS)cajaT(...q);   // iglesias, Consulado y La Moneda: los techos salen de b7_edificios.js
 /* Valparaíso: casas de los cerros (giradas y con base en la ladera), bodegas, La Matriz, castillo y barcos */
 for(const h of VHOUSES)cajaT(h.x,h.z,h.w,h.d,h.base+h.alto,h.th,'x',h.ry);
 {const y=H(ADUANA.x,ADUANA.z);cajaT(ADUANA.x,ADUANA.z,31,13,y+6,3);}
