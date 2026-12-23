@@ -1,6 +1,6 @@
 class_name Mundo
 extends Node3D
-## El mundo de Santiago, el Wallmapu y Valparaíso, copiado de la versión web (ver herramientas/hornear/).
+## El mundo de Santiago, el Wallmapu, Valparaíso y Talca, copiado de la versión web (ver herramientas/hornear/).
 ## Aquí se cargan las escenas de cada zona, la luz de cada barrio, la sombra del sol,
 ## y las alturas y choques con que caminan el jugador y los rivales.
 
@@ -30,7 +30,9 @@ var _humos: Array = []
 # ---------------------------------------------------------------- alturas y choques
 
 static func zona_de(x: float, z: float) -> String:
-	return "valpo" if x < -1500 else ("sur" if z > 1500 else "stgo")
+	if x < -1500:
+		return "valpo"
+	return "sur" if z > 1500 else ("talca" if z < -1500 else "stgo")
 
 
 static func _datos(z: String) -> Dictionary:
@@ -155,13 +157,27 @@ static func en_agua(x: float, z: float, r: float) -> bool:
 	return (z > s.SRIVER.z0 - r and z < s.SRIVER.z1 + r and not (x > s.FORD.x0 + r and x < s.FORD.x1 - r)) or Vector2(x - s.LAGUNA.x, z - s.LAGUNA.z).length() < s.LAGUNA.r + r
 
 
+## Orillas de Talca: el Maule al sur, el río Claro al poniente y los campos que cierran la zona (talcaBorde en la web).
+static func borde_talca(x: float, z: float, r: float) -> bool:
+	var b: Dictionary = lugares.sitios.TBALSA
+	var lz: float = z - lugares.sitios.TZ
+	if x > 292 or lz < -286:
+		return true
+	if absf(x - b.x) < 3 and z > b.z - 1 and z < b.z + 18:
+		return absf(x - b.x) > 3 - r or z > b.z + 18 - r
+	return lz > 152 + 9 * sin(x * 0.015) - 29 - r or x < -222 + 9 * sin(lz * 0.021) + 9 + r
+
+
 ## ¿Choca el jugador en ese punto, con los pies a la altura y? Las casas no van aquí: las resuelve techo().
 static func choque(x: float, z: float, y: float, r: float, pisa: bool, desde: Vector3) -> bool:
 	var zo := zona_de(x, z)
 	var d := _datos(zo)
 	if x < d.x0 + 2 or x > d.x1 - 2 or z < d.z0 + 2 or z > d.z1 - 2:
 		return true
-	if zo != "stgo" and pisa and y < 1.7 and en_agua(x, z, r) and techo(desde.x, desde.z) < -50:
+	if zo == "talca":
+		if borde_talca(x, z, r):
+			return true
+	elif zo != "stgo" and pisa and y < 1.7 and en_agua(x, z, r) and techo(desde.x, desde.z) < -50:
 		return true
 	for q in d.rects:
 		if x > q[0] - r and x < q[2] + r and z > q[1] - r and z < q[3] + r and y < (-9.0 if q[5] == 1 and not pisa else q[4]):
@@ -195,6 +211,8 @@ static func barrio(x: float, z: float) -> String:
 		return "valpo"
 	if z > 1500:
 		return "wallmapu"
+	if z < -1500:
+		return "talca"
 	if z < -262:
 		return "chimba"
 	if Vector2(x - 228.0, z - 92.0).length() < 76.0:
@@ -274,6 +292,8 @@ func poner_zona(z: String) -> void:
 		if z == "sur":
 			_crear_humo(n)
 	add_child(_escenas[z])
+	for c in get_tree().get_nodes_in_group("cordillera"):
+		c.position.z = lugares.sitios.TZ if z == "talca" else 0.0   # al oriente siempre está la cordillera
 	_pasto()
 
 
@@ -424,6 +444,12 @@ func actualizar(dt: float, p: Vector3) -> void:
 				var c := n.get_node_or_null("cabeza")
 				if c:
 					c.rotation.z = sin(_t * 1.3 + i[2]) * 0.12 - 0.15
+			"balsa":
+				n.position.y = i[2] + sin(_t * 1.1) * 0.07
+				n.rotation.z = sin(_t * 0.8) * 0.015
+			"fuego":
+				n.visible = Partida.ta.m >= 4
+				n.scale = Vector3(1 + sin(_t * 9.0) * 0.1, 1 + sin(_t * 11.0) * 0.14, 1 + cos(_t * 8.0) * 0.1)
 			"barco":
 				n.position.y = i[3] + sin(_t * 0.8 + i[2]) * 0.25
 				n.rotation.z = sin(_t * 0.6 + i[2]) * 0.03

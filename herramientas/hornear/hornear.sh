@@ -13,7 +13,7 @@ import json
 for m in json.load(open(d+'/mundo.json'))['mallas']:
     for k in('tex','mas'):
         if m['mat'].get(k,-1)>=0:usa.add('t_%d.png'%m['mat'][k])
-for n in('stgo','sur','valpo'):
+for n in('stgo','sur','valpo','talca'):
     m=Image.open(d+'/mapa_%s.png'%n).convert('RGB');c=Image.new('RGB',(max(m.size),)*2,m.getpixel((2,2)));c.paste(m,(0,0));c.save('godot/mundo/tex/mapa_%s.webp'%n,quality=88)
 for f in glob.glob(d+'/t_*.png'):
     n=os.path.basename(f)

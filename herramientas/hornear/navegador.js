@@ -10,7 +10,7 @@ function servir(){const T=busca('three');return new Promise(ok=>{const s=http.cr
   if(u==='/')u='/index.html';const f=u.startsWith('/three/')?T+u.slice(6):WEB+u;
   try{let b=fs.readFileSync(f);if(f.endsWith('.html')){b=b.toString().replace('https://cdn.jsdelivr.net/npm/three@0.170.0/build/','/three/build/').replace('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/','/three/examples/');
       // mallas del modo celular con texturas del modo computador; la partida nunca empieza
-      b=b.replace('const LOW=isTouch;','const LOW=true;').replace(/(GTX|STX|VTX)=LOW\?\d+:/g,'$1=').replace('S=LOW?.5:1;const mk','S=1;const mk').replace('const N=LOW?512:1024;return canvasTex','const N=1024;return canvasTex').replace('canvasTex(LOW?512:1024,LOW?512:1024','canvasTex(1024,1024')
+      b=b.replace('const LOW=isTouch;','const LOW=true;').replace(/(GTX|STX|VTX|TTX)=LOW\?\d+:/g,'$1=').replace('S=LOW?.5:1;const mk','S=1;const mk').replace('const N=LOW?512:1024;return canvasTex','const N=1024;return canvasTex').replace('canvasTex(LOW?512:1024,LOW?512:1024','canvasTex(1024,1024')
         // cada pieza chica repetida (teja, reja, caja) se anota como copia, no como malla: el archivo queda mucho más liviano
         .replace("if(!b)this.m.set(k,b={p:[],n:[],c:[],i:[]});","if(!b)this.m.set(k,b={p:[],n:[],c:[],i:[],L:[]});").replace("Lote.nm.getNormalMatrix(o.matrix),v=Lote.v,c=Lote.c.set(color);","Lote.nm.getNormalMatrix(o.matrix),v=Lote.v,c=Lote.c.set(color);b.L.push([geo,o.matrix.toArray(),c.r,c.g,c.b]);")
         .replace("LOTES.push({m,x:g.boundingSphere","LOTES.push({L:b.L,nv:b.p.length/3,m,x:g.boundingSphere")

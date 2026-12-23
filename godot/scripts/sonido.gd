@@ -312,6 +312,8 @@ func _process(dt: float) -> void:
 		_sig = _ahora + 0.1
 	# río, viento y pájaros
 	var dr := absf(p.z - (Lugares.SZ - 228.0)) if estilo == "sur" else absf(p.z + 244.0)
+	if p.z < -1500 and p.x > -1500:   # el Maule y el río Claro
+		dr = maxf(0.0, minf(absf(p.z + 2848.0) - 25.0, absf(p.x + 222.0)))
 	var vr := clampf(1.0 - dr / 70.0, 0, 1) * 0.5 if Partida.sonidos else 0.0
 	var vv := (0.35 if estilo == "sur" else 0.2) if Partida.sonidos else 0.0
 	_rio.volume_db = linear_to_db(maxf(vr, 0.0001))

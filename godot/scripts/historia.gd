@@ -41,6 +41,8 @@ func iniciar(m, nueva: bool) -> void:
 		_rivales_mision()
 	elif Partida.etapa == 6:
 		_aparecer_jefe()
+	main.parlamento.rivales()
+	main.talca.rivales()
 	refrescar()
 	if nueva:
 		_intro()
@@ -57,6 +59,8 @@ func _crear_npcs() -> void:
 		if d.has("only") and d.only != Partida.bando:
 			continue
 		if Partida.equipo.has(d.id):
+			continue
+		if d.has("pam") and not main.parlamento.toca(d):
 			continue
 		_poner_npc(d)
 
@@ -77,13 +81,8 @@ func _poner_npc(d: Dictionary) -> void:
 	ap.play("Idle")
 	ap.seek(randf() * 2.0)
 	var alto := Persona.alto_de(d.look)
-	var et := Label3D.new()
-	et.text = "%s\n%s" % [d.name, d.get("role", "")]
-	et.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	et.font_size = 40
-	et.pixel_size = 0.006
-	et.outline_size = 10
-	et.position.y = alto + 0.55
+	var et := Tema.rotulo("%s\n%s" % [d.name, d.get("role", "")], 15.0)
+	et.position.y = alto + 0.35
 	nodo.add_child(et)
 	var marca := Label3D.new()
 	marca.text = "!"
@@ -130,6 +129,8 @@ func hablar(id: String):
 	n.cuerpo.rotation.y = atan2(j.global_position.x - n.nodo.global_position.x, j.global_position.z - n.nodo.global_position.z)
 	n.anim.play("Interact")
 	n.anim.queue("Idle")
+	if main.parlamento.hablar(d):
+		return
 	var e := Partida.etapa
 	if id == F.giver:
 		match e:
@@ -212,6 +213,10 @@ func hablar(id: String):
 		if Partida.vp_imp == 1:
 			return _dialogo(d, [d.wait + " (%d/5)" % Partida.vp_cajas.size()])
 		return _dialogo(d, [d.after])
+	if d.get("tal", 0):
+		return main.talca.hablar(d)
+	if d.get("travel", "") == "talca" and e < 5:
+		return _dialogo(d, [d.cerrado])
 	if d.has("travel"):
 		return _dialogo(d, [d.say], func(): main.viajar(d.travel))
 	if d.get("shop", 0):
@@ -253,6 +258,9 @@ func _aparecer_jefe() -> void:
 
 
 func _rendido(r) -> void:
+	if r.has_meta("grupo"):
+		{"pa": main.parlamento, "talca": main.talca}[r.get_meta("grupo")].cayo()
+		return
 	if r.jefe and Partida.etapa == 6:
 		get_tree().create_timer(1.8).timeout.connect(func():
 			Partida.reales += 150
@@ -359,6 +367,10 @@ func _crear_rayo() -> void:
 
 ## Dónde está el objetivo de la misión (questTarget en la web).
 func objetivo():
+	for m in [main.talca, main.parlamento]:
+		var q = m.meta()
+		if q != null:
+			return q
 	var g := _npc_d(F.giver)
 	var e := Partida.etapa
 	if e in [0, 2, 4, 7]:
@@ -398,13 +410,25 @@ func refrescar() -> void:
 		extra = "%s: %d/5 %s" % [sd.title, Partida.recogidos.size(), sd.item]
 	if Partida.vp_imp == 1:
 		extra += ("\n" if extra != "" else "") + "La imprenta del Galloway: %d/5 cajas" % Partida.vp_cajas.size()
-	main.ui.mostrar_mision(F.quest, o, extra)
+	var titulo: String = F.quest
+	if main.talca.objetivo() != "":
+		titulo = "La señal del Maule"
+		o = main.talca.objetivo()
+	elif main.parlamento.activa():
+		titulo = "El parlamento de Arauco"
+		o = main.parlamento.objetivo()
+	main.ui.mostrar_mision(titulo, o, extra)
 	main.ui.mostrar_fichas(Partida.fichas.size(), W.FICHAS.size())
 	for id in npcs:
 		var d: Dictionary = npcs[id].d
 		var mk := ""
 		var celeste := false
-		if id == F.giver and e in [0, 2, 4, 7]:
+		if main.parlamento.marca(id):
+			mk = "!"
+		elif d.get("tal", 0) and main.talca.marca(id):
+			mk = "!"
+			celeste = true
+		elif id == F.giver and e in [0, 2, 4, 7]:
 			mk = "!"
 		elif d.get("champ", 0) and e == 5:
 			mk = "!"

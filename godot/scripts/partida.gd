@@ -24,6 +24,8 @@ var vuelos_t := {}             # mejor tiempo de cada vuelo
 var farol_actual := ""         # donde reaparece al continuar
 # historia (mismos campos que S en la web: stage, deliv, fichas, side, sc, reales, party)
 var etapa := 0
+var pa := {"m": 0, "v": [], "voto": ""}   # misión del parlamento de Arauco (S.pa en la web)
+var ta := {"m": 0, "v": []}               # misión de Talca (S.ta en la web)
 var entregas: Array = []
 var fichas: Array = []
 var lado := 0
@@ -88,7 +90,7 @@ func guardar() -> void:
 		"version": 2, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
 		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
 		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "vp_imp": vp_imp, "vp_cajas": vp_cajas, "reales": reales, "equipo": equipo, "niveles": niveles,
-		"vuelos": vuelos, "vuelos_t": vuelos_t, "cofres": cofres, "ap": ap, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
+		"pa": pa, "ta": ta, "vuelos": vuelos, "vuelos_t": vuelos_t, "cofres": cofres, "ap": ap, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
 	}))
 	guardar_ajustes()
 
@@ -143,6 +145,10 @@ func cargar(r := -1) -> bool:
 	faroles = d.get("faroles", [])
 	farol_actual = d.get("farol_actual", "")
 	etapa = int(d.get("etapa", 0))
+	var q: Dictionary = d.get("pa", {})
+	pa = {"m": int(q.get("m", 0)), "v": q.get("v", []), "voto": str(q.get("voto", ""))}
+	q = d.get("ta", {})
+	ta = {"m": int(q.get("m", 0)), "v": q.get("v", [])}
 	entregas = d.get("entregas", [])
 	fichas = d.get("fichas", []).map(func(x): return int(x))
 	lado = int(d.get("lado", 0))
@@ -192,7 +198,7 @@ static func limpiar_sala(t: String) -> String:
 	return r.left(24)
 
 
-func nueva(n: String, g: String, c: String, b: String, aspecto := {}) -> void:
+func nueva(n: String, g: String, c: String, b: String, aspecto := {}, arma := "") -> void:
 	nombre = n
 	ap = Vestuario.limpiar(aspecto)
 	genero = g
@@ -202,6 +208,8 @@ func nueva(n: String, g: String, c: String, b: String, aspecto := {}) -> void:
 	faroles = ["s_lof" if b == "mapuche" else "plaza"]   # el farol de partida ya está encendido (como en la web)
 	farol_actual = ""
 	etapa = 0
+	pa = {"m": 0, "v": [], "voto": ""}
+	ta = {"m": 0, "v": []}
 	entregas = []
 	fichas = []
 	lado = 0
@@ -214,7 +222,7 @@ func nueva(n: String, g: String, c: String, b: String, aspecto := {}) -> void:
 	cofres = []
 	vuelos = []
 	vuelos_t = {}
-	eq = {}
+	eq = {"w": arma} if arma != "" else {}
 	inv = []
 	encargos = []
 	arbol = []

@@ -405,7 +405,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventScreenDrag:
 		if e.index == _joy_dedo:
 			var d: Vector2 = e.position - _joy_centro
-			joystick = (d / 70.0).limit_length(1.0)
+			joystick = (d / 60.0).limit_length(1.0)
 			_joy_base.queue_redraw()
 		elif e.index == _cam_dedo:
 			get_tree().current_scene.jugador.girar_camara(e.relative * 1.4)
@@ -415,13 +415,13 @@ func _input(e: InputEvent) -> void:
 func _dibujar_joystick() -> void:
 	var m = get_tree().current_scene
 	var k: float = m.hud.k if m and m.get("hud") else 1.0
-	var radio := 65.0 * k
+	var radio: float = (56.0 * m.hud.u() if m and m.get("hud") else 65.0) * k
 	var c := _joy_centro
 	if _joy_dedo == -1:
 		var alto := get_viewport().get_visible_rect().size.y
-		c = Vector2(30 * k + radio, alto - 40 * k - radio)
-		if m and m.get("hud") and m.hud.vertical:
-			c.y -= 40 * k
+		c = Vector2(20 * k + radio, alto - 14 * k - radio)
+		if m and m.get("hud"):
+			c.y -= m.hud.abajo_extra() * k
 	_joy_base.draw_circle(c, radio, Color(1, 1, 1, 0.08))
 	_joy_base.draw_arc(c, radio, 0, TAU, 48, Color(1, 1, 1, 0.2), 2.0 * k, true)
 	_joy_base.draw_circle(c + joystick * radio, 28 * k, Color(1, 1, 1, 0.33))

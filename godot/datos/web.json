@@ -1186,6 +1186,189 @@
    "say": "Traigo noticias de todo el territorio: hay bandidos que nadie ha podido detener."
   },
   {
+   "id": "carretero5",
+   "name": "Carretero",
+   "role": "Viaja a Talca",
+   "pos": [
+    -194,
+    238
+   ],
+   "face": 3.141592653589793,
+   "travel": "talca",
+   "look": {
+    "persona": "npc_carretero5"
+   },
+   "say": "Voy al sur por el camino real, hasta Talca. Allá ya es otoño de 1813 y empezó la guerra: hay soldados por todas partes. ¿Subes?",
+   "cerrado": "Voy a Talca, pero el camino está difícil. Primero ayuda en la misión principal hasta que hagan rendirse a los que molestan, y después te llevo."
+  },
+  {
+   "id": "carretero6",
+   "name": "Carretero",
+   "role": "Viaja a Santiago",
+   "pos": [
+    -5,
+    -3226
+   ],
+   "face": 1.5707963267948966,
+   "travel": "stgo",
+   "look": {
+    "persona": "npc_carretero6"
+   },
+   "say": "Este es el camino real, el que une Santiago con el sur. ¿Volvemos a Santiago?"
+  },
+  {
+   "id": "rosario",
+   "tal": 1,
+   "name": "Rosario, la arriera",
+   "role": "Dueña de una tropa de mulas",
+   "pos": [
+    7,
+    -3105
+   ],
+   "face": 3.141592653589793,
+   "look": {
+    "persona": "npc_rosario"
+   },
+   "offer": [
+    "¡Buenos días, {n}! Soy Rosario. Con mis mulas llevo trigo, vino y cartas entre Santiago y el Maule.",
+    "Anoche unos cuatreros se llevaron parte de mi tropa. Sin mulas no hay pan para el pueblo.",
+    "Pregunta quién vio algo: el herrero de la calle del poniente, la lavandera del río Claro y el vigía del campamento."
+   ],
+   "done": [
+    "¡Vi la señal desde aquí! Los otros arrieros ya saben que el camino está libre.",
+    "Toma, esta manta es de las buenas: aguanta el frío y los golpes.",
+    "Si buscas aventuras, habla con el balsero del Maule. Dice que al otro lado, en Yerbas Buenas, pasó algo grande."
+   ],
+   "after": "Mis mulas ya van camino a Santiago. En Talca siempre tendrás una amiga."
+  },
+  {
+   "id": "herrero_t",
+   "tal": 1,
+   "name": "El herrero",
+   "role": "Herraduras y rejas",
+   "pos": [
+    -26.5,
+    -3104
+   ],
+   "face": 1.5707963267948966,
+   "look": {
+    "persona": "npc_herrero_t"
+   },
+   "noticia": "Anoche un hombre me pidió cuatro herraduras de mula, muy apurado. Tenía barro del río Claro en las botas.",
+   "say": "Una mula necesita buenas herraduras para cruzar las piedras del Maule."
+  },
+  {
+   "id": "lavandera_t",
+   "tal": 1,
+   "name": "La lavandera",
+   "role": "Orilla del río Claro",
+   "pos": [
+    -194,
+    -3082
+   ],
+   "face": -1.5707963267948966,
+   "look": {
+    "persona": "npc_lavandera_t"
+   },
+   "noticia": "¡Sí las vi! Pasaron cuatro hombres con mulas cargadas, por la orilla del río Claro hacia el sur, donde están las viñas.",
+   "say": "El río Claro pasa al lado del pueblo. El Maule es otra cosa: ancho y con mucha corriente."
+  },
+  {
+   "id": "vigia_t",
+   "tal": 1,
+   "name": "El vigía",
+   "role": "Campamento patriota",
+   "pos": [
+    114,
+    -2926
+   ],
+   "face": -1.5707963267948966,
+   "look": {
+    "persona": "npc_vigia_t"
+   },
+   "noticia": "Vi humo de noche entre las viñas del poniente. Cuando las recuperes, sube al cerro y enciende la pira: así los arrieros sabrán que pueden pasar.",
+   "say": "El general Carrera llegó a Talca en abril. Desde aquí cuidamos los pasos del Maule."
+  },
+  {
+   "id": "balsero",
+   "tal": 1,
+   "name": "El balsero",
+   "role": "Cruza gente y carga por el Maule",
+   "pos": [
+    20.4,
+    -2883
+   ],
+   "face": 3.141592653589793,
+   "look": {
+    "persona": "npc_balsero"
+   },
+   "cruza": [
+    "Así que tú eres {n}, quien ayudó a Rosario.",
+    "Del otro lado del Maule está Yerbas Buenas. En abril, una columna patriota fue de noche a sorprender un campamento… y se llevó una sorpresa más grande.",
+    "¿Quieres ver cómo fue?"
+   ],
+   "say": "El Maule es ancho y traicionero. Primero ayuda a la gente de Talca, y después cruzamos."
+  },
+  {
+   "id": "fraile_t",
+   "name": "Fray Domingo",
+   "role": "Convento de San Agustín",
+   "pos": [
+    -39,
+    -3177
+   ],
+   "face": 0,
+   "heal": 1,
+   "look": {
+    "persona": "npc_fraile_t"
+   },
+   "say": "Talca nació junto a los agustinos: la villa se fundó aquí en 1742. Descansen un poco. (Tu equipo recupera toda la vida.)"
+  },
+  {
+   "id": "armero_t",
+   "name": "La armera de Talca",
+   "role": "Armas y armaduras",
+   "shop": 1,
+   "pos": [
+    26.5,
+    -3120
+   ],
+   "face": -1.5707963267948966,
+   "look": {
+    "persona": "npc_armero_t"
+   },
+   "say": "¡Pase! Con tanta tropa en el pueblo, no paro de trabajar."
+  },
+  {
+   "id": "pregonero_t",
+   "name": "El pregonero",
+   "role": "Encargos «Se busca»",
+   "board": 1,
+   "pos": [
+    -9,
+    -3099
+   ],
+   "face": 2.5132741228718345,
+   "look": {
+    "persona": "npc_pregonero_t"
+   },
+   "say": "¡Atención, Talca! Se busca a los bandidos del Maule."
+  },
+  {
+   "id": "nino_t",
+   "name": "Jacinta",
+   "role": "Niña de Talca",
+   "pos": [
+    4,
+    -3119
+   ],
+   "face": 0.4,
+   "look": {
+    "persona": "npc_nino_t"
+   },
+   "say": "¡Desde el cerro se ve todo el Maule! Si saltas desde arriba y abres el poncho, llegas casi hasta la plaza."
+  },
+  {
    "id": "centinela2",
    "name": "Centinela",
    "role": "Fuerte de la frontera",
@@ -1198,6 +1381,204 @@
     "persona": "npc_centinela2"
    },
    "say": "Este es un fuerte de la frontera. Al sur del Biobío está el territorio mapuche. Para cruzar con soldados, primero hay que hacer un parlamento con los lonkos."
+  },
+  {
+   "id": "amigos_p",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "El capitán de amigos",
+   "role": "Mensajero del rey",
+   "pos": [
+    34,
+    2480
+   ],
+   "face": -1.5707963267948966,
+   "look": {
+    "persona": "npc_amigos_p"
+   },
+   "pam": [
+    1
+   ]
+  },
+  {
+   "id": "mensajero_p",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "El mensajero patriota",
+   "role": "Viene del norte del Biobío",
+   "pos": [
+    22,
+    2426
+   ],
+   "face": -0.4,
+   "look": {
+    "persona": "npc_mensajero_p"
+   },
+   "pam": [
+    1
+   ]
+  },
+  {
+   "id": "costa_p",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "El lonko de la costa",
+   "role": "Viene de Arauco",
+   "pos": [
+    -8,
+    2490
+   ],
+   "face": 0,
+   "look": {
+    "persona": "npc_costa_p"
+   },
+   "pam": [
+    1
+   ]
+  },
+  {
+   "id": "werken_p",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "El werken",
+   "role": "Espera a los que llegan",
+   "pos": [
+    -66,
+    2573
+   ],
+   "face": 2.0707963267948966,
+   "look": {
+    "persona": "npc_werken_p"
+   },
+   "pam": [
+    3
+   ]
+  },
+  {
+   "id": "lonko_p1",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "El lonko de la costa",
+   "role": "Butalmapu de la costa",
+   "pos": [
+    -90.89847793403932,
+    2582.6165168743364
+   ],
+   "face": 1.05,
+   "look": {
+    "persona": "npc_lonko_p1"
+   },
+   "antes": "Estamos por empezar. Habla primero con el werken, a la entrada.",
+   "say": "Aquí cada uno habla y nadie interrumpe. Así se hace un parlamento.",
+   "pam": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "lonko_p2",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "El lonko de los llanos",
+   "role": "Butalmapu de los llanos",
+   "pos": [
+    -87.39546478627061,
+    2579.63590159899
+   ],
+   "face": 0.36,
+   "look": {
+    "persona": "npc_lonko_p2"
+   },
+   "antes": "Estamos por empezar. Habla primero con el werken, a la entrada.",
+   "say": "Aquí cada uno habla y nadie interrumpe. Así se hace un parlamento.",
+   "pam": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "lonko_p3",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "El lonko del valle",
+   "role": "Escucha antes de hablar",
+   "pos": [
+    -82.60453521372939,
+    2579.63590159899
+   ],
+   "face": -0.36,
+   "look": {
+    "persona": "npc_lonko_p3"
+   },
+   "antes": "Estamos por empezar. Habla primero con el werken, a la entrada.",
+   "say": "Aquí cada uno habla y nadie interrumpe. Así se hace un parlamento.",
+   "pam": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "gainza_p",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "General Gabino Gaínza",
+   "role": "Jefe del ejército del rey en Chile",
+   "pos": [
+    -85,
+    2592.4
+   ],
+   "face": 3.141592653589793,
+   "look": {
+    "persona": "npc_gainza_p"
+   },
+   "antes": "Estamos por empezar. Habla primero con el werken, a la entrada.",
+   "say": "Confirmo en nombre del rey los acuerdos de los parlamentos. Que esta paz dure.",
+   "pam": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "amigos_p2",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "El capitán de amigos",
+   "role": "Traduce al mapudungun",
+   "pos": [
+    -87.8,
+    2592
+   ],
+   "face": 2.8415926535897933,
+   "look": {
+    "persona": "npc_amigos_p2"
+   },
+   "antes": "Estamos por empezar. Habla primero con el werken, a la entrada.",
+   "say": "Traducir es delicado: una palabra mal dicha puede romper un acuerdo.",
+   "pam": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "guardia_p",
+   "only": "mapuche",
+   "pa": 1,
+   "name": "Guardia del fuerte",
+   "role": "Fuerte de Arauco",
+   "pos": [
+    -80,
+    2602.5
+   ],
+   "face": 3.141592653589793,
+   "look": {
+    "persona": "npc_guardia_p"
+   },
+   "antes": "Estamos por empezar. Habla primero con el werken, a la entrada.",
+   "say": "El fuerte de Arauco es muy antiguo. En un día de parlamento nadie levanta un arma.",
+   "pam": [
+    3,
+    4
+   ]
   }
  ],
  "FICHAS": [
@@ -1578,6 +1959,90 @@
     "Que Santiago cambiara de nombre"
    ],
    "d": "En febrero de 1811 la Junta declaró la igualdad entre indígenas y españoles. Juan Egaña la puso también en su proyecto de constitución. Pero en 1813 un reglamento ordenó juntar los pueblos de indios en villas y rematar las tierras que tenían en común."
+  },
+  {
+   "pos": [
+    -8,
+    -3122
+   ],
+   "t": "La fundación de Talca",
+   "q": [
+    "¿En qué año se fundó la villa de Talca?",
+    "En 1742",
+    "En 1541",
+    "En 1810"
+   ],
+   "d": "El gobernador José Antonio Manso de Velasco fundó Talca el 12 de mayo de 1742, junto a un convento de los agustinos. Partió con unas 15 manzanas ordenadas como un tablero."
+  },
+  {
+   "pos": [
+    30,
+    -3090
+   ],
+   "t": "O'Higgins, niño en Talca",
+   "q": [
+    "¿Quién vivió parte de su niñez en Talca?",
+    "Bernardo O'Higgins",
+    "José Miguel Carrera",
+    "Francis Drake"
+   ],
+   "d": "Bernardo O'Higgins pasó parte de su niñez en Talca, al cuidado de una familia de la ciudad. Hoy se puede visitar una casa de adobe de esa época: el Museo O'Higginiano."
+  },
+  {
+   "pos": [
+    130,
+    -2918
+   ],
+   "t": "Talca, cuartel de los patriotas",
+   "q": [
+    "¿Quién llegó a Talca en abril de 1813 a preparar al ejército patriota?",
+    "José Miguel Carrera",
+    "Pedro de Valdivia",
+    "Mateo de Toro y Zambrano"
+   ],
+   "d": "En 1813 llegó desde el Perú una expedición a recuperar Chile para el rey. José Miguel Carrera viajó a Talca en abril y ahí reunió al ejército patriota. En octubre, la Junta de Gobierno también se trasladó a Talca."
+  },
+  {
+   "pos": [
+    -91,
+    -2988
+   ],
+   "t": "Los arrieros",
+   "q": [
+    "¿En qué llevaban la carga los arrieros?",
+    "En mulas",
+    "En trenes",
+    "En camellos"
+   ],
+   "d": "Los arrieros guiaban tropas de mulas cargadas con trigo, vino, cueros y cartas. Por el Maule pasaba el camino que unía Santiago con Concepción."
+  },
+  {
+   "pos": [
+    34,
+    -2889
+   ],
+   "t": "El río Maule",
+   "q": [
+    "¿Por qué era importante el río Maule en 1813?",
+    "Porque separaba a los dos ejércitos",
+    "Porque ahí había una fábrica",
+    "Porque llevaba a Valparaíso"
+   ],
+   "d": "El Maule nace en la cordillera y llega al mar en Constitución. En abril de 1813 los patriotas estaban al norte del río y los realistas venían desde el sur. Parte de la tropa realista no quiso cruzarlo."
+  },
+  {
+   "pos": [
+    22,
+    -3101
+   ],
+   "t": "La defensa de Talca, 1814",
+   "q": [
+    "¿Quién defendió Talca en marzo de 1814?",
+    "Carlos Spano",
+    "Joaquín Toesca",
+    "Samuel Johnston"
+   ],
+   "d": "En marzo de 1814 los realistas atacaron Talca, que tenía muy pocos defensores. El coronel Carlos Spano, nacido en España pero patriota, defendió la plaza con su bandera hasta el final. Hoy se le recuerda con respeto."
   }
  ],
  "SIDE": {
@@ -1753,6 +2218,22 @@
   [
    -3120,
    140
+  ],
+  [
+   -60,
+   -3262
+  ],
+  [
+   262,
+   -2940
+  ],
+  [
+   214,
+   -3022
+  ],
+  [
+   -178,
+   -2908
   ]
  ],
  "FAROLES": [
@@ -1866,6 +2347,38 @@
    "pos": [
     -2820,
     8
+   ]
+  },
+  {
+   "id": "t_plaza",
+   "name": "Plaza de Talca",
+   "pos": [
+    -6,
+    -3107
+   ]
+  },
+  {
+   "id": "t_cerro",
+   "name": "Cerro de la señal",
+   "pos": [
+    204,
+    -3021
+   ]
+  },
+  {
+   "id": "t_balsa",
+   "name": "Balseadero del Maule",
+   "pos": [
+    31,
+    -2900
+   ]
+  },
+  {
+   "id": "t_posta",
+   "name": "Posta de los arrieros",
+   "pos": [
+    -91,
+    -2973
    ]
   }
  ],
@@ -2007,9 +2520,77 @@
    "lvl": 8,
    "n": 4,
    "kind": "Contrabandista"
+  },
+  {
+   "x": -100,
+   "z": -3255,
+   "lvl": 5,
+   "n": 3,
+   "kind": "Cuatrero"
+  },
+  {
+   "x": 180,
+   "z": -3225,
+   "lvl": 6,
+   "n": 3,
+   "kind": "Cuatrero"
+  },
+  {
+   "x": 235,
+   "z": -2912,
+   "lvl": 7,
+   "n": 4,
+   "kind": "Cuatrero"
+  },
+  {
+   "x": -62,
+   "z": -2898,
+   "lvl": 6,
+   "n": 3,
+   "kind": "Salteador"
   }
  ],
  "WALKERS": [
+  [
+   [
+    27,
+    -3170
+   ],
+   [
+    27,
+    -3052
+   ]
+  ],
+  [
+   [
+    -22,
+    -3190
+   ],
+   [
+    -22,
+    -3050
+   ]
+  ],
+  [
+   [
+    -100,
+    -3088
+   ],
+   [
+    100,
+    -3088
+   ]
+  ],
+  [
+   [
+    -60,
+    -3132
+   ],
+   [
+    90,
+    -3132
+   ]
+  ],
   [
    [
     -30,
@@ -2271,5 +2852,68 @@
  "BL": [
   0.5,
   0.72
- ]
+ ],
+ "VOCES": {
+  "amigos_p": {
+   "quien": "El capitán de amigos, por el rey",
+   "f": "El rey confirmará los acuerdos de los parlamentos.",
+   "d": [
+    "Mari mari, {n}. Soy capitán de amigos: vivo entre ustedes hace años, hablo mapudungun y llevo los mensajes del rey.",
+    "El general Gaínza manda decir esto: el rey confirmará los acuerdos de los parlamentos, y ustedes seguirán libres en su tierra. A cambio, pide su apoyo en la guerra."
+   ]
+  },
+  "mensajero_p": {
+   "quien": "El mensajero de los patriotas",
+   "f": "Queremos ser una sola familia, con las mismas leyes para todos.",
+   "d": [
+    "Vengo de parte de los patriotas. En Santiago los periódicos cuentan con admiración cómo los mapuche defendieron su libertad.",
+    "Queremos ser una sola familia, con las mismas leyes para todos. Por eso pedimos que nos acompañen contra el ejército del rey."
+   ]
+  },
+  "costa_p": {
+   "quien": "El lonko de la costa",
+   "f": "Prefiero los acuerdos antiguos, que ponen la frontera en el Biobío.",
+   "d": [
+    "Mi gente vive cerca del mar, en Arauco. Con los enviados del rey hacemos parlamentos desde los tiempos de los abuelos de mis abuelos.",
+    "Con los patriotas también conversamos en Arauco, hace poco más de un año. Pero dicen «las mismas leyes para todos», y yo pregunto: ¿qué pasará entonces con nuestra tierra?",
+    "Prefiero los acuerdos antiguos, que ponen la frontera en el Biobío. Eso voy a decir."
+   ]
+  },
+  "venancio": {
+   "quien": "Venancio Coñoepán",
+   "f": "Conviene ser aliados de los patriotas desde ahora.",
+   "d": [
+    "Yo pienso distinto a muchos lonkos. Creo que conviene ser aliados de los patriotas desde ahora.",
+    "No es por obedecerles. Cada lonko habla por su gente, y así es como yo busco cuidar a la mía."
+   ]
+  },
+  "machi": {
+   "quien": "La machi",
+   "f": "Esa guerra no es nuestra: cuidemos las siembras y a los niños.",
+   "d": [
+    "Dos ejércitos de afuera pelean, y los dos quieren nuestras lanzas.",
+    "Esa guerra no es nuestra: cuidemos las siembras y a los niños. Que peleen ellos, y que los dos respeten la tierra."
+   ]
+  }
+ },
+ "VOTOS": {
+  "rey": {
+   "t": "Renovar los acuerdos con el rey",
+   "d": "Sus parlamentos reconocen la frontera del Biobío.",
+   "yo": "Mi lof escuchó todas las voces. Queremos que se respeten los acuerdos de los parlamentos, y por eso renovamos la palabra con el rey.",
+   "fin": "Renovamos la palabra antigua. Ahora hay que estar atentos a que el general también cumpla la suya."
+  },
+  "patria": {
+   "t": "Buscar un acuerdo con los patriotas",
+   "d": "Como Coñoepán. Pero habrá que hablar de la tierra.",
+   "yo": "Mi lof escuchó todas las voces. No firmaremos con el general: queremos conversar con los patriotas, y que prometan respetar nuestra tierra.",
+   "fin": "Pensamos parecido a Venancio Coñoepán. Habrá que hablar claro con los patriotas sobre la tierra."
+  },
+  "aparte": {
+   "t": "No entrar en esa guerra",
+   "d": "Como la machi: cuidar el lof y pedir respeto a los dos.",
+   "yo": "Mi lof escuchó todas las voces. No iremos a esa guerra. Pedimos a los dos ejércitos que respeten nuestra tierra y a nuestra gente.",
+   "fin": "Nos quedamos a cuidar el lof. No siempre es fácil mantenerse aparte cuando otros pelean cerca."
+  }
+ }
 }

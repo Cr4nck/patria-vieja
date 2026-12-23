@@ -69,6 +69,8 @@ static func _ropa_arquero(bando: String, clase: String) -> Array:
 
 
 static func ropa_de(bando: String, clase: String, gen: String, arma: String, tela: int, x: int) -> Array:
+	if arma == "makun_p" or arma == "manta_t":
+		arma = "poncho"   # los premios de Arauco y Talca se ven como la manta gruesa
 	var f := gen == "f"
 	var M := bando == "mapuche"
 	var R := bando == "realistas"
@@ -206,6 +208,8 @@ static func receta(d: Dictionary) -> Dictionary:
 			P.append(["arma " + d.arma + (" fino" if d.get("fino", false) else ""), {}, false])
 		if d.get("escudo", "") != "":
 			P.append(["escudo " + d.escudo, {}, false])
+	if d.get("solo_arma", false):
+		P = P.filter(func(q): return q[0].begins_with("arma "))
 	return {"piezas": P, "cara": cara, "h": (1.8 if f else 1.84) * float(C.ESTATURA[ap.e])}
 
 

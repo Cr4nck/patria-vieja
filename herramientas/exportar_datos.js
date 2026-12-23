@@ -17,7 +17,7 @@ const cconst=csrc.filter(l=>/^const ORO=/.test(l)).join('\n');
 const hsrc=fs.readFileSync(path.join(raiz,'web/parts/c10_historicos.js'),'utf8');
 const hi=hsrc.indexOf('const OROL='),hf=hsrc.indexOf('\n',hsrc.indexOf('Object.assign(HISTORICOS.javiera'));
 const hconst=hi>=0&&hf>hi?hsrc.slice(hi,hf):'const HISTORICOS={};';
-// constantes de Talca, copiadas tal cual de b5_talca.js (Godot todavía no tiene esa zona: ver filtro más abajo)
+// constantes de Talca, copiadas tal cual de b5_talca.js
 const tsrc=fs.readFileSync(path.join(raiz,'web/parts/b5_talca.js'),'utf8').split('\n');
 const tconst='const TZ=-3000;\n'+tsrc.filter(l=>/^const (TPLAZA|TP|TIGLESIA)=/.test(l)).join('\n')+'\n';
 const pre2=`const VX=-3000;const lerp=(a,b,t)=>a+(b-a)*t;\n`+vconst+'\n'+cconst+'\n';
@@ -26,10 +26,12 @@ const post=`\n;({LOOK,KIT,FAC,NPCS,FICHAS,SIDE,CHESTS,FAROLES,CAMPS,WALKERS,WALK
 const iEsc=src.indexOf('\n',src.indexOf('const ESC='))+1;
 const src2=iEsc>0?src.slice(0,iEsc)+hconst+'\n'+src.slice(iEsc):src;
 const d=vm.runInNewContext(pre+pre2+tconst+src2+post,{Math});
-// Godot no tiene Talca (z < -1500): se quita lo de esa zona y el carretero que viaja allá
-const enTalca=p=>p[1]<-1500;
-d.NPCS=d.NPCS.filter(n=>!enTalca(n.pos)&&n.travel!=='talca');d.FICHAS=d.FICHAS.filter(f=>!enTalca(f.pos));d.FAROLES=d.FAROLES.filter(f=>!enTalca(f.pos));
-d.CHESTS=d.CHESTS.filter(c=>!enTalca(c));d.CAMPS=d.CAMPS.filter(c=>c.z>-1500);d.WALKERS=d.WALKERS.filter(w=>!enTalca(w[0]));
+// misión del parlamento de Arauco (d4_parlamento.js): las voces, los votos y su gente, con las etapas en que aparece cada persona
+const psrc=fs.readFileSync(path.join(raiz,'web/parts/d4_parlamento.js'),'utf8');
+const p1=psrc.slice(psrc.indexOf('const VOCES='),psrc.indexOf('/* ---------- Personas')),p2=psrc.slice(psrc.indexOf('{const MO='),psrc.indexOf('/* pone o saca'));
+const P=vm.runInNewContext(pre+`const NPCS=[],ESC={},S={stage:8},E={m:0},pa=()=>E,nada=()=>({}),caraL=nada,vecinoL=nada,mapucheL=nada,soldadoL=nada,bicornioL=nada;\n`+p1+p2+
+  `\n;({VOCES,VOTOS,NPCS:NPCS.map(({si,...n})=>({...n,pam:[0,1,2,3,4,5].filter(m=>{E.m=m;return si();})}))})`,{Math});
+d.NPCS.push(...P.NPCS);d.VOCES=P.VOCES;d.VOTOS=P.VOTOS;
 // colores numéricos (0xRRGGBB) -> "#rrggbb"
 const hex=v=>'#'+v.toString(16).padStart(6,'0');
 const conv=(o,k)=>{if(Array.isArray(o))return o.map(x=>conv(x));if(o&&typeof o==='object'){const r={};for(const[kk,v]of Object.entries(o))r[kk]=conv(v,kk);return r;}

@@ -58,8 +58,6 @@ const CLASES := {
 	},
 }
 
-const NOMBRES_SUGERIDOS := ["Agustín", "Josefa", "Tomás", "Rayén", "Matías", "Antonia", "Benjamín", "Isidora", "Vicente", "Florencia", "Lautaro", "Amanda"]
-
 
 ## Nombre del rol según bando, clase y género ("m" o "f"). Ej: "Granadera".
 static func rol(bando: String, clase: String, genero: String) -> String:
@@ -277,10 +275,12 @@ const ARMADURAS := {
 	"cuero": {"n": "Coleto de cuero", "def": 0.18, "precio": 170, "nivel": 3, "d": "Chaqueta gruesa de cuero."},
 	"casaca": {"n": "Casaca reforzada y rodela", "nm": "Coraza de cuero de lobo marino y rodela", "def": 0.27, "precio": 320, "nivel": 5, "escudo": "Round_Shield", "d": "Con escudo redondo si eres guerrero."},
 	"makun_p": {"n": "Makuñ del parlamento", "def": 0.3, "precio": 0, "premio": true, "nivel": 1, "d": "Premio de la misión del parlamento de Arauco. Lo lleva quien sabe escuchar."},
+	"manta_t": {"n": "Manta de arriero", "def": 0.24, "precio": 0, "premio": true, "nivel": 1, "d": "Premio de la misión de Talca. Gruesa y firme, como las de los arrieros."},
 	"coraza": {"n": "Coraza de acero", "nm": "Coraza doble de cuero y escudo", "def": 0.36, "precio": 540, "nivel": 7, "escudo": "Badge_Shield", "d": "La mejor protección del juego."},
 }
 
 const ENCARGOS := [
+	{"id": "b9", "n": "El Zorro del Maule", "nivel": 7, "pos": [150, -3255], "tipo": "Cuatrero", "d": "Jefe de cuatreros. Se esconde en los campos al norte de Talca y conoce todos los senderos.", "r": 260},
 	{"id": "b1", "n": "El Cuervo del Mapocho", "nivel": 4, "pos": [-250, -305], "tipo": "Salteador", "d": "Asalta a los arrieros que llegan por La Chimba.", "r": 120},
 	{"id": "b2", "n": "Doña Ventarrón", "nivel": 5, "pos": [300, 270], "tipo": "Salteador", "d": "Roba gallinas y sacos de trigo en las chacras del sur de la ciudad.", "r": 160},
 	{"id": "b3", "n": "El Tuerto Matías", "nivel": 7, "pos": [-310, 160], "tipo": "Alborotador", "d": "Se esconde en las chacras del poniente y no le teme a nadie.", "r": 240},

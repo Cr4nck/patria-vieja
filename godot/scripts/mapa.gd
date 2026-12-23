@@ -15,7 +15,7 @@ func iniciar(m) -> void:
 	main = m
 	layer = 3
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for z in [["stgo", "Santiago, 1810"], ["sur", "Wallmapu, al sur del Biobío"], ["valpo", "Valparaíso, el puerto del reino"]]:
+	for z in [["stgo", "Santiago, 1810"], ["sur", "Wallmapu, al sur del Biobío"], ["valpo", "Valparaíso, el puerto del reino"], ["talca", "Talca y el río Maule, 1813"]]:
 		var b: Dictionary = Mundo.lugares.mapas[z[0]]
 		# la imagen es cuadrada: lo que sobra es margen
 		regiones.append({"x0": b.x0, "z0": b.z0, "lado": maxf(b.x1 - b.x0, b.z1 - b.z0), "res": 1.0 / b.s,
@@ -66,6 +66,8 @@ func region() -> Dictionary:
 			return regiones[2]
 		"sur":
 			return regiones[1]
+		"talca":
+			return regiones[3]
 	return regiones[0]
 
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## Convierte lo que sacó mundo.js (/tmp/hornear) en escenas livianas de Godot: godot/mundo/{stgo,sur,valpo,siempre}.scn,
+## Convierte lo que sacó mundo.js (/tmp/hornear) en escenas livianas de Godot: godot/mundo/{stgo,sur,valpo,talca,siempre}.scn,
 ## alturas y choques. Uso (con las texturas ya copiadas e importadas, ver hornear.sh):
 ##   godot --path godot --script ../herramientas/hornear/mundo.gd
 const TOPE := 1.3
@@ -24,7 +24,7 @@ func _initialize() -> void:
 		ini += b.size()
 	_sombra = ShaderMaterial.new()
 	_sombra.shader = load("res://shaders/sombra.gdshader")
-	for z in ["stgo", "sur", "valpo", "siempre"]:
+	for z in ["stgo", "sur", "valpo", "talca", "siempre"]:
 		_zona(z)
 	_choques()
 	quit()
@@ -222,6 +222,15 @@ func _zona(z: String) -> void:
 		if padre.name == "cabeza":
 			mi.position = -padre.position
 		tri += int(d.g.ix[1]) / 3
+		if d.get("vivo") is Array and d.vivo[0] == "fuego":
+			var f := ShaderMaterial.new()
+			f.shader = load("res://shaders/fuego.gdshader")
+			mi.material_override = f
+			padre.add_child(mi)
+			mi.owner = raiz
+			continue
+		if d.get("cord", 0):
+			mi.add_to_group("cordillera", true)   # en Talca se corre, para que también quede al oriente
 		_pon(padre, raiz, mi, mat, bool(d.s), d.get("lejos", 0.0))
 	var ps := PackedScene.new()
 	ps.pack(raiz)

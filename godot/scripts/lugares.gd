@@ -33,6 +33,8 @@ static func nombre(x: float, z: float) -> String:
 			return _valpo(x, z)
 		"sur":
 			return _sur(x, z)
+		"talca":
+			return _talca(x, z)
 	return _santiago(x, z)
 
 
@@ -86,6 +88,29 @@ static func _sur(x: float, z: float) -> String:
 	if x < -150:
 		return "Bosques de la cordillera de la costa"
 	return "Wallmapu"
+
+
+static func _talca(x: float, z: float) -> String:
+	var s: Dictionary = Mundo.lugares.sitios
+	var lz: float = z - s.TZ
+	var cerca := func(p: Dictionary, r: float) -> bool: return Vector2(x - p.x, z - p.z).length() < r
+	if cerca.call(s.TCERRO, s.TCERRO.r):
+		return "Cerro de la señal"
+	if absf(x) < 22 and absf(z - s.TPLAZA.z) < 22:
+		return "Plaza de Talca"
+	if cerca.call(s.TCAMPO, 34.0):
+		return "Campamento patriota"
+	if lz > 92 and absf(x - s.TBALSA.x) < 30:
+		return "Balseadero del Maule"
+	if lz > 96:
+		return "Orilla del río Maule"
+	if x < -198 + 9 * sin(lz * 0.021):
+		return "Río Claro"
+	if cerca.call(s.TPOSTA, 26.0):
+		return "Posta de los arrieros"
+	if absf(x) < 112 and lz > -216 and lz < -44:
+		return "Talca"
+	return "Viñas del Maule" if lz > -44 else "Campos de Talca"
 
 
 static func _valpo(x: float, z: float) -> String:

@@ -73,7 +73,7 @@ func iniciar(m) -> void:
 		main.mapa.abrir(true))
 	_boton("Inventario (armas y armaduras)", func():
 		mostrar(false)
-		main.extras.abrir_tienda(null))
+		main.inventario.abrir())
 	_boton("Árbol de habilidades", func():
 		mostrar(false)
 		main.arbol.abrir_arbol())
@@ -215,28 +215,28 @@ func _mostrar_album() -> void:
 		if Partida.fichas.has(i):
 			t += "[b][color=#f6d98a]%s[/color][/b]\n%s\n\n" % [f.t, f.d]
 		else:
-			t += "[b][color=#7f8796]???[/color][/b]\n[color=#7f8796]Busca esta ficha: brilla celeste en %s.[/color]\n\n" % {"valpo": "Valparaíso", "sur": "el sur, al otro lado del Biobío", "stgo": "Santiago"}[Mundo.zona_de(float(f.pos[0]), float(f.pos[1]))]
+			t += "[b][color=#7f8796]???[/color][/b]\n[color=#7f8796]Busca esta ficha: brilla celeste en %s.[/color]\n\n" % {"valpo": "Valparaíso", "sur": "el sur, al otro lado del Biobío", "stgo": "Santiago", "talca": "Talca"}[Mundo.zona_de(float(f.pos[0]), float(f.pos[1]))]
 	_album_texto.text = "Encontraste %d de %d fichas.\n\n%s" % [Partida.fichas.size(), W.FICHAS.size(), t]
 	_panel.visible = false
 	_album.visible = true
 
 
-## Calidad: sombras y resolución de render (en celulares lentos conviene Baja).
+## Calidad: sombras, pasto, cuánta gente se dibuja y resolución del 3D (en celulares lentos conviene Baja).
 func aplicar_calidad() -> void:
 	var vp := get_viewport()
+	main.mundo.con_sombra(Partida.calidad != "baja")
 	if Partida.tactil():
-		# en celular la pantalla tiene muchísimos píxeles: se dibuja el 3D a menor resolución
+		# en celular la pantalla tiene muchísimos píxeles: el 3D se dibuja más chico y se ve gente más cerca
 		var tam := DisplayServer.window_get_size()
 		var alto := float(mini(tam.x, tam.y))
-		# en celular solo «Alta» lleva sombras: son lo que más pesa
-		var meta: float = {"baja": 340.0, "alta": 620.0}.get(Partida.calidad, 460.0)
-		main.sol.shadow_enabled = Partida.calidad == "alta"
-		main.sol.light_energy = 0.25 if Partida.calidad == "alta" else 0.8
-		# una sola pasada de sombras y solo cerca del jugador (las 4 pasadas triplicaban el trabajo)
-		main.mundo.con_sombra(Partida.calidad != "baja")
+		var meta: float = {"baja": 360.0, "alta": 720.0}.get(Partida.calidad, 540.0)
+		vp.scaling_3d_scale = clampf(meta / maxf(alto, 1.0), 0.3, 1.0)
+		main.mundo.pasto({"baja": 25.0, "alta": 70.0}.get(Partida.calidad, 45.0))
+		main.distancia_personajes = {"baja": 45.0, "alta": 85.0}.get(Partida.calidad, 60.0)
+		return
+	vp.scaling_3d_scale = {"baja": 0.6, "alta": 1.0}.get(Partida.calidad, 0.85)
 	main.mundo.pasto({"baja": 45.0, "alta": 100.0}.get(Partida.calidad, 75.0))
 	main.distancia_personajes = {"baja": 70.0, "alta": 140.0}.get(Partida.calidad, 100.0)
-	vp.scaling_3d_scale = {"baja": 0.6, "alta": 1.0}.get(Partida.calidad, 0.85)
 
 
 func _unhandled_input(e: InputEvent) -> void:

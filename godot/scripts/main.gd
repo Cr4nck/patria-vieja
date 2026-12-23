@@ -13,6 +13,9 @@ var faroles := {}              # id -> {nodo, luz, llama}
 var combate
 var efectos: Efectos
 var vuelo
+var inventario
+var parlamento
+var talca
 var gente
 var historia
 var mapa
@@ -83,6 +86,9 @@ func _comenzar(continuar: bool) -> void:
 	extras = preload("res://scripts/extras.gd").new()
 	add_child(extras)
 	extras.iniciar(self)
+	inventario = preload("res://scripts/inventario.gd").new()
+	add_child(inventario)
+	inventario.iniciar(self)
 	sonido = preload("res://scripts/sonido.gd").new()
 	add_child(sonido)
 	sonido.iniciar(self)
@@ -95,6 +101,12 @@ func _comenzar(continuar: bool) -> void:
 	gente = preload("res://scripts/gente.gd").new()
 	add_child(gente)
 	gente.iniciar(self)
+	parlamento = preload("res://scripts/parlamento.gd").new()
+	add_child(parlamento)
+	parlamento.iniciar(self)
+	talca = preload("res://scripts/talca.gd").new()
+	add_child(talca)
+	talca.iniciar(self)
 	historia = preload("res://scripts/historia.gd").new()
 	add_child(historia)
 	historia.iniciar(self, not continuar)
@@ -154,10 +166,10 @@ func _ocultar_lejanos(dt: float) -> void:
 	var o: Vector3 = cam.global_position if cam else jugador.global_position
 	var lim := distancia_personajes * distancia_personajes
 	for m in _modelos:
-		var raiz: Node3D = m[0]
+		var raiz = m[0]
 		if not is_instance_valid(raiz):
 			continue
-		var cerca := raiz.global_position.distance_squared_to(o) < lim
+		var cerca: bool = raiz.global_position.distance_squared_to(o) < lim
 		if raiz.visible != cerca:
 			raiz.visible = cerca
 		var ap = m[1]
@@ -186,6 +198,8 @@ func _process(_dt: float) -> void:
 		texto = "Encender farol" if cerca.has_meta("farol") else ("Abrir cofre" if cerca.has_meta("cofre") else "Hablar")
 		if cerca.has_meta("farol") and Partida.faroles.has(cerca.get_meta("farol")):
 			texto = "Guardar"
+		if cerca.has_meta("senal"):
+			texto = "Encender la señal"
 	ui.mostrar_boton_hablar(cerca != null, texto)
 
 
@@ -202,11 +216,13 @@ func interactuar(n: Node3D) -> void:
 		ui.aviso(("¡Farol encendido!" if nuevo else "Partida guardada"), "%s. Si sales del juego, con Continuar vuelves aquí." % n.get_meta("nombre"))
 	elif n.has_meta("cofre"):
 		extras.abrir_cofre(n)
+	elif n.has_meta("senal"):
+		talca.encender()
 	elif n.has_meta("npc"):
 		historia.hablar(n.get_meta("npc"))
 
 
-## Viaje en carreta entre Santiago, el Wallmapu y Valparaíso (travelTo en la web).
+## Viaje en carreta entre Santiago, el Wallmapu, Valparaíso y Talca (travelTo en la web).
 func viajar(destino: String) -> void:
 	var desde := Mundo.zona_de(jugador.global_position.x, jugador.global_position.z)
 	var p := Vector3(-100, 0, 229)
@@ -223,6 +239,13 @@ func viajar(destino: String) -> void:
 		mira = -PI / 2
 		titulo = "Valparaíso"
 		texto = "El puerto del reino. Por aquí llegan los barcos con telas, herramientas, libros… y noticias del mundo."
+	elif destino == "talca":
+		p = Vector3(0, 0, Mundo.lugares.sitios.TZ - 224)
+		mira = 0.0
+		titulo = "Talca"
+		texto = "Otoño de 1813. Llegaste por el camino real, y al fondo corre el río Maule."
+	elif desde == "talca":
+		p = Vector3(-192, 0, 229)
 	elif desde == "valpo":
 		p = Vector3(-148, 0, 229)
 	p.y = Mundo.suelo(p.x, p.z)
@@ -233,6 +256,9 @@ func viajar(destino: String) -> void:
 	ui.aviso(titulo, texto)
 	if destino == "valpo":
 		historia.crear_cajas()
+	elif destino == "talca":
+		talca.rivales()
+	historia.refrescar()
 
 
 # ---------------------------------------------------------------- terreno
@@ -287,13 +313,8 @@ func _crear_faroles() -> void:
 		var luz := Node3D.new()
 		luz.visible = false
 		n.add_child(luz)
-		var etiqueta := Label3D.new()
-		etiqueta.text = "FAROL"
+		var etiqueta := Tema.rotulo("FAROL", 18.0)
 		etiqueta.modulate = Color(1.0, 0.8, 0.4)
-		etiqueta.outline_size = 10
-		etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		etiqueta.font_size = 40
-		etiqueta.pixel_size = 0.008
 		etiqueta.position.y = 4.8
 		n.add_child(etiqueta)
 		faroles[f.id] = {"luz": luz, "llama": llama}
