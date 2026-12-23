@@ -92,7 +92,7 @@ static func _vestir(padre: Node3D, look: Dictionary, sombra: bool) -> Persona:
 	m.set_shader_parameter("con_cara", 1.0)
 	m.set_shader_parameter("cara", (p.malla.material_override as ShaderMaterial).get_shader_parameter("cara"))
 	p.malla.material_override = m
-	p.malla.layers = 1
+	p.oscura.queue_free()   # aquí la sombra se hace de otra forma
 	if sombra and p.huesos:
 		var s := MeshInstance3D.new()
 		s.mesh = p.malla.mesh

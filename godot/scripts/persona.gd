@@ -5,20 +5,22 @@ extends Node3D
 ##   {"bando", "clase", "genero", "ap", "arma", "fino", "escudo", "armadura"}  un jugador, que se viste con Vestuario
 ## Se mueve con el AnimationPlayer que devuelve crear(); las animaciones ya traen los brazos, el arco y las posturas.
 
-const CAPAS := 1 | (1 << 19)    # se ve, y también lo mira la cámara de sombras
 
 static var _tipos: Tipos
 static var _lista: Dictionary
 static var _pieles := {}
 static var _mats := {}
+static var _mat_sol: ShaderMaterial
 static var _vacias: AnimationLibrary
 
 var malla: MeshInstance3D
+var oscura: MeshInstance3D      # la misma forma, pero solo la mira la cámara de sombras
 var huesos: Skeleton3D
 var anim: AnimationPlayer
 var alto := 1.75
 var tipo := "nada"
 var _mito: ShaderMaterial
+var _mito_sol: ShaderMaterial
 var _e := Vector4(randf() * 9.0, 0, 0, 0)
 var _ta := 9.0
 var _ult := ""
@@ -67,7 +69,6 @@ static func tipo_de(arma: String, escudo: String) -> String:
 
 func _armar(look: Dictionary) -> void:
 	malla = MeshInstance3D.new()
-	malla.layers = CAPAS
 	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var cara: Texture2D
 	if look.has("persona"):
@@ -82,6 +83,9 @@ func _armar(look: Dictionary) -> void:
 			malla.material_override = _mito
 			malla.custom_aabb = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5, 5, 5))
 			add_child(malla)
+			_mito_sol = ShaderMaterial.new()
+			_mito_sol.shader = load("res://shaders/mito_%s_sol.gdshader" % d.mito)
+			_poner_oscura(self, _mito_sol)
 			anim = AnimationPlayer.new()   # sin huesos: solo cuenta el tiempo de cada movimiento
 			anim.name = "AnimationPlayer"
 			add_child(anim)
@@ -105,10 +109,29 @@ func _armar(look: Dictionary) -> void:
 	huesos.add_child(malla)
 	malla.skeleton = NodePath("..")
 	malla.custom_aabb = AABB(Vector3(-1.6, -0.6, -1.6), Vector3(3.2, 4.0, 3.2))
+	if _mat_sol == null:
+		_mat_sol = ShaderMaterial.new()
+		_mat_sol.shader = load("res://shaders/sombra.gdshader")
+	_poner_oscura(huesos, _mat_sol)
 	anim = AnimationPlayer.new()
 	anim.name = "AnimationPlayer"
 	add_child(anim)
 	anim.add_animation_library("", tipos().libs[tipo])
+
+
+## La malla que hace sombra va aparte: el navegador no deja leer el mapa de sombras mientras se dibuja en él,
+## y el material que se ve lo lee.
+func _poner_oscura(padre: Node3D, mat: ShaderMaterial) -> void:
+	oscura = MeshInstance3D.new()
+	oscura.layers = Mundo.CAPA_SOMBRA
+	oscura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	oscura.mesh = malla.mesh
+	oscura.skin = malla.skin
+	oscura.material_override = mat
+	oscura.custom_aabb = malla.custom_aabb
+	padre.add_child(oscura)
+	if padre == huesos:
+		oscura.skeleton = NodePath("..")
 
 
 static func _material(cara: Texture2D) -> ShaderMaterial:
@@ -178,3 +201,4 @@ func _process(dt: float) -> void:
 	_e.z += (float(_ta < 0.45) - _e.z) * minf(1.0, dt * (11.0 if _ta < 0.45 else 6.0))
 	_e.w += (float("Sit" in n) - _e.w) * minf(1.0, dt * 4.0)
 	_mito.set_shader_parameter("e", _e)
+	_mito_sol.set_shader_parameter("e", _e)
