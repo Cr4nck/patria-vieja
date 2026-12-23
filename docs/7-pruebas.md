@@ -56,6 +56,8 @@ cd web && python3 -m http.server 8000
 
 - **Pantalla en celular:** `bash pruebas/pantalla/build.sh` arma en `pruebas/pantalla/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`), con una partida recién empezada y otra avanzada. No guarda partidas.
 
+- **Edificios:** `bash pruebas/edificios/build.sh` arma en `pruebas/edificios/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`), con un botón para ir a 7 lugares de Santiago. No guarda partidas.
+
 ## Probar Godot
 
 - Abrir `godot/project.godot` con Godot 4.8 y apretar *Play*.

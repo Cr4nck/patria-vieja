@@ -8,6 +8,7 @@ Es un juego para niños: **vivo, alegre y fácil de leer**. Cuando haya que eleg
 - **Estilo liso:** los personajes se arman por código con formas limpias y dos tonos (luz y sombra, `MeshToonMaterial`), sin texturas de foto. Usan los huesos y animaciones de KayKit Adventurers (CC0). Cómo se arma uno: [PERSONAJES.md](PERSONAJES.md).
 - Los personajes históricos y los iniciales siguen **los dibujos aprobados por Josi**. Si no hay dibujo, se pregunta antes de inventar el aspecto.
 - Nada de sangre. Los golpes se muestran con destellos, números y animación, no con heridas.
+- **Edificios:** forma, proporciones y detalles de los verdaderos (teja con alero, muros gruesos, rejas, balcones, arcos), con colores lisos, sin texturas de foto. Los históricos se revisan con fuentes: en 1810 la Catedral no tenía sus dos torres (1897-1906) y la torre de la Real Audiencia no tenía reloj (1868).
 - Ambientación de época: adobe, tejas, faroles, ponchos, rukas, carretas. Nada moderno a la vista.
 
 ## Colores

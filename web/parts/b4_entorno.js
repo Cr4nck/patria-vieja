@@ -91,14 +91,7 @@ for(const h of HOUSES){const b=barrioDe(h.x,h.z);h.b=BARRIO[b]?b:b==='canada'?'s
   h.mod=h.two?4:{centro:q<.35?0:q<.6?1:2,norte:q<.55?2:q<.75?1:3,sur:q<.5?3:q<.8?0:1,poniente:q<.5?0:q<.8?3:1,oriente:q<.45?1:q<.8?0:2}[h.b];
   h.h=h.two?7.6+erng()*1:{centro:5,norte:4.1,sur:4.2,poniente:4.5,oriente:4.7}[h.b]+erng()*.9;h.th={centro:2.1,norte:2.6,sur:1.9,poniente:2.2,oriente:2.3}[h.b]+erng()*.5;
   h.paja=h.b==='norte'&&!h.two&&erng()<.3;}
-(function casas(){const geo=()=>new THREE.BoxGeometry(1,1,1).translate(0,.5,0),o=new THREE.Object3D(),c=new THREE.Color();
-  const cel=h=>h.z<-60?0:h.z<90?1:2;   // tres franjas, para no dibujar las que no se ven
-  for(let f=0;f<3;f++){for(let k=0;k<5;k++){const L=HOUSES.filter(h=>h.mod===k&&cel(h)===f);if(!L.length)continue;const g=geo(),im=new THREE.InstancedMesh(g,FACH[k],L.length),det=new Float32Array(L.length*3);
-      L.forEach((h,i)=>{o.position.set(h.x,0,h.z);o.rotation.set(0,h.ry,0);o.scale.set(h.w,h.h,h.d);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.set(h.c));c.set(h.det).toArray(det,i*3);});
-      g.setAttribute('aDet',new THREE.InstancedBufferAttribute(det,3));im.castShadow=im.receiveShadow=true;scene.add(im);ZOBJ.stgo.push(im);}
-    for(const paja of [false,true]){const L=HOUSES.filter(h=>h.paja===paja&&cel(h)===f);if(!L.length)continue;const im=new THREE.InstancedMesh(PRISM,paja?MS.straw:M.roof,L.length);
-      L.forEach((h,i)=>{o.position.set(h.x,h.h-.05,h.z);o.rotation.set(0,h.ry,0);o.scale.set(h.w+.5,h.th,h.d+1.5);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.set(paja?0xffffff:h.teja));});im.castShadow=im.receiveShadow=true;scene.add(im);ZOBJ.stgo.push(im);}}
-})();
+for(const h of HOUSES)if(h.esp)Object.assign(h,h.esp,{two:false,paja:false});   // edificios con forma propia, en b7_edificios.js
 
 /* Valparaíso: las mismas fachadas en los cerros, con colores fuertes y puertas de otro color */
 (function casasPuerto(){const o=new THREE.Object3D(),c=new THREE.Color(),DET=[0x2f78c8,0xd8483a,0x2f9a5c,0xe8a828,0x7a4ab0,0xffffff];
@@ -158,7 +151,7 @@ function cosaEn(f,x,z,...r){if(!libre(x,z,.8))return;Lote.base=H(x,z);COSA[f](x,
 
 /* ---------- Cosas de cada casa, según el barrio ---------- */
 const TOLDO=[[0xe0483a,0xfff4e0],[0x2f86d0,0xfff4e0],[0xf2b52c,0xfff4e0],[0x3fa85a,0xfff4e0]];
-for(const h of HOUSES){const c=Math.cos(h.ry),s=Math.sin(h.ry),F=h.d/2;   // P(a,b): a a lo largo del frente, b hacia la calle
+for(const h of HOUSES){if(h.esp)continue;const c=Math.cos(h.ry),s=Math.sin(h.ry),F=h.d/2;   // P(a,b): a a lo largo del frente, b hacia la calle
   const P=(a,b)=>[h.x+c*a+s*(F+b),h.z-s*a+c*(F+b)];const enCalle=h.z<CANADA.z1&&h.z>-262;const pon=(L,g,a,y,b,sx,sy,sz,col,rx=0,rz=0)=>{const q=P(a,b);L.pon(g,q[0],y,q[1],sx,sy,sz,col,h.ry,rx,rz);};
   const cosa=(f,a,b,...r)=>{const q=P(a,b);if(enCalle&&libre(q[0],q[1],.6))COSA[f](q[0],q[1],...r);};const w=h.w,al=h.h;
   if(h.two){for(const a of [-.297,0,.297]){const x=a*w;pon(grande,G.caja,x,al/2-.12,.42,1.75,.14,.85,0x8a5a36);pon(chico,G.caja,x,al/2+.72,.8,1.75,.09,.09,0x3a2c26);for(let k=0;k<7;k++)pon(chico,G.caja,x-.78+k*.26,al/2,.8,.05,.74,.05,0x3a2c26);
@@ -357,7 +350,7 @@ function aveDibuja(a,i,dt){const M=AVES.M,vuela=a.m==='vuela',anda=Math.min(1,a.
 function avesTick(dt,px,pz){if(ZONE!=='stgo')return;let cerca=false;AVES.forEach((a,i)=>{const d=Math.hypot(a.x-px,a.z-pz);if(d<(LOW?60:95))cerca=true;if(d>70&&a.m!=='vuela'&&a.listo)return;a.listo=1;aveTick(a,dt,px,pz);aveDibuja(a,i,dt);});
   for(const k in AVES.M){const m=AVES.M[k];m.visible=cerca;if(cerca)m.instanceMatrix.needsUpdate=true;}}
 for(const [x,y,z] of NARANJAS)chico.pon(G.bola,x,y-.17,z,.34,.34,.34,0xf5921e);
-for(const l of [grande,chico,chicoS])l.listo();
+/* los lotes se cierran al final de b7_edificios.js, que les agrega rejas, molduras y tejas */
 
 /* ---------- Luz y aire de cada lugar ---------- */
 const V3=(r,g,b)=>new THREE.Color().setRGB(r,g,b);
