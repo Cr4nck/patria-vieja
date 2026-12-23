@@ -7,9 +7,9 @@ function refreshParty(){const el=$('party');el.innerHTML=S.party.map((m,i)=>{con
   const m=activeM();if(!m)return;const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;
   $('lv').innerHTML=`${esc(nm(m.id))} · <b>Nv. ${m.lvl}</b>`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;}
 function refreshSkills(){const m=activeM();if(!m)return;const k=KIT[m.id];$('sNm').textContent=k.skill.n;$('qNm').textContent=k.burst.n;}
-function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;$('qo').textContent=o;
+function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;if(paOn()){$('qt').textContent='El parlamento de Arauco';o=paObj();}$('qo').textContent=o;
   const sd=SIDE[S.fac];const V=S.vp||{};$('qs').textContent=V.imp===1?`La imprenta del Galloway: ${(V.cajas||[]).length}/5 cajas`:S.side===1?`${sd.title}: ${S.sc.length}/5 ${sd.item}`:S.side===2?'':'';$('nf').textContent=`${S.fichas.length}/${FICHAS.length}`;
-  for(const n of npcs){const d=n.d;let mk='',q=false;if(d.id===F.giver&&[0,2,4,7].includes(S.stage))mk='!';else if(d.champ&&S.stage===5)mk='!';else if(F.helpers.includes(d.id)&&S.stage===1&&!S.deliv.includes(d.id))mk='!';
+  for(const n of npcs){const d=n.d;let mk='',q=false;if(d.id===F.giver&&[0,2,4,7].includes(S.stage))mk='!';else if(paMarca(d.id))mk='!';else if(d.champ&&S.stage===5)mk='!';else if(F.helpers.includes(d.id)&&S.stage===1&&!S.deliv.includes(d.id))mk='!';
     else if(d.id===sd.giver&&(S.side===0||(S.side===1&&S.sc.length>=5))){mk='!';q=true;}
     else if(d.vimp&&(!V.imp||(V.imp===1&&(V.cajas||[]).length>=5))){mk='!';q=true;}n.mk.textContent=mk;n.mk.classList.toggle('q',q);n.hasMk=!!mk;}
   refreshParty();}
@@ -58,9 +58,9 @@ function paintMapSur(){const B=MBS,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBaseS
   g.fillStyle='#5f9aa8';g.beginPath();g.arc(X(LAGUNA.x),Z(LAGUNA.z),LAGUNA.r*B.s,0,7);g.fill();
   for(const t of STREES){g.fillStyle=t.kind==='araucaria'?'#2f5a2a':t.kind==='coigue'?'#2a4a26':'#4e7a3a';g.beginPath();g.arc(X(t.x),Z(t.z),(t.kind==='maqui'?1:2)*B.s,0,7);g.fill();}
   for(const r of RUKAS){g.fillStyle='#c9a45a';g.strokeStyle='#5a4020';g.lineWidth=1.5;g.beginPath();g.ellipse(X(r.x),Z(r.z),r.r*B.s,r.r*1.35*B.s,0,0,7);g.fill();g.stroke();}
-  g.strokeStyle='#5a4020';g.lineWidth=3;g.strokeRect(X(FUERTE.x-18),Z(FUERTE.z-18),36*B.s,36*B.s);g.strokeRect(X(CORRAL.x-13),Z(CORRAL.z-9),26*B.s,18*B.s);
+  g.strokeStyle='#5a4020';g.lineWidth=3;g.strokeRect(X(FUERTE.x-18),Z(FUERTE.z-18),36*B.s,36*B.s);g.strokeRect(X(ARAUCO.x-15),Z(ARAUCO.z+19),30*B.s,18*B.s);g.strokeRect(X(CORRAL.x-13),Z(CORRAL.z-9),26*B.s,18*B.s);
   g.font='700 14px Georgia';g.textAlign='center';g.fillStyle='#24303a';
-  for(const [t,x,z] of [['Río Biobío',-180,SZ-226],['Vado',77,SZ-262],['Fuerte de la frontera',FUERTE.x,FUERTE.z-24],['Lof',LOF.x,LOF.z+64],['Rewe',REWE.x,REWE.z-12],['Cancha de palín',PALIN.x,PALIN.z+26],['Corral',CORRAL.x,CORRAL.z-13],['Cerro mirador',MIRA.x,MIRA.z+MIRA.r-6],['Laguna',LAGUNA.x,LAGUNA.z+LAGUNA.r+14]])g.fillText(t,X(x),Z(z));}
+  for(const [t,x,z] of [['Río Biobío',-180,SZ-226],['Vado',77,SZ-262],['Fuerte de la frontera',FUERTE.x,FUERTE.z-24],['Lof',LOF.x,LOF.z+64],['Rewe',REWE.x,REWE.z-12],['Cancha de palín',PALIN.x,PALIN.z+26],['Corral',CORRAL.x,CORRAL.z-13],['Cerro mirador',MIRA.x,MIRA.z+MIRA.r-6],['Laguna',LAGUNA.x,LAGUNA.z+LAGUNA.r+14],['Fuerte de Arauco',ARAUCO.x,ARAUCO.z+50]])g.fillText(t,X(x),Z(z));}
 function paintMap(){const W=(MB.x1-MB.x0)*MB.s,Hh=(MB.z1-MB.z0)*MB.s;mapBase.width=W;mapBase.height=Hh;const g=mapBase.getContext('2d');
   const X=x=>(x-MB.x0)*MB.s,Z=z=>(z-MB.z0)*MB.s;
   g.drawImage(groundCanvas,(MB.x0+GW/2)/GW*GTX,(MB.z0+GW/2)/GW*GTX,(MB.x1-MB.x0)/GW*GTX,(MB.z1-MB.z0)/GW*GTX,0,0,W,Hh);
@@ -189,13 +189,13 @@ function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-
     const d=Math.hypot(x-pl.x,z-pl.z);w.c.g.visible=d<(LOW?80:120);w.c.lod(d);if(d<60)w.c.update(dt);}
   for(const f of fichaObjs){f.m.position.y=H(f.x,f.z)+1.4+Math.sin(T*2+f.i)*.18;f.m.rotation.y+=dt*1.5;if(Math.hypot(f.x-pl.x,f.z-pl.z)<1.8&&Math.abs(pl.y+1-f.m.position.y)<2.5){collectFicha(f);break;}}
   for(const it of itemObjs){it.m.rotation.y+=dt*2;it.m.position.y=H(it.x,it.z)+1+Math.sin(T*3+it.i)*.12;if(Math.hypot(it.x-pl.x,it.z-pl.z)<1.6){collectItem(it);break;}}
-  const q=questTarget();if(q&&S.stage<8){beam.visible=Math.hypot(q.x-pl.x,q.z-pl.z)>12;beam.position.set(q.x,H(q.x,q.z)+30,q.z);beam.material.opacity=.16+Math.sin(T*3)*.05;}else beam.visible=false;
+  const q=questTarget();if(q){beam.visible=Math.hypot(q.x-pl.x,q.z-pl.z)>12;beam.position.set(q.x,H(q.x,q.z)+30,q.z);beam.material.opacity=.16+Math.sin(T*3)*.05;}else beam.visible=false;
   if(VISTA.on)vistaTick(dt);else updCamera(dt);sky.position.copy(camera.position);
   moverSol(pl.x,pl.y,pl.z);
   updLabels(dt);updStam(dt);
   hudT-=dt;if(hudT<=0){hudT=.12;drawMini();updPrompt();updSkillBtns();updSbar();const pn=placeName(pl.x,pl.z);$('place').textContent=pn;
     const rg=regionOf(pl.x,pl.z);if(rg&&rg!==curRegion){flashBanner(rg[0],rg[1]);}curRegion=rg||curRegion&&(placeName(pl.x,pl.z)===curRegion[0]?curRegion:null);
-    const dq=q?Math.round(Math.hypot(q.x-pl.x,q.z-pl.z)):0;$('qd').textContent=q&&S.stage<8?`${q.name} · ${dq} m`:'';refreshPartyHP();}
+    const dq=q?Math.round(Math.hypot(q.x-pl.x,q.z-pl.z)):0;$('qd').textContent=q?`${q.name} · ${dq} m`:'';refreshPartyHP();}
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('show');}
   saveT-=dt;if(saveT<=0){saveT=4;S.pos=[pl.x,pl.z,pl.face];save();}
   if(VISTA.on)vistaDibuja();else dibujar();}
@@ -229,7 +229,7 @@ function startGame(fac,keep,opt){if(!keep){S=fresh(fac);Object.assign(S,opt);}S.
   if(!S.party.length)S.party=[newMember(F.hero,2)];
   $('title').classList.add('hide');$('hud').classList.remove('hide');
   for(const n of npcs){n.c.dispose();n.el.remove();}npcs=[];
-  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
+  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();paRivales();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
   const st=S.pos||F.start;pl.x=st[0];pl.z=st[1];pl.face=st[2]||0;pl.y=H(pl.x,pl.z);camS.yaw=pl.face+Math.PI;
   for(const m of S.party){const c=partyChars[m.id];c.visible=false;}
   if(!S.party[S.active]||S.party[S.active].hp<=0)S.active=Math.max(0,S.party.findIndex(m=>m.hp>0));
@@ -286,7 +286,7 @@ function drawShop(){const d=shopNPC,m0=S.party[0],lvl=m0?m0.lvl:1;
     else btn=`<button class="ok" data-buy="${kind}:${id}"${S.reales<o.price?' disabled':''}>Comprar · ${o.price}</button>`;
     return `<div class="it${on?' eq':''}"${own&&!on?` data-drag="${kind}:${id}"`:''}><span class="ii">${kind==='w'?(S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔'):'🧥'}</span><div class="tx"><b>${esc(name)}${on?' <small style="color:#f6d98a">(puesto)</small>':''}</b><span>${esc(o.d)}</span><div class="st">${stat}</div></div>${btn}</div>`;};
   const ws=Object.entries(WEAPONS).filter(([k,x])=>x.cls===S.cls&&(d||S.inv.includes(k)));
-  const as=Object.entries(ARMORS).filter(([k])=>d||S.inv.includes(k));
+  const as=Object.entries(ARMORS).filter(([k,a])=>d&&!a.premio||S.inv.includes(k));
   const sg=v=>(v>=0?'+':'')+v,n0=x=>x;
   const list=shopTab==='w'?ws.map(([k,x])=>row('w',k,x,`Ataque ${sg(x.atk)}${df(x.atk-(w.atk||0),n0)} · Velocidad ${pc(x.spd)}${df(x.spd-(w.spd||1),pc)}`+(x.reach?` · Alcance ${x.reach} m${df(x.reach-(w.reach||x.reach),v=>v.toFixed(1)+' m')}`:'')+(x.stun?` · Aturde ${pc(x.stun)}`:'')+(x.heal&&x.heal!==1?` · Curación ${pc(x.heal)}`:''),wName(k,S.fac))).join('')
     :as.map(([k,a])=>row('a',k,a,`Defensa ${pc(a.def)}${df(a.def-def,pc)}`,armorName(k,S.fac))).join('');

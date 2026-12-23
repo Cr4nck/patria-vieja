@@ -49,7 +49,7 @@ const G={caja:new THREE.BoxGeometry(1,1,1).translate(0,.5,0),tubo:new THREE.Cyli
 const grande=new Lote(LOW?130:260,true),chico=new Lote(LOW?62:100,false),chicoS=new Lote(LOW?62:100,true);
 
 /* ---------- Choques de las cosas nuevas (en grilla) y lugares que deben quedar libres ---------- */
-const LIBRES=[...VCAJAS.map(c=>[...c,3]),...NPCS.map(n=>[...n.pos,3.6]),...FICHAS.map(f=>[...f.pos,2.6]),...FAROLES.map(f=>[...f.pos,4]),...CHESTS.map(c=>[...c,3.5]),...BOUNTIES.map(b=>[...b.pos,6]),...WBOSS.map(b=>[...b.pos,14]),
+const LIBRES=[[ARAUCO.x,ARAUCO.z,ARAUCO.r],[ARAUCO.x,ARAUCO.z+28,22],[CORTE.x,CORTE.z,8],...VCAJAS.map(c=>[...c,3]),...NPCS.map(n=>[...n.pos,3.6]),...FICHAS.map(f=>[...f.pos,2.6]),...FAROLES.map(f=>[...f.pos,4]),...CHESTS.map(c=>[...c,3.5]),...BOUNTIES.map(b=>[...b.pos,6]),...WBOSS.map(b=>[...b.pos,14]),
   ...CAMPS.map(c=>[c.x,c.z,7]),...Object.values(SIDE).flatMap(s=>s.pos.map(p=>[...p,3])),...Object.values(FAC).flatMap(f=>[[f.start[0],f.start[1],4],[...f.fight,8],[...f.boss.pos,9]])];
 const libre=(x,z,r=0)=>!LIBRES.some(l=>Math.hypot(x-l[0],z-l[1])<l[2]+r);
 const eAdd=(x,z,r)=>{if(x<-1500)return vAdd(x,z,r);if(z>1500)return sAdd(x,z,r);const k0=Math.floor((x-r-1)/20),k1=Math.floor((x+r+1)/20),j0=Math.floor((z-r-1)/20),j1=Math.floor((z+r+1)/20);for(let i=k0;i<=k1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;if(!EGRID.has(k))EGRID.set(k,[]);EGRID.get(k).push([x,z,r]);}};

@@ -553,7 +553,7 @@ function placeName(x,z){
   if(onX&&onZ&&nx&&nz)return nx.replace('Calle ','')+' esquina '+nz.replace('Calle ','');
   if(onX&&nx)return nx;if(onZ&&nz)return nz;return 'Santiago';
 }
-const REGIONS=[['Plaza de Armas','El corazón de la ciudad'],['Puente de Cal y Canto','Sobre el río Mapocho'],['La Chimba','Al otro lado del río'],['Cerro Santa Lucía (Huelén)','Donde se fundó Santiago'],['La Cañada','La gran avenida de los álamos'],['Río Biobío','La frontera del Wallmapu'],['Lof mapuche','Tierra de la comunidad'],['Cancha de palín','Donde se juega el palín'],['Cerro mirador','Bosque de araucarias'],['Fuerte de la frontera','Orilla norte del Biobío'],['Laguna','Entre canelos y coigües']];
+const REGIONS=[['Plaza de Armas','El corazón de la ciudad'],['Puente de Cal y Canto','Sobre el río Mapocho'],['La Chimba','Al otro lado del río'],['Cerro Santa Lucía (Huelén)','Donde se fundó Santiago'],['La Cañada','La gran avenida de los álamos'],['Río Biobío','La frontera del Wallmapu'],['Lof mapuche','Tierra de la comunidad'],['Cancha de palín','Donde se juega el palín'],['Cerro mirador','Bosque de araucarias'],['Fuerte de la frontera','Orilla norte del Biobío'],['Laguna','Entre canelos y coigües'],['Fuerte de Arauco','Lugar de parlamentos']];
 function regionOf(x,z){const p=placeName(x,z);return REGIONS.find(r=>r[0]===p)||null;}
 /* =========================================================
    LUZ: neblina con sol, sombras de borde suave y hojas que dejan pasar la luz.
@@ -2529,14 +2529,14 @@ const CON_SOMBRA=new Set();
    ========================================================= */
 const _zs1=scene.children.length;
 const LOF={x:0,z:SZ+60}, REWE={x:-64,z:SZ+20}, PALIN={x:110,z:SZ+125,w:96,d:28}, CORRAL={x:165,z:SZ-60};
-const MIRA={x:-205,z:SZ-120,r:72,h:28}, FUERTE={x:-60,z:SZ-312}, LAGUNA={x:190,z:SZ+205,r:34}, TELAR={x:24,z:SZ+30};
+const MIRA={x:-205,z:SZ-120,r:72,h:28}, FUERTE={x:-60,z:SZ-312}, LAGUNA={x:190,z:SZ+205,r:34}, TELAR={x:24,z:SZ+30}, ARAUCO={x:-85,z:SZ+186,r:27};
 const SRIVER={z0:SZ-252,z1:SZ-203};
 function surH(x,z){const lz=z-SZ;
   if(z>SRIVER.z0&&z<SRIVER.z1)return (x>FORD.x0&&x<FORD.x1)?-.55:-2.6;
   const dl=Math.hypot(x-LAGUNA.x,z-LAGUNA.z);if(dl<LAGUNA.r)return -2.2;
   let h=(fbm(x*.007+3,z*.007+1)-.42)*12;
   const f=Math.min(clamp((Math.hypot(x-LOF.x,z-LOF.z)-70)/80,0,1),clamp((Math.abs(lz+228)-28)/45,0,1),clamp((Math.hypot(x-PALIN.x,z-PALIN.z)-62)/40,0,1),
-    clamp((Math.hypot(x-CORRAL.x,z-CORRAL.z)-26)/30,0,1),clamp((dl-LAGUNA.r)/30,0,1),clamp((Math.hypot(x-FUERTE.x,z-FUERTE.z)-34)/30,0,1));
+    clamp((Math.hypot(x-CORRAL.x,z-CORRAL.z)-26)/30,0,1),clamp((dl-LAGUNA.r)/30,0,1),clamp((Math.hypot(x-FUERTE.x,z-FUERTE.z)-34)/30,0,1),clamp((Math.hypot(x-ARAUCO.x,z-ARAUCO.z-8)-34)/26,0,1));
   h*=f;
   const w=clamp((-x-140)/170,0,1);h+=w*w*(46+22*fbm(x*.01,z*.01));
   const dm=Math.hypot(x-MIRA.x,z-MIRA.z)/MIRA.r;if(dm<1){const t=1-dm;h=Math.max(h,MIRA.h*t*t*(3-2*t)+w*w*10);}
@@ -2561,6 +2561,7 @@ function placeSur(x,z){
   if(Math.hypot(x-CORRAL.x,z-CORRAL.z)<26)return 'Corral del lof';
   if(Math.hypot(x-MIRA.x,z-MIRA.z)<MIRA.r)return 'Cerro mirador';
   if(Math.hypot(x-LAGUNA.x,z-LAGUNA.z)<LAGUNA.r+18)return 'Laguna';
+  if(Math.hypot(x-ARAUCO.x,z-ARAUCO.z-6)<36)return 'Fuerte de Arauco';
   if(x<-150)return 'Bosques de la cordillera de la costa';
   return 'Wallmapu';}
 
@@ -2568,6 +2569,7 @@ function placeSur(x,z){
 const SG=720,SGC={x:0,z:SZ-40},STX=LOW?768:1280;
 const surCanvas=document.createElement('canvas');surCanvas.width=surCanvas.height=STX;
 const SPATHS=[[[40,SZ-300],[77,SZ-262],[77,SZ-195],[50,SZ-120],[22,SZ+30]],[[0,SZ+60],[-64,SZ+20]],[[30,SZ+80],[110,SZ+125]],[[40,SZ+20],[165,SZ-60]],[[-30,SZ+40],[-120,SZ-40],[-200,SZ-118]],[[20,SZ+90],[-30,SZ+150],[150,SZ+205]]];
+const SENDA=[[-30,SZ+150],[-50,SZ+160],[ARAUCO.x+18,ARAUCO.z-13]];   // camino a Arauco (aparte de SPATHS, para no mover los árboles que ya existen)
 (function paintSur(){const g=surCanvas.getContext('2d');const s=STX/SG;const X=x=>(x-SGC.x+SG/2)*s,Z=z=>(z-SGC.z+SG/2)*s;
   const im=g.createImageData(STX,STX);const d=im.data;
   for(let py=0;py<STX;py++)for(let px=0;px<STX;px++){const x=px/s-SG/2+SGC.x,z=py/s-SG/2+SGC.z;const n=fbm(x*.02,z*.02),m=vnoise(x*.15,z*.15);const h=surH(x,z);
@@ -2582,7 +2584,8 @@ const SPATHS=[[[40,SZ-300],[77,SZ-262],[77,SZ-195],[50,SZ-120],[22,SZ+30]],[[0,S
   g.fillStyle='rgba(140,112,78,.7)';g.fillRect(X(CORRAL.x-13),Z(CORRAL.z-9),26*s,18*s);
   g.fillStyle='rgba(150,130,100,.8)';g.fillRect(X(FUERTE.x-20),Z(FUERTE.z-20),40*s,40*s);
   g.lineCap='round';g.lineJoin='round';
-  for(const p of SPATHS){g.strokeStyle='rgba(160,132,96,.85)';g.lineWidth=4.5*s;g.beginPath();p.forEach(([x,z],k)=>k?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();}
+  g.fillStyle='rgba(158,134,98,.75)';g.beginPath();g.arc(X(ARAUCO.x),Z(ARAUCO.z),19*s,0,7);g.fill();g.fillRect(X(ARAUCO.x-17),Z(ARAUCO.z+14),34*s,26*s);
+  for(const p of [...SPATHS,SENDA]){g.strokeStyle='rgba(160,132,96,.85)';g.lineWidth=4.5*s;g.beginPath();p.forEach(([x,z],k)=>k?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();}
   for(let i=0;i<5000;i++){const x=SGC.x+(rnd()-.5)*SG,z=SGC.z+(rnd()-.5)*SG;g.fillStyle=['rgba(240,210,90,.6)','rgba(255,255,255,.5)','rgba(220,90,120,.5)','rgba(150,120,220,.5)'][i%4];g.fillRect(X(x),Z(z),1.6,1.6);}
 })();
 {const tex=new THREE.CanvasTexture(surCanvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
@@ -2660,6 +2663,29 @@ function surTick(dt){if(!inSur(pl.z)&&playing)return;for(const p of smokeP){p.t+
     for(const xx of [-.6,.6]){const w=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,6,14),MS.darkwood);w.rotation.y=Math.PI/2;w.position.set(fx+8+xx,y+.45,fz+h-2.5);scene.add(w);}
     LANDMARKS.push({x:fx,z:fz,name:'Fuerte de la frontera'});}
 })();
+/* Fuerte de Arauco y el lugar del parlamento: círculo de troncos, ramada y mesa con los regalos */
+(function arauco(){const {x:ax,z:az}=ARAUCO,y=surH(ax,az),g=new THREE.Group();g.position.set(ax,y,az);scene.add(g);
+  const piedra=new THREE.MeshStandardMaterial({color:0xf0e4c8,emissive:0x4a4030,roughness:.95}),hoja=new THREE.MeshStandardMaterial({color:0x5f9a3e,roughness:.8}),plata=new THREE.MeshStandardMaterial({color:0xe4e8ee,roughness:.35,metalness:.4});
+  /* fuerte: muro con puerta, dos torres y almenas */
+  const W=30,z0=19,z1=37,zm=(z0+z1)/2;
+  for(const s of [-1,1]){box(W/2-2.2,4.2,1.2,piedra,s*(W/4+1.1),0,z0,g);box(1.2,4.2,z1-z0,piedra,s*W/2,0,zm,g);box(5,6,5,piedra,s*W/2,0,z0,g);gable(5.8,2,5.8,M.roof,s*W/2,6,z0,g);
+    for(let k=0;k<4;k++)box(1.1,.7,1.2,piedra,s*(3.6+k*2.3),4.2,z0,g);}
+  box(W,4.2,1.2,piedra,0,0,z1,g);box(4.6,.9,1.3,piedra,0,4,z0,g);box(3.9,4,.3,MS.darkwood,0,0,z0+.2,g);for(const k of [1,2.6])box(3.9,.18,.4,MS.log,0,k,z0+.15,g);
+  box(18,3.6,7,M.white,0,0,z1-6,g);gable(18.8,2.6,7.8,M.roof,0,3.6,z1-6,g);
+  const bandera=makeFlag('realistas');bandera.position.set(ax+W/2,y+7.6,az+z0);scene.add(bandera);
+  SRECT.push([ax-W/2-2.5,az+z0-2.5,ax-W/2+2.5,az+z1+.6],[ax+W/2-2.5,az+z0-2.5,ax+W/2+2.5,az+z1+.6],[ax-W/2,az+z0-.7,ax+W/2,az+z1+.6]);
+  /* ramada y mesa con el bastón y la medalla */
+  for(const [a,b] of [[-4.5,10.5],[4.5,10.5],[-4.5,15],[4.5,15]])cyl(.14,.17,3.1,MS.log,a,0,b,g,6);box(10.4,.35,5.8,MS.straw,0,3.1,12.7,g);
+  for(let k=0;k<7;k++){const r=new THREE.Mesh(new THREE.ConeGeometry(.55,1.5,5),hoja);r.position.set(-4.6+k*1.53,3.35,9.9);r.rotation.x=2.5;g.add(r);}
+  for(const [a,b] of [[-4.5,10.5],[4.5,10.5],[-4.5,15],[4.5,15]])sAdd(ax+a,az+b,.25);
+  box(2.6,.14,1.1,MS.darkwood,3.4,.85,8.4,g);for(const a of [2.3,4.5])box(.14,.85,.9,MS.darkwood,a,0,8.4,g);sAdd(ax+3.4,az+8.4,1.2);
+  const vara=new THREE.Mesh(new THREE.CylinderGeometry(.045,.035,1.7,7),MS.log);vara.rotation.z=Math.PI/2;vara.position.set(3.3,1.05,8.2);g.add(vara);const pomo=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),plata);pomo.position.set(2.42,1.05,8.2);g.add(pomo);
+  const med=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.04,18),plata);med.position.set(4.1,1.02,8.6);g.add(med);
+  /* troncos para sentarse, en medio círculo */
+  for(let k=0;k<5;k++){const a=-1.4+k*.7,t=new THREE.Mesh(new THREE.CylinderGeometry(.32,.34,2.8,8),MS.log);t.rotation.set(0,-a,Math.PI/2,'YXZ');t.position.set(Math.sin(a)*8.6,.3,-Math.cos(a)*8.6);t.castShadow=true;g.add(t);sAdd(ax+Math.sin(a)*8.6,az-Math.cos(a)*8.6,.9);}
+  LANDMARKS.push({x:ax,z:az,name:'Fuerte de Arauco'});
+  makeHorse(ax-19,az-9,.6,0x6a3e22,5);makeHorse(ax-21,az-4,1.1,0xe8e0d0,6);
+})();
 /* caballos sencillos */
 function makeHorse(x,z,ry,col,k){const g=new THREE.Group();const y=surH(x,z);g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
   const mat=new THREE.MeshToonMaterial({color:col,gradientMap:GRAD}),dark=new THREE.MeshToonMaterial({color:0x2a1e18,gradientMap:GRAD});
@@ -2688,6 +2714,9 @@ const STREES=[];
   for(let i=0;i<10;i++){const a=rnd()*6.28;STREES.push({x:LAGUNA.x+Math.cos(a)*(LAGUNA.r+7),z:LAGUNA.z+Math.sin(a)*(LAGUNA.r+7),kind:rnd()<.5?'canelo':'coigue',s:1+rnd()*.3});}
   for(let i=0;i<8;i++){const a=i/8*6.28;STREES.push({x:MIRA.x+Math.cos(a)*14,z:MIRA.z+Math.sin(a)*14,kind:'araucaria',s:1.1+rnd()*.3});}
 })();
+{const enSenda=(x,z)=>SENDA.some((p,i)=>{if(!i)return false;const [ax,az]=SENDA[i-1],dx=p[0]-ax,dz=p[1]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)<5;});
+  for(let i=STREES.length-1;i>=0;i--){const t=STREES[i];if(Math.hypot(t.x-ARAUCO.x,t.z-ARAUCO.z)<ARAUCO.r||Math.abs(t.x-ARAUCO.x)<21&&t.z>ARAUCO.z&&t.z<ARAUCO.z+43||enSenda(t.x,t.z))STREES.splice(i,1);}}
+for(const x of [-8,8.5])STREES.push({x:ARAUCO.x+x,z:ARAUCO.z+4.5,kind:'canelo',s:.8});   // canelos del parlamento: sus ramas son señal de paz
 for(const t of STREES)if(t.kind!=='maqui')sAdd(t.x,t.z,{araucaria:.45,coigue:.5,canelo:.3}[t.kind]*t.s*1.1);   // se dibujan en b4_entorno.js
 /* carretas para viajar entre Santiago y el sur */
 function carreta(x,z,ry){const g=new THREE.Group();g.position.set(x,H(x,z),z);g.rotation.y=ry;scene.add(g);
@@ -3009,7 +3038,14 @@ const FICHAS=[
   {pos:[ADUANA.x+20,ADUANA.z+14],t:'La libertad de comercio',q:['¿Qué permitió el decreto de libertad de comercio de 1811?','Comerciar con barcos de otros países, no solo de España','Que los niños no fueran a la escuela','Cerrar el puerto para siempre'],d:'El 21 de febrero de 1811 la Junta de Gobierno abrió los puertos de Valparaíso, Coquimbo, Talcahuano y Valdivia al comercio con otros países. Antes solo se podía comerciar con España.'},
   {pos:[MUELLE.x-1.5,-120],t:'La primera imprenta',q:['¿Cómo se llamó el primer periódico de Chile, que salió en 1812?','Aurora de Chile','El Mercurio de Valparaíso','La Gaceta del Rey'],d:'En noviembre de 1811 llegó a Valparaíso la fragata Galloway con la primera imprenta de verdad para Chile. En 1812 se imprimió en Santiago la Aurora de Chile, el primer periódico del país, escrito por fray Camilo Henríquez.'},
   {pos:[CALETA.x-10,shoreZ(CALETA.x-10-VX)+7],t:'Los changos',q:['¿De qué estaban hechas las balsas de los changos?','De cueros de lobo marino inflados','De troncos de araucaria','De hojas de palma'],d:'Los changos eran pueblos pescadores de la costa del norte y centro de Chile. Navegaban en balsas hechas de cueros de lobo marino inflados con aire, y pescaban con arpones y anzuelos.'},
-  {pos:[ALMENDRAL.x+30,ALMENDRAL.z+30],t:'El Almendral',q:['¿Por qué este barrio se llama El Almendral?','Porque tenía huertos de almendros','Porque ahí vivía el señor Almendra','Porque vendían turrones'],d:'Era la parte plana del oriente de Valparaíso, llena de huertos y almendros. Con los años se llenó de casas y calles, pero el barrio todavía se llama El Almendral.'}
+  {pos:[ALMENDRAL.x+30,ALMENDRAL.z+30],t:'El Almendral',q:['¿Por qué este barrio se llama El Almendral?','Porque tenía huertos de almendros','Porque ahí vivía el señor Almendra','Porque vendían turrones'],d:'Era la parte plana del oriente de Valparaíso, llena de huertos y almendros. Con los años se llenó de casas y calles, pero el barrio todavía se llama El Almendral.'},
+  {pos:[ARAUCO.x-12,ARAUCO.z-2],t:'El parlamento de Arauco, 1814',q:['¿Qué general del rey se reunió con lonkos en Arauco en febrero de 1814?','Gabino Gaínza','José Miguel Carrera','Pedro de Valdivia'],d:'En febrero de 1814 el general realista Gabino Gaínza hizo un parlamento con lonkos en el fuerte de Arauco. Ahí se confirmaron los acuerdos anteriores entre españoles y mapuche. Otros lonkos, como Venancio Coñoepán, prefirieron a los patriotas.'},
+  {pos:[ARAUCO.x+9,ARAUCO.z+11.5],t:'El bastón y la medalla',q:['¿Qué regalos recibieron los lonkos en el parlamento de 1814?','Un bastón de mando y una medalla del rey','Una corona y una espada','Un barco y un mapa'],d:'En el parlamento de 1814 los lonkos recibieron dos regalos enviados por el virrey del Perú: un bastón de mando y una medalla con la imagen del rey Fernando VII.'},
+  {pos:[-57,SZ+158],t:'Los parlamentos con los patriotas',q:['¿Quiénes hicieron un parlamento con 13 lonkos en octubre de 1811?','Los patriotas de Concepción','Los piratas ingleses','Los soldados del virrey'],d:'Los patriotas también buscaron la alianza mapuche. En octubre de 1811 la Junta de Concepción se reunió con 13 lonkos. Después hubo otros dos parlamentos: en Arauco, en diciembre de 1812, y en Los Ángeles, en enero de 1813.'},
+  {pos:[30,-14],t:'El primer escudo de Chile',q:['¿Quiénes estaban a los lados de la columna en el escudo de 1812?','Un hombre y una mujer indígenas','Un huemul y un cóndor','Dos soldados españoles'],d:'El primer escudo de Chile, de 1812, tenía una columna que representaba la libertad, con un hombre y una mujer indígenas a los lados. Arriba decía en latín «Después de las tinieblas, la luz».'},
+  {pos:[-90,-14],t:'Fray Camilo Henríquez',q:['¿Qué periódico reemplazó a la Aurora de Chile en 1813?','El Monitor Araucano','El Diario del Rey','La Gaceta de Lima'],d:'Fray Camilo Henríquez escribía la Aurora de Chile. En abril de 1813 la reemplazó El Monitor Araucano. El nombre recordaba a los mapuche, porque los patriotas admiraban cómo habían defendido su libertad.'},
+  {pos:[-30,-74],t:'El Instituto Nacional',q:['¿En qué año se fundó el Instituto Nacional?','En 1813','En 1541','En 1910'],d:'Se fundó el 10 de agosto de 1813 y reunió a varios colegios en uno solo. La idea fue de Manuel de Salas. En 1811 el Congreso ya había acordado que los estudiantes indígenas entraran a los colegios con los mismos derechos que los demás.'},
+  {pos:[90,46],t:'Iguales en el papel',q:['¿Qué declaró la Junta de Gobierno en febrero de 1811?','La igualdad entre indígenas y españoles','Que todos hablaran latín','Que Santiago cambiara de nombre'],d:'En febrero de 1811 la Junta declaró la igualdad entre indígenas y españoles. Juan Egaña la puso también en su proyecto de constitución. Pero en 1813 un reglamento ordenó juntar los pueblos de indios en villas y rematar las tierras que tenían en común.'}
 ];
 const SIDE={
   patriotas:{giver:'nina',title:'Las hojas de Catalina',item:'hojas de cuaderno',
@@ -3094,6 +3130,7 @@ const ARMORS={
   poncho:{n:'Poncho grueso de lana',nm:'Makuñ grueso de lana',def:.1,price:80,lvl:1,ve:'manta',d:'Abriga y protege un poco.'},
   cuero:{n:'Coleto de cuero',def:.18,price:170,lvl:3,ve:'coleto',d:'Chaqueta gruesa de cuero.'},
   casaca:{n:'Casaca reforzada y rodela',nm:'Coraza de cuero de lobo marino y rodela',def:.27,price:320,lvl:5,ve:'charreteras',shield:'Round_Shield',d:'Con escudo redondo si eres guerrero.'},
+  makun_p:{n:'Makuñ del parlamento',def:.3,price:0,premio:1,lvl:1,ve:'manta',d:'Premio de la misión del parlamento de Arauco. Lo lleva quien sabe escuchar.'},
   coraza:{n:'Coraza de acero',nm:'Coraza doble de cuero y escudo',def:.36,price:540,lvl:7,ve:'coraza',shield:'Badge_Shield',d:'La mejor protección del juego.'}
 };
 const armorName=(id,fac)=>fac==='mapuche'&&ARMORS[id].nm||ARMORS[id].n;
@@ -3338,6 +3375,135 @@ function groupGuide(){info('Cómo jugar en grupo','Multijugador · jefes de mund
 /* botón de bloqueo en pantallas táctiles: mantener apretado */
 {const b=$('bBlock');const off=()=>{keys.__blk=false;};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();keys.__blk=true;});b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);}
 /* =========================================================
+   MISIÓN «EL PARLAMENTO DE ARAUCO», verano de 1814 (solo pueblo mapuche)
+   Se abre al terminar la historia principal (S.stage 8). El lugar está en b2_sur.js (ARAUCO).
+   S.pa = {m: etapa, v: [voces ya escuchadas], voto: '' | 'rey' | 'patria' | 'aparte'}
+   m: 0 sin empezar · 1 escuchar cinco voces · 2 despejar el camino · 3 hablar en el parlamento
+      4 volver con el lonko · 5 terminada
+   Fuente: L. Enríquez, «La república chilena ante la cuestión indígena (1810-1830)», Hispania Sacra 63, 2011.
+   Reales: el parlamento, Gaínza, los acuerdos, el bastón y la medalla, Coñoepán aliado de los patriotas.
+   Inventados: los diálogos, los mensajeros, los cuatreros y la decisión del lof.
+   ========================================================= */
+const pa=()=>{const q=S.pa=S.pa||{};q.m=q.m||0;q.v=q.v||[];q.voto=q.voto||'';return q;};
+const paOn=()=>S.fac==='mapuche'&&S.stage===8&&pa().m<5;
+const CORTE={x:-40,z:SZ+156};   // donde los cuatreros cortan el camino a Arauco
+
+/* Las cinco voces: lo que dicen y la frase que hay que recordar */
+const VOCES={
+  amigos_p:{quien:'El capitán de amigos, por el rey',f:'El rey confirmará los acuerdos de los parlamentos.',
+    d:['Mari mari, {n}. Soy capitán de amigos: vivo entre ustedes hace años, hablo mapudungun y llevo los mensajes del rey.','El general Gaínza manda decir esto: el rey confirmará los acuerdos de los parlamentos, y ustedes seguirán libres en su tierra. A cambio, pide su apoyo en la guerra.']},
+  mensajero_p:{quien:'El mensajero de los patriotas',f:'Queremos ser una sola familia, con las mismas leyes para todos.',
+    d:['Vengo de parte de los patriotas. En Santiago los periódicos cuentan con admiración cómo los mapuche defendieron su libertad.','Queremos ser una sola familia, con las mismas leyes para todos. Por eso pedimos que nos acompañen contra el ejército del rey.']},
+  costa_p:{quien:'El lonko de la costa',f:'Prefiero los acuerdos antiguos, que ponen la frontera en el Biobío.',
+    d:['Mi gente vive cerca del mar, en Arauco. Con los enviados del rey hacemos parlamentos desde los tiempos de los abuelos de mis abuelos.','Con los patriotas también conversamos en Arauco, hace poco más de un año. Pero dicen «las mismas leyes para todos», y yo pregunto: ¿qué pasará entonces con nuestra tierra?','Prefiero los acuerdos antiguos, que ponen la frontera en el Biobío. Eso voy a decir.']},
+  venancio:{quien:'Venancio Coñoepán',f:'Conviene ser aliados de los patriotas desde ahora.',
+    d:['Yo pienso distinto a muchos lonkos. Creo que conviene ser aliados de los patriotas desde ahora.','No es por obedecerles. Cada lonko habla por su gente, y así es como yo busco cuidar a la mía.']},
+  machi:{quien:'La machi',f:'Esa guerra no es nuestra: cuidemos las siembras y a los niños.',
+    d:['Dos ejércitos de afuera pelean, y los dos quieren nuestras lanzas.','Esa guerra no es nuestra: cuidemos las siembras y a los niños. Que peleen ellos, y que los dos respeten la tierra.']}
+};
+const VOTOS={
+  rey:{t:'Renovar los acuerdos con el rey',d:'Sus parlamentos reconocen la frontera del Biobío.',
+    yo:'Mi lof escuchó todas las voces. Queremos que se respeten los acuerdos de los parlamentos, y por eso renovamos la palabra con el rey.',
+    fin:'Renovamos la palabra antigua. Ahora hay que estar atentos a que el general también cumpla la suya.'},
+  patria:{t:'Buscar un acuerdo con los patriotas',d:'Como Coñoepán. Pero habrá que hablar de la tierra.',
+    yo:'Mi lof escuchó todas las voces. No firmaremos con el general: queremos conversar con los patriotas, y que prometan respetar nuestra tierra.',
+    fin:'Pensamos parecido a Venancio Coñoepán. Habrá que hablar claro con los patriotas sobre la tierra.'},
+  aparte:{t:'No entrar en esa guerra',d:'Como la machi: cuidar el lof y pedir respeto a los dos.',
+    yo:'Mi lof escuchó todas las voces. No iremos a esa guerra. Pedimos a los dos ejércitos que respeten nuestra tierra y a nuestra gente.',
+    fin:'Nos quedamos a cuidar el lof. No siempre es fácil mantenerse aparte cuando otros pelean cerca.'}
+};
+
+/* ---------- Personas de la misión: aparecen solo cuando hacen falta (campo «si») ---------- */
+{const MO=0xcf9264,cm=(...a)=>caraL(MO,0x3c2214,...a),R=ESC.realistas,en=(...ms)=>()=>S.stage===8&&ms.includes(pa().m),A=ARAUCO;
+  const amigo=vecinoL({h:1.8},{c:0x6a4a3a,c2:0xe8dcc0,poncho:0xb0482e,cara:caraL(0xd69a6c,0x4a2a16,2,0,1,2,2,0,'barba'),pelo:0x3a2a20,edad:'viejo',gorro:{gorro:'bonete',c:0x5a3a28,c2:0xe8dcc0}});
+  const costa=mapucheL({h:1.84,cal:.8},{c:0x2a5a78,c2:0xf0ead8,edad:'viejo',cara:cm(2,0,2,2,1),pelo:0xb8b2ae,plata:1,man:1.15});
+  const p=(id,name,role,x,z,face,si,look,mas={})=>NPCS.push({id,only:'mapuche',pa:1,name,role,pos:[x,z],face,si,look,...mas});
+  p('amigos_p','El capitán de amigos','Mensajero del rey',LOF.x+34,LOF.z+20,-Math.PI/2,en(1),amigo);
+  p('mensajero_p','El mensajero patriota','Viene del norte del Biobío',LOF.x+22,LOF.z-34,-.4,en(1),
+    soldadoL({h:1.8},{c:0x2b4690,vivos:0xcf3036,solapa:0xcf3036,edad:'joven',cara:caraL(0xe4ae84,0x4a2a16,1,0,0,1,1),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(ESC.patriotas,0x4a86ea)}));
+  p('costa_p','El lonko de la costa','Viene de Arauco',LOF.x-8,LOF.z+30,0,en(1),costa);
+  p('werken_p','El werken','Espera a los que llegan',A.x+19,A.z-13,Math.PI/2+.5,en(3),mapucheL({h:1.8},{c:0xd0902c,edad:'joven',cara:cm(1,4,0,2,1)}));
+  /* el círculo del parlamento */
+  const ve='Estamos por empezar. Habla primero con el werken, a la entrada.',des='Aquí cada uno habla y nadie interrumpe. Así se hace un parlamento.';
+  const cir=(id,name,role,a,look)=>p(id,name,role,A.x+Math.sin(a)*6.8,A.z-Math.cos(a)*6.8,-a,en(3,4),look,{antes:ve,say:des});
+  cir('lonko_p1','El lonko de la costa','Butalmapu de la costa',-1.05,costa);
+  cir('lonko_p2','El lonko de los llanos','Butalmapu de los llanos',-.36,mapucheL({h:1.86,cal:.8},{c:0x7a2a34,edad:'adulto',cara:cm(3,3,4,3,2),plata:1,man:1.15}));
+  cir('lonko_p3','El lonko del valle','Escucha antes de hablar',.36,mapucheL({h:1.8,cal:.8},{c:0x3a5a3a,c2:0xe0a030,edad:'viejo',cara:cm(1,2,0,2,0),pelo:0xd0ccc8,plata:1}));
+  p('gainza_p','General Gabino Gaínza','Jefe del ejército del rey en Chile',A.x,A.z+6.4,Math.PI,en(3,4),
+    soldadoL({h:1.86,cal:.8,weapon:'sword'},{c:0x26365e,vivos:0xc22f3a,solapa:0xc22f3a,edad:'viejo',cara:caraL(0xf0c09c,0x4a3a2a,2,0,1,3,0,0,'patillas'),pelo:{estilo:'corto',color:0xb8b0a8},gorro:bicornioL(R,0xf6f2ea),hombreras:1,faja:{c:0xc22f3a,c2:0xf0c95a}}),
+    {antes:ve,say:'Confirmo en nombre del rey los acuerdos de los parlamentos. Que esta paz dure.'});
+  p('amigos_p2','El capitán de amigos','Traduce al mapudungun',A.x-2.8,A.z+6,Math.PI-.3,en(3,4),amigo,{antes:ve,say:'Traducir es delicado: una palabra mal dicha puede romper un acuerdo.'});
+  p('guardia_p','Guardia del fuerte','Fuerte de Arauco',A.x+5,A.z+16.5,Math.PI,en(3,4),soldadoL({weapon:'sword',h:1.84},{c:0x26365e,vivos:0xc22f3a,solapa:0xc22f3a,cara:caraL(0xe4ae84,0x4a2a16,1,3,0,1,0),pelo:{estilo:'corto',color:0x2a2020},gorro:bicornioL(R,0xf0c04a)}),
+    {antes:ve,say:'El fuerte de Arauco es muy antiguo. En un día de parlamento nadie levanta un arma.'});}
+
+/* pone o saca a las personas de la misión según la etapa */
+function paGente(){for(const d of NPCS){if(!d.pa)continue;const hay=npcs.some(n=>n.d===d),toca=S.fac==='mapuche'&&d.si();if(toca&&!hay)ponNPC(d);else if(!toca&&hay)removeNPC(d.id);}}
+function paEtapa(m){pa().m=m;paGente();if(m===2)paRivales();refreshQuest();save();}
+
+/* ---------- Objetivo, marca «!» y hacia dónde ir ---------- */
+const paObj=()=>{const q=pa();return ['Habla con el lonko: hay noticias del norte',`Escucha las cinco voces (${q.v.length}/5)`,'Despeja el camino a Arauco','Habla con el werken, en el parlamento de Arauco','Vuelve con el lonko, en el centro del lof'][q.m];};
+const paMarca=id=>{if(!paOn())return false;const q=pa();return id==='lonko'?!q.m||q.m===4:q.m===1?!!VOCES[id]&&!q.v.includes(id):q.m===3&&id==='werken_p';};
+function paMeta(){if(!paOn())return null;const q=pa(),de=id=>{const n=NPCS.find(n=>n.id===id);return{x:n.pos[0],z:n.pos[1],name:n.name};};
+  if(!q.m||q.m===4)return de('lonko');if(q.m===2)return{x:CORTE.x,z:CORTE.z,name:'Los cuatreros'};if(q.m===3)return de('werken_p');
+  return Object.keys(VOCES).filter(k=>!q.v.includes(k)).map(de).sort((a,b)=>Math.hypot(a.x-pl.x,a.z-pl.z)-Math.hypot(b.x-pl.x,b.z-pl.z))[0]||null;}
+
+/* ---------- El camino cortado: rivales del nivel del jugador ---------- */
+function paRivales(){if(!paOn()||pa().m!==2||foes.some(f=>f.pa))return;const L=clamp(Math.max(...S.party.map(m=>m.lvl)),5,14);
+  [[-3,-3,L,'Cuatrero'],[4,-2,L,'Cuatrero'],[-5,4,L-1,'Hondero'],[5,4,L-1,'Hondero'],[0,3,L,'Cuatrero',1]].forEach(([a,b,l,k,j])=>{spawnFoe(CORTE.x+a,CORTE.z+b,l,k,{jefe:!!j}).pa=1;});}
+function paCae(f){if(!f.pa||pa().m!==2||foes.some(o=>o.pa&&o.state!=='down'))return;setTimeout(()=>{if(!playing||!paOn()||pa().m!==2)return;S.reales+=60;gainXP(150);flashBanner('¡Camino libre!','Sigue hasta el fuerte de Arauco');SFX.lvl();paEtapa(3);},1200);}
+
+/* ---------- Conversaciones ---------- */
+/* varias personas hablan por turnos: [[nombre, papel, texto], …] */
+function escena(l,fin){const [a,...r]=l;openDlg({name:a[0],role:a[1]},[a[2]],()=>r.length?escena(r,fin):fin());}
+/* devuelve true si la misión se hizo cargo de la conversación */
+function hablaPa(d){if(!paOn())return false;const q=pa();
+  if(d.id==='lonko'){
+    if(!q.m)openDlg(d,['Mari mari, {n}. Han pasado más de tres años. Es el verano de 1814, y al norte los patriotas y el ejército del rey están en guerra.','El general Gaínza, jefe del ejército del rey, llama a los lonkos a un parlamento en el fuerte de Arauco. Los patriotas también buscan nuestro apoyo.','Esta vez tú llevarás la palabra del lof. Pero antes hay que escuchar a todos: son cinco voces, y no piensan igual.','Un buen werken no inventa: recuerda exactamente lo que cada uno dijo. Escucha con atención, porque en Arauco te lo van a preguntar.'],()=>{paEtapa(1);toast('Misión nueva: El parlamento de Arauco');});
+    else if(q.m===4)openDlg(d,['Volviste, {n}. El werken ya me contó: hablaste claro y sin inventar nada.',VOTOS[q.voto]?.fin||VOTOS.aparte.fin,'La tejedora hizo este makuñ para ti. Lo lleva quien sabe escuchar.'],()=>{S.reales+=150;gainXP(300);if(!S.inv.includes('makun_p'))S.inv.push('makun_p');SFX.lvl();flashBanner('¡Misión cumplida!','El parlamento de Arauco');paEtapa(5);toast('Ganaste el Makuñ del parlamento y 150 reales. Póntelo en el inventario');});
+    else openDlg(d,[q.m===1?`Todavía faltan voces por escuchar (${q.v.length}/5). Búscalas en el mapa.`:q.m===2?'Unos cuatreros cortaron el camino a Arauco, al sur del lof. ¡Que se rindan!':'Te esperan en Arauco, al suroeste. Lleva bien nuestra palabra.']);
+    return true;}
+  if(q.m===1&&VOCES[d.id]){const v=VOCES[d.id],nueva=!q.v.includes(d.id);
+    openDlg(d,v.d,()=>{if(!nueva)return;q.v.push(d.id);SFX.pick();if(q.v.length<5)toast(`Voces escuchadas: ${q.v.length}/5`);
+      if(q.v.length>=5){paEtapa(2);flashBanner('Ya escuchaste a todos','Unos cuatreros cortan el camino a Arauco');}else{refreshQuest();save();}});return true;}
+  if(d.id==='werken_p'){openDlg(d,['¡Llegaste, {n}! Los lonkos ya están reunidos. Lo que se dice en un parlamento se guarda en la memoria.','Antes de entrar, muéstrame que recuerdas bien. ¿Quién dijo cada cosa?'],()=>paMemoria());return true;}
+  if(d.antes&&q.m===3){openDlg(d,[d.antes]);return true;}
+  return false;}
+
+/* ---------- La memoria del werken: tres frases al azar, ¿quién la dijo? ---------- */
+function mezcla(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+const paTecla=i=>isTouch?'':`<kbd>${i+1}</kbd> `;
+function paMemoria(){const ids=mezcla(Object.keys(VOCES)).slice(0,3);let bien=0;
+  const va=k=>{if(k>=3){S.reales+=bien*20;if(bien)gainXP(bien*40);save();return paVoto(bien);}
+    const id=ids[k],v=VOCES[id],ops=mezcla([id,...mezcla(Object.keys(VOCES).filter(o=>o!==id)).slice(0,2)]);
+    info('La memoria del werken',`Palabra ${k+1} de 3`,`<p style="margin:0">¿Quién dijo esto?</p><p class="tq" style="margin:4px 0">«${esc(v.f)}»</p><p class="tres" style="margin:0 0 6px;min-height:1.4em"></p><div class="tops" style="gap:7px;margin:0">${ops.map((o,i)=>`<button class="opt" style="padding:7px 12px" data-o="${i}">${paTecla(i)}${esc(VOCES[o].quien)}</button>`).join('')}</div>`,()=>va(k+1));
+    $('iOk').style.display='none';
+    $('iB').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const ok=ops[+b.dataset.o]===id;if(ok)bien++;else b.classList.add('mal');
+      $('iB').querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;x.classList.toggle('bien',ops[+x.dataset.o]===id);});tone(ok?1046:330,.12,'triangle',.05);
+      $('iB').querySelector('.tres').innerHTML=ok?'<b style="color:#8fe08f">¡Así fue!</b> Ganas 20 reales.':`<b style="color:#ffb0a0">No fue así.</b> Lo dijo: <b>${esc(v.quien)}</b>.`;$('iOk').style.display='';});};
+  va(0);}
+
+/* ---------- La decisión: no hay una respuesta correcta ---------- */
+function paVoto(bien){const ks=Object.keys(VOTOS);
+  info('La palabra del lof',bien===3?'Recordaste todo, palabra por palabra':`Recordaste ${bien} de 3`,`<p style="margin:0 0 6px">¿Qué dirás en el parlamento? <b>No hay una respuesta correcta.</b></p><div class="tops" style="gap:7px;margin:0">${ks.map((k,i)=>`<button class="opt" style="padding:7px 12px" data-v="${k}">${paTecla(i)}<b>${esc(VOTOS[k].t)}</b><br><small>${esc(VOTOS[k].d)}</small></button>`).join('')}</div>`);
+  $('iOk').style.display='none';
+  $('iB').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{pa().voto=b.dataset.v;save();$('info').classList.add('hide');paused=false;SFX.chest();paParlamento();});}
+function paParlamento(){const v=VOTOS[pa().voto],yo=S.name||'Tú';
+  /* entra al círculo, frente al general */
+  pl.x=ARAUCO.x;pl.z=ARAUCO.z-2.5;pl.y=H(pl.x,pl.z);pl.face=0;camS.yaw=Math.PI+.25;$('toasts').innerHTML='';
+  escena([['General Gabino Gaínza','Jefe del ejército del rey en Chile','Lonkos, les hablo en nombre del rey Fernando VII. Vengo a confirmar los acuerdos que hicieron nuestros antepasados en los parlamentos.'],
+    ['El capitán de amigos','Traduce al mapudungun','(Repite cada frase en mapudungun. Los lonkos escuchan en silencio hasta el final.)'],
+    ['El lonko de la costa','Butalmapu de la costa','Esos acuerdos los conocemos bien. Si el rey los respeta, mi gente los respeta también.'],
+    [yo,'Lleva la palabra de su lof',v.yo],
+    ['El lonko de los llanos','Butalmapu de los llanos','Se escuchó la palabra de tu lof. Cada uno habla por su gente, y nadie habla por todos.'],
+    ['General Gabino Gaínza','Jefe del ejército del rey en Chile','El virrey del Perú manda estos regalos a los lonkos: un bastón de mando y una medalla con la imagen del rey.']],
+  ()=>{gainXP(250);SFX.lvl();paEtapa(4);paVerdad();});}
+function paVerdad(){info('Lo que pasó de verdad','El parlamento de Arauco, febrero de 1814',`<p>En febrero de 1814 el general realista <b>Gabino Gaínza</b> se reunió con lonkos en el fuerte de Arauco. Ahí confirmó los acuerdos anteriores, y ellos recibieron <b>un bastón de mando y una medalla de Fernando VII</b>. Muchos mapuche apoyaron entonces al rey.</p>
+<p><b>¿Por qué?</b> Los parlamentos con España tenían más de 150 años, y los realistas prometían mantener su libertad. Los patriotas también hicieron parlamentos, entre 1811 y 1813. Admiraban a los mapuche, pero querían que todos vivieran bajo un mismo gobierno.</p>
+<p><b>No todos pensaban igual.</b> Venancio Coñoepán, por ejemplo, fue aliado de los patriotas.</p>
+${pa().voto==='rey'?'':'<p>Tu lof eligió otro camino que los lonkos que pactaron ese día.</p>'}
+<p style="opacity:.8">Los diálogos, los mensajeros, los cuatreros y la decisión de tu lof son inventados. El fuerte de verdad está más lejos, junto al mar. Casi todo lo que se sabe lo escribieron españoles y criollos: a los historiadores todavía les falta estudiar mejor la mirada mapuche.</p>
+<p style="font-size:12px;opacity:.75">Fuente principal: Lucrecia Enríquez, «La república chilena ante la cuestión indígena (1810-1830)», 2011.</p>`,()=>toast('Vuelve con el lonko del lof'));}
+/* =========================================================
    ENTORNO: cada barrio de Santiago con sus casas, su suelo, sus cosas y su luz.
    También los árboles, el pasto y la luz de las tres zonas.
    Va después de los datos (d_*.js) para no tapar personajes, fichas ni cofres.
@@ -3388,7 +3554,7 @@ const G={caja:new THREE.BoxGeometry(1,1,1).translate(0,.5,0),tubo:new THREE.Cyli
 const grande=new Lote(LOW?130:260,true),chico=new Lote(LOW?62:100,false),chicoS=new Lote(LOW?62:100,true);
 
 /* ---------- Choques de las cosas nuevas (en grilla) y lugares que deben quedar libres ---------- */
-const LIBRES=[...VCAJAS.map(c=>[...c,3]),...NPCS.map(n=>[...n.pos,3.6]),...FICHAS.map(f=>[...f.pos,2.6]),...FAROLES.map(f=>[...f.pos,4]),...CHESTS.map(c=>[...c,3.5]),...BOUNTIES.map(b=>[...b.pos,6]),...WBOSS.map(b=>[...b.pos,14]),
+const LIBRES=[[ARAUCO.x,ARAUCO.z,ARAUCO.r],[ARAUCO.x,ARAUCO.z+28,22],[CORTE.x,CORTE.z,8],...VCAJAS.map(c=>[...c,3]),...NPCS.map(n=>[...n.pos,3.6]),...FICHAS.map(f=>[...f.pos,2.6]),...FAROLES.map(f=>[...f.pos,4]),...CHESTS.map(c=>[...c,3.5]),...BOUNTIES.map(b=>[...b.pos,6]),...WBOSS.map(b=>[...b.pos,14]),
   ...CAMPS.map(c=>[c.x,c.z,7]),...Object.values(SIDE).flatMap(s=>s.pos.map(p=>[...p,3])),...Object.values(FAC).flatMap(f=>[[f.start[0],f.start[1],4],[...f.fight,8],[...f.boss.pos,9]])];
 const libre=(x,z,r=0)=>!LIBRES.some(l=>Math.hypot(x-l[0],z-l[1])<l[2]+r);
 const eAdd=(x,z,r)=>{if(x<-1500)return vAdd(x,z,r);if(z>1500)return sAdd(x,z,r);const k0=Math.floor((x-r-1)/20),k1=Math.floor((x+r+1)/20),j0=Math.floor((z-r-1)/20),j1=Math.floor((z+r+1)/20);for(let i=k0;i<=k1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;if(!EGRID.has(k))EGRID.set(k,[]);EGRID.get(k).push([x,z,r]);}};
@@ -3896,10 +4062,11 @@ function setActive(i,fx){if(!S.party[i]||S.party[i].hp<=0)return false;const old
   if(fx){burst(pl.x,pl.y+1,pl.z,0xfff0b0,14,3,.5);tone(740,.1,'triangle',.05);}refreshParty();refreshSkills();return true;}
 function spawnNPCs(){npcs.forEach(n=>n.c.dispose());npcs=[];
   for(const d of NPCS){if(d.only&&d.only!==S.fac)continue;if(d.join&&S.party.some(m=>m.id===d.id))continue;
-    const c=new Char(d.look);const [x,z]=d.pos;c.g.position.set(x,H(x,z),z);c.play(d.id==='vendedora'||d.id==='lavandera'?'Unarmed_Idle':'Idle');c.mixer.update(rnd()*3);
+    if(d.si&&!d.si())continue;ponNPC(d);}}
+function ponNPC(d){const c=new Char(d.look);const [x,z]=d.pos;c.g.position.set(x,H(x,z),z);c.play(d.id==='vendedora'||d.id==='lavandera'?'Unarmed_Idle':'Idle');c.mixer.update(rnd()*3);
     const el=document.createElement('div');el.className='lbl';el.innerHTML=`<span class="mk"></span>${esc(d.name)}<em>${esc(d.role)}</em>`;$('labels').append(el);
     const n={d,c,x,z,el,mk:el.querySelector('.mk')};n.face=Math.atan2(-x*.0001+(d.id==='mapuche'?1:0),1);npcs.push(n);
-    c.g.rotation.y=d.face??faceToStreet(x,z);CIRC.push([x,z,.5]);n.circ=CIRC[CIRC.length-1];}}
+    c.g.rotation.y=d.face??faceToStreet(x,z);CIRC.push([x,z,.5]);n.circ=CIRC[CIRC.length-1];}
 function faceToStreet(x,z){if(Math.abs(x)<HB&&Math.abs(z)<HB)return Math.atan2(-x,-z);const sx=Math.round((x-30)/P)*P+30,sz=Math.round((z-30)/P)*P+30;if(Math.abs(x-sx)<Math.abs(z-sz))return x<sx?Math.PI/2:-Math.PI/2;return z<sz?0:Math.PI;}
 function removeNPC(id){const k=npcs.findIndex(n=>n.d.id===id);if(k<0)return;const n=npcs[k];n.c.dispose();n.el.remove();const ci=CIRC.indexOf(n.circ);if(ci>=0)CIRC.splice(ci,1);npcs.splice(k,1);}
 function spawnWalkers(){walkers.forEach(w=>w.c.dispose());walkers=WALKERS.map((p,i)=>{const c=new Char(Object.assign({h:1.62+rnd()*.2},p[2]||WALK_LOOKS[i%WALK_LOOKS.length]));const t=rnd();const w={c,a:p[0],b:p[1],t,dir:rnd()>.5?1:-1,sp:1.3+rnd()*.4};c.play('Walking_A');return w;});}
@@ -4005,6 +4172,7 @@ function foeDown(f){f.state='down';f.t=0;f.c.play('Sit_Floor_Down',{once:true});
   gainXP(f.lvl*16);S.reales+=3+f.lvl*2;
   if(f.camp)f.camp.alive--;
   if(f.world)wbDown(f);
+  if(f.pa)paCae(f);
   if(f.spar){gainXP(f.lvl*30);setTimeout(()=>flashBanner('¡Buen entrenamiento!','Ganaste experiencia extra'),600);}
   if(f.elite&&!f.elite.world&&!S.bounties.includes(f.elite.id)){const b=f.elite;S.bounties.push(b.id);setTimeout(()=>{S.reales+=b.r;gainXP(b.lvl*40);flashBanner('¡Encargo cumplido!',`${b.name} se rindió · +${b.r} reales`);SFX.lvl();refreshParty();save();},900);}
   if(f.boss&&S.stage===6){$('bossbar').classList.add('hide');setTimeout(()=>{S.stage=7;flashBanner('¡Victoria!',f.name+' se rindió');SFX.lvl();gainXP(300);S.reales+=150;toast('Vuelve con '+FAC[S.fac].giverName);refreshQuest();save();},1800);}
@@ -4081,6 +4249,7 @@ function interact(){if(paused)return;const t=interactTarget();if(!t)return;
     S.party.forEach(m=>m.hp=maxHp(m));refreshParty();SFX.heal();S.pos=[pl.x,pl.z+1.5,pl.face];save(true);toast('Partida guardada. Tu equipo recuperó toda la vida');}}
 function openLid(c){let t=0;const iv=setInterval(()=>{t+=.05;c.lid.rotation.x=-1.9*Math.min(1,t);if(t>=1)clearInterval(iv);},16);}
 function talk(n){const d=n.d,F=FAC[S.fac];const c=n.c;c.g.rotation.y=Math.atan2(pl.x-n.x,pl.z-n.z);c.play('Interact',{once:true});
+  if(hablaPa(d))return;
   if(d.id===F.giver){
     if(S.stage===0)return openDlg(d,F.lines[0],()=>{S.stage=1;refreshQuest();save();});
     if(S.stage===1)return openDlg(d,['Todavía faltan entregas. Revisa tu misión, arriba a la izquierda.']);
@@ -4113,7 +4282,7 @@ function travelTo(dest,desde){paused=true;fade(()=>{const p=dest==='sur'?[36,SZ-
 function addMember(id,npc){if(S.party.some(m=>m.id===id))return;const lvl=Math.max(2,...S.party.map(m=>m.lvl));S.party.push(newMember(id,lvl));ensurePartyChars();
   if(npc)removeNPC(id);else removeNPC(id);burst(pl.x,pl.y+1,pl.z,0xffe08a,20,3,.9);SFX.lvl();
   toast(`${nm(id)} se une a tu equipo. Cámbialo con la tecla ${S.party.length} o tocando su retrato`);refreshParty();}
-function questTarget(){const F=FAC[S.fac];const g=NPCS.find(n=>n.id===F.giver);
+function questTarget(){const pm=paMeta();if(pm)return pm;const F=FAC[S.fac];const g=NPCS.find(n=>n.id===F.giver);
   if(S.stage===0||S.stage===2||S.stage===4)return{x:g.pos[0],z:g.pos[1],name:g.name};
   if(S.stage===1){let best=null,bd=1e9;for(const id of F.helpers){if(S.deliv.includes(id))continue;const n=NPCS.find(q=>q.id===id);const d=Math.hypot(n.pos[0]-pl.x,n.pos[1]-pl.z);if(d<bd){bd=d;best={x:n.pos[0],z:n.pos[1],name:n.name};}}return best;}
   if(S.stage===3)return{x:F.fight[0],z:F.fight[1],name:F.foe+'es'};
@@ -4489,9 +4658,9 @@ function refreshParty(){const el=$('party');el.innerHTML=S.party.map((m,i)=>{con
   const m=activeM();if(!m)return;const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;
   $('lv').innerHTML=`${esc(nm(m.id))} · <b>Nv. ${m.lvl}</b>`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;}
 function refreshSkills(){const m=activeM();if(!m)return;const k=KIT[m.id];$('sNm').textContent=k.skill.n;$('qNm').textContent=k.burst.n;}
-function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;$('qo').textContent=o;
+function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;if(paOn()){$('qt').textContent='El parlamento de Arauco';o=paObj();}$('qo').textContent=o;
   const sd=SIDE[S.fac];const V=S.vp||{};$('qs').textContent=V.imp===1?`La imprenta del Galloway: ${(V.cajas||[]).length}/5 cajas`:S.side===1?`${sd.title}: ${S.sc.length}/5 ${sd.item}`:S.side===2?'':'';$('nf').textContent=`${S.fichas.length}/${FICHAS.length}`;
-  for(const n of npcs){const d=n.d;let mk='',q=false;if(d.id===F.giver&&[0,2,4,7].includes(S.stage))mk='!';else if(d.champ&&S.stage===5)mk='!';else if(F.helpers.includes(d.id)&&S.stage===1&&!S.deliv.includes(d.id))mk='!';
+  for(const n of npcs){const d=n.d;let mk='',q=false;if(d.id===F.giver&&[0,2,4,7].includes(S.stage))mk='!';else if(paMarca(d.id))mk='!';else if(d.champ&&S.stage===5)mk='!';else if(F.helpers.includes(d.id)&&S.stage===1&&!S.deliv.includes(d.id))mk='!';
     else if(d.id===sd.giver&&(S.side===0||(S.side===1&&S.sc.length>=5))){mk='!';q=true;}
     else if(d.vimp&&(!V.imp||(V.imp===1&&(V.cajas||[]).length>=5))){mk='!';q=true;}n.mk.textContent=mk;n.mk.classList.toggle('q',q);n.hasMk=!!mk;}
   refreshParty();}
@@ -4540,9 +4709,9 @@ function paintMapSur(){const B=MBS,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBaseS
   g.fillStyle='#5f9aa8';g.beginPath();g.arc(X(LAGUNA.x),Z(LAGUNA.z),LAGUNA.r*B.s,0,7);g.fill();
   for(const t of STREES){g.fillStyle=t.kind==='araucaria'?'#2f5a2a':t.kind==='coigue'?'#2a4a26':'#4e7a3a';g.beginPath();g.arc(X(t.x),Z(t.z),(t.kind==='maqui'?1:2)*B.s,0,7);g.fill();}
   for(const r of RUKAS){g.fillStyle='#c9a45a';g.strokeStyle='#5a4020';g.lineWidth=1.5;g.beginPath();g.ellipse(X(r.x),Z(r.z),r.r*B.s,r.r*1.35*B.s,0,0,7);g.fill();g.stroke();}
-  g.strokeStyle='#5a4020';g.lineWidth=3;g.strokeRect(X(FUERTE.x-18),Z(FUERTE.z-18),36*B.s,36*B.s);g.strokeRect(X(CORRAL.x-13),Z(CORRAL.z-9),26*B.s,18*B.s);
+  g.strokeStyle='#5a4020';g.lineWidth=3;g.strokeRect(X(FUERTE.x-18),Z(FUERTE.z-18),36*B.s,36*B.s);g.strokeRect(X(ARAUCO.x-15),Z(ARAUCO.z+19),30*B.s,18*B.s);g.strokeRect(X(CORRAL.x-13),Z(CORRAL.z-9),26*B.s,18*B.s);
   g.font='700 14px Georgia';g.textAlign='center';g.fillStyle='#24303a';
-  for(const [t,x,z] of [['Río Biobío',-180,SZ-226],['Vado',77,SZ-262],['Fuerte de la frontera',FUERTE.x,FUERTE.z-24],['Lof',LOF.x,LOF.z+64],['Rewe',REWE.x,REWE.z-12],['Cancha de palín',PALIN.x,PALIN.z+26],['Corral',CORRAL.x,CORRAL.z-13],['Cerro mirador',MIRA.x,MIRA.z+MIRA.r-6],['Laguna',LAGUNA.x,LAGUNA.z+LAGUNA.r+14]])g.fillText(t,X(x),Z(z));}
+  for(const [t,x,z] of [['Río Biobío',-180,SZ-226],['Vado',77,SZ-262],['Fuerte de la frontera',FUERTE.x,FUERTE.z-24],['Lof',LOF.x,LOF.z+64],['Rewe',REWE.x,REWE.z-12],['Cancha de palín',PALIN.x,PALIN.z+26],['Corral',CORRAL.x,CORRAL.z-13],['Cerro mirador',MIRA.x,MIRA.z+MIRA.r-6],['Laguna',LAGUNA.x,LAGUNA.z+LAGUNA.r+14],['Fuerte de Arauco',ARAUCO.x,ARAUCO.z+50]])g.fillText(t,X(x),Z(z));}
 function paintMap(){const W=(MB.x1-MB.x0)*MB.s,Hh=(MB.z1-MB.z0)*MB.s;mapBase.width=W;mapBase.height=Hh;const g=mapBase.getContext('2d');
   const X=x=>(x-MB.x0)*MB.s,Z=z=>(z-MB.z0)*MB.s;
   g.drawImage(groundCanvas,(MB.x0+GW/2)/GW*GTX,(MB.z0+GW/2)/GW*GTX,(MB.x1-MB.x0)/GW*GTX,(MB.z1-MB.z0)/GW*GTX,0,0,W,Hh);
@@ -4671,13 +4840,13 @@ function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-
     const d=Math.hypot(x-pl.x,z-pl.z);w.c.g.visible=d<(LOW?80:120);w.c.lod(d);if(d<60)w.c.update(dt);}
   for(const f of fichaObjs){f.m.position.y=H(f.x,f.z)+1.4+Math.sin(T*2+f.i)*.18;f.m.rotation.y+=dt*1.5;if(Math.hypot(f.x-pl.x,f.z-pl.z)<1.8&&Math.abs(pl.y+1-f.m.position.y)<2.5){collectFicha(f);break;}}
   for(const it of itemObjs){it.m.rotation.y+=dt*2;it.m.position.y=H(it.x,it.z)+1+Math.sin(T*3+it.i)*.12;if(Math.hypot(it.x-pl.x,it.z-pl.z)<1.6){collectItem(it);break;}}
-  const q=questTarget();if(q&&S.stage<8){beam.visible=Math.hypot(q.x-pl.x,q.z-pl.z)>12;beam.position.set(q.x,H(q.x,q.z)+30,q.z);beam.material.opacity=.16+Math.sin(T*3)*.05;}else beam.visible=false;
+  const q=questTarget();if(q){beam.visible=Math.hypot(q.x-pl.x,q.z-pl.z)>12;beam.position.set(q.x,H(q.x,q.z)+30,q.z);beam.material.opacity=.16+Math.sin(T*3)*.05;}else beam.visible=false;
   if(VISTA.on)vistaTick(dt);else updCamera(dt);sky.position.copy(camera.position);
   moverSol(pl.x,pl.y,pl.z);
   updLabels(dt);updStam(dt);
   hudT-=dt;if(hudT<=0){hudT=.12;drawMini();updPrompt();updSkillBtns();updSbar();const pn=placeName(pl.x,pl.z);$('place').textContent=pn;
     const rg=regionOf(pl.x,pl.z);if(rg&&rg!==curRegion){flashBanner(rg[0],rg[1]);}curRegion=rg||curRegion&&(placeName(pl.x,pl.z)===curRegion[0]?curRegion:null);
-    const dq=q?Math.round(Math.hypot(q.x-pl.x,q.z-pl.z)):0;$('qd').textContent=q&&S.stage<8?`${q.name} · ${dq} m`:'';refreshPartyHP();}
+    const dq=q?Math.round(Math.hypot(q.x-pl.x,q.z-pl.z)):0;$('qd').textContent=q?`${q.name} · ${dq} m`:'';refreshPartyHP();}
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('show');}
   saveT-=dt;if(saveT<=0){saveT=4;S.pos=[pl.x,pl.z,pl.face];save();}
   if(VISTA.on)vistaDibuja();else dibujar();}
@@ -4711,7 +4880,7 @@ function startGame(fac,keep,opt){if(!keep){S=fresh(fac);Object.assign(S,opt);}S.
   if(!S.party.length)S.party=[newMember(F.hero,2)];
   $('title').classList.add('hide');$('hud').classList.remove('hide');
   for(const n of npcs){n.c.dispose();n.el.remove();}npcs=[];
-  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
+  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();paRivales();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
   const st=S.pos||F.start;pl.x=st[0];pl.z=st[1];pl.face=st[2]||0;pl.y=H(pl.x,pl.z);camS.yaw=pl.face+Math.PI;
   for(const m of S.party){const c=partyChars[m.id];c.visible=false;}
   if(!S.party[S.active]||S.party[S.active].hp<=0)S.active=Math.max(0,S.party.findIndex(m=>m.hp>0));
@@ -4768,7 +4937,7 @@ function drawShop(){const d=shopNPC,m0=S.party[0],lvl=m0?m0.lvl:1;
     else btn=`<button class="ok" data-buy="${kind}:${id}"${S.reales<o.price?' disabled':''}>Comprar · ${o.price}</button>`;
     return `<div class="it${on?' eq':''}"${own&&!on?` data-drag="${kind}:${id}"`:''}><span class="ii">${kind==='w'?(S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔'):'🧥'}</span><div class="tx"><b>${esc(name)}${on?' <small style="color:#f6d98a">(puesto)</small>':''}</b><span>${esc(o.d)}</span><div class="st">${stat}</div></div>${btn}</div>`;};
   const ws=Object.entries(WEAPONS).filter(([k,x])=>x.cls===S.cls&&(d||S.inv.includes(k)));
-  const as=Object.entries(ARMORS).filter(([k])=>d||S.inv.includes(k));
+  const as=Object.entries(ARMORS).filter(([k,a])=>d&&!a.premio||S.inv.includes(k));
   const sg=v=>(v>=0?'+':'')+v,n0=x=>x;
   const list=shopTab==='w'?ws.map(([k,x])=>row('w',k,x,`Ataque ${sg(x.atk)}${df(x.atk-(w.atk||0),n0)} · Velocidad ${pc(x.spd)}${df(x.spd-(w.spd||1),pc)}`+(x.reach?` · Alcance ${x.reach} m${df(x.reach-(w.reach||x.reach),v=>v.toFixed(1)+' m')}`:'')+(x.stun?` · Aturde ${pc(x.stun)}`:'')+(x.heal&&x.heal!==1?` · Curación ${pc(x.heal)}`:''),wName(k,S.fac))).join('')
     :as.map(([k,a])=>row('a',k,a,`Defensa ${pc(a.def)}${df(a.def-def,pc)}`,armorName(k,S.fac))).join('');
