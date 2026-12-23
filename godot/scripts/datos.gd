@@ -45,7 +45,7 @@ const CLASES := {
 	"cazador": {
 		"icono": "➶",
 		"nombres": {"patriotas": ["Cazador", "Cazadora"], "realistas": ["Cazador", "Cazadora"], "mapuche": ["Werken", "Werken"]},
-		"texto": "Ataca a distancia con ballesta de caza. Rápido y certero.",
+		"texto": "Ataca a distancia con arco de caza. Rápido y certero.",
 		"texto_mapuche": "Mensajero veloz que ataca a distancia con boleadoras.",
 		"vida": 110, "ataque": 13,
 	},
@@ -75,36 +75,6 @@ static func texto_clase(bando: String, clase: String) -> String:
 	return CLASES[clase].texto_mapuche if bando == "mapuche" else CLASES[clase].texto
 
 
-## Modelo y colores del héroe (igual que heroLook en la versión web).
-## Aspecto del héroe (heroLook en la web), en formato "look" (ver aspecto.gd).
-static func aspecto(bando: String, clase: String, genero: String) -> Dictionary:
-	var f := genero == "f"
-	var col: String = {"patriotas": "#2650b0", "realistas": "#b3262f", "mapuche": "#23233f"}[bando]
-	var verde := [0.2, 0.56]
-	var morado := [0.62, 0.92]
-	var azul := [0.5, 0.72]
-	if bando == "mapuche":
-		var b := "#dadbe4"
-		if clase == "guerrero":
-			return {"model": "Rogue", "rules": [{"h": verde, "to": "#23233f"}], "weapon": "lance", "band": b, "h": 1.72} if f else \
-				{"model": "Barbarian", "rules": [{"h": azul, "to": "#23233f"}], "weapon": "lance", "band": b, "h": 1.82, "noCape": true}
-		if clase == "cazador":
-			return {"model": "Rogue", "rules": [{"h": verde, "to": "#8a2a2a"}], "band": b, "h": 1.72} if f else \
-				{"model": "Rogue_Hooded", "rules": [{"h": verde, "to": "#8a2a2a"}], "band": b, "h": 1.78, "noCape": true}
-		return {"model": "Rogue_Hooded", "rules": [{"h": verde, "to": "#3c6a3a"}], "weapon": "stick", "band": b, "h": 1.7, "noCape": true} if f else \
-			{"model": "Mage", "rules": [{"h": morado, "to": "#3c6a3a"}], "weapon": "stick", "band": b, "h": 1.78}
-	var escudo = "Round_Shield" if bando == "realistas" else null
-	if clase == "guerrero":
-		return {"model": "Rogue", "rules": [{"h": verde, "to": col}], "weapon": "sword", "shield": escudo, "h": 1.72} if f else \
-			{"model": "Knight", "rules": [{"h": [0.93, 1.0], "to": col}, {"h": [0.0, 0.04], "to": col}], "weapon": "sword", "shield": escudo, "h": 1.8}
-	if clase == "cazador":
-		return {"model": "Rogue", "rules": [{"h": verde, "to": col}], "weapon": "crossbow", "h": 1.72} if f else \
-			{"model": "Barbarian", "rules": [{"h": azul, "to": col}], "weapon": "crossbow", "h": 1.8}
-	var c2 := "#2f7d68" if bando == "patriotas" else "#6a3a8c"
-	return {"model": "Rogue_Hooded", "rules": [{"h": verde, "to": c2}], "weapon": "staff", "h": 1.72} if f else \
-		{"model": "Mage", "rules": [{"h": morado, "to": c2}, {"h": [0.9, 1.0], "to": "#7a5a3a"}], "weapon": "staff", "h": 1.78}
-
-
 # ---------------------------------------------------------------- datos de la versión web
 ## Textos, personajes y posiciones exportados de la web (herramientas/exportar_datos.js -> datos/web.json).
 static var _web := {}
@@ -118,7 +88,7 @@ static func web() -> Dictionary:
 
 ## Aspecto de un personaje con nombre (LOOK en la web).
 static func look(clave: String) -> Dictionary:
-	return web().LOOK.get(clave, {"model": "Barbarian"})
+	return web().LOOK.get(clave, {"persona": clave})
 
 
 # ---------------------------------------------------------------- combate (de KIT y LOOK en la versión web)
@@ -252,16 +222,16 @@ const BLOQUEOS := {
 ## Jefes de mundo: MITOS Y LEYENDAS DE CHILE (WBOSS en la web). Al vencer a uno por primera vez
 ## se cuenta su mito y se gana su poder para las casillas 3 y 4.
 const MITOS := [
-	{"id": "w1", "mito": "calchona", "n": "La Calchona", "nivel": 9, "pos": [-280, -120], "tipo": "Alborotador", "tinte": Color("#1c1c24"), "brillo": Color("#9a8aff"), "escala": 1.55, "r": 500,
+	{"id": "w1", "mito": "calchona", "n": "La Calchona", "nivel": 9, "pos": [-280, -120], "tipo": "Alborotador", "brillo": Color("#9a8aff"), "r": 500,
 		"d": "Una oveja negra enorme que balando recorre las chacras del poniente de noche.",
 		"historia": ["Cuentan en el campo de Chile central que había una mujer que guardaba unos [b]ungüentos mágicos[/b] en frascos. Cuando se los untaba, se convertía en animal —casi siempre en una [b]oveja negra[/b]— y salía a recorrer los campos de noche.", "Una noche, alguien de su familia encontró los frascos y los vació o los cambió de lugar. Cuando la mujer quiso volver a ser persona, ya no pudo: se quedó convertida en oveja para siempre.", "Desde entonces, dicen, se escucha su balido en los caminos oscuros. Muchos campesinos le dejaban un plato de comida en la puerta para que pasara de largo sin hacer daño.", "[i]Es una leyenda popular del valle central; hay muchas versiones distintas según quién la cuente.[/i]"]},
-	{"id": "w2", "mito": "cuero", "n": "El Cuero", "nivel": 10, "pos": [180, -212], "tipo": "Cuatrero", "tinte": Color("#6a4a2a"), "brillo": Color("#6ad0ff"), "escala": 1.5, "r": 560,
+	{"id": "w2", "mito": "cuero", "n": "El Cuero", "nivel": 10, "pos": [180, -212], "tipo": "Cuatrero", "brillo": Color("#6ad0ff"), "r": 560,
 		"d": "Una criatura del río Mapocho, plana como un cuero de vaca estirado, con garras en los bordes.",
 		"historia": ["En lagos, ríos y lagunas del centro y del sur de Chile se cuenta la historia de [b]El Cuero[/b]: un ser que parece un cuero de vaca estirado flotando en el agua.", "Dicen que tiene ojos y garras a lo largo de sus bordes. Cuando alguien se acerca a bañarse o a sacar agua, se enrolla de golpe para atraparlo y arrastrarlo al fondo.", "Por eso los abuelos advertían a los niños que no se metieran solos al agua de los ríos y lagunas. En el sur, los mapuche hablan de un ser parecido llamado [b]trülke wekufe[/b].", "[i]Su poder en el juego: atrapar a los rivales cercanos y dejarlos quietos un momento.[/i]"]},
-	{"id": "w3", "mito": "caicai", "n": "Kai Kai Filu, la serpiente del agua", "nivel": 11, "pos": [150, 2600], "tipo": "Hondero", "tinte": Color("#1f6a7a"), "brillo": Color("#4ae0ff"), "escala": 1.7, "r": 620,
+	{"id": "w3", "mito": "caicai", "n": "Kai Kai Filu, la serpiente del agua", "nivel": 11, "pos": [150, 2600], "tipo": "Hondero", "brillo": Color("#4ae0ff"), "r": 620,
 		"d": "La gran serpiente del mar despertó en la laguna y lanza chorros de agua.",
 		"historia": ["Este es uno de los relatos más importantes del pueblo mapuche: la lucha entre dos grandes serpientes, [b]Kai Kai Filu[/b] y [b]Treng Treng Filu[/b].", "Kai Kai, la serpiente del mar, se enojó con las personas y empezó a hacer subir las aguas para inundar toda la tierra. Treng Treng, la serpiente de la tierra, quiso salvarlas e hizo crecer los cerros para que la gente subiera a lo alto.", "Pelearon durante mucho tiempo: mientras más subía el agua, más subían los cerros. Al final ganó Treng Treng, las aguas bajaron y la gente que se salvó en los cerros volvió a poblar el territorio.", "Por eso se dice que Chile tiene tantos cerros, islas y canales. En distintos lugares se escribe Kai Kai o Caicai Vilu, y Treng Treng o Tenten Vilu."]},
-	{"id": "w4", "mito": "cherufe", "n": "El Cherufe", "nivel": 12, "pos": [-205, 2280], "tipo": "Dragón", "tinte": Color("#4a1608"), "brillo": Color("#ff7a1a"), "escala": 1.75, "r": 700,
+	{"id": "w4", "mito": "cherufe", "n": "El Cherufe", "nivel": 12, "pos": [-205, 2280], "tipo": "Dragón", "brillo": Color("#ff7a1a"), "r": 700,
 		"d": "Un gigante de piedra y fuego bajó del volcán al cerro mirador.",
 		"historia": ["Los mapuche cuentan que en lo más profundo de los [b]volcanes[/b] vive el [b]Cherufe[/b], un ser gigante hecho de roca y magma.", "Cuando el Cherufe se enoja, la tierra tiembla, el volcán ruge y lanza piedras encendidas que vuelan por el cielo como estrellas de fuego.", "Para el pueblo mapuche, los volcanes son lugares poderosos y sagrados. Esta historia ayudaba a explicar las erupciones y los terremotos, tan comunes en Chile.", "[i]La pelea contra el Cherufe es inventada para el juego; el mito es real y se cuenta hasta hoy.[/i]"]},
 ]
@@ -286,11 +256,11 @@ const ARMAS := {
 	"sable2": {"n": "Sable de húsar", "clase": "guerrero", "vis": "sword", "atk": 9, "vel": 1.12, "alcance": 2.8, "precio": 320, "nivel": 5, "d": "El sable de los mejores jinetes."},
 	"lanza2": {"n": "Lanza del toki", "clase": "guerrero", "vis": "lance", "atk": 13, "vel": 0.9, "alcance": 3.9, "aturde": 0.15, "precio": 480, "nivel": 7, "d": "Larga, firme y certera."},
 	# cazador
-	"ballesta": {"n": "Ballesta de caza", "clase": "cazador", "vis": "crossbow", "atk": 0, "vel": 1.0, "precio": 40, "d": "Virotes rápidos y certeros."},
-	"boleadoras": {"n": "Boleadoras", "clase": "cazador", "vis": "", "atk": 1, "vel": 0.9, "aturde": 0.3, "precio": 40, "d": "Enredan las piernas: a veces el rival queda quieto."},
-	"honda": {"n": "Honda", "clase": "cazador", "vis": "", "atk": -2, "vel": 1.35, "precio": 40, "d": "Dispara muy rápido, pero cada piedra pega menos."},
-	"ballesta2": {"n": "Ballesta pesada", "clase": "cazador", "vis": "crossbow", "atk": 9, "vel": 0.88, "precio": 300, "nivel": 4, "d": "Más lenta, pero cada virote pega fuerte."},
-	"boleadoras2": {"n": "Boleadoras de piedra", "clase": "cazador", "vis": "", "atk": 11, "vel": 0.95, "aturde": 0.4, "precio": 460, "nivel": 7, "d": "Las de los mejores cazadores."},
+	"ballesta": {"n": "Arco de caza", "clase": "cazador", "vis": "bow", "atk": 0, "vel": 1.0, "precio": 40, "d": "Flechas rápidas y certeras."},
+	"boleadoras": {"n": "Boleadoras", "clase": "cazador", "vis": "bolas", "atk": 1, "vel": 0.9, "aturde": 0.3, "precio": 40, "d": "Enredan las piernas: a veces el rival queda quieto."},
+	"honda": {"n": "Honda", "clase": "cazador", "vis": "honda", "atk": -2, "vel": 1.35, "precio": 40, "d": "Dispara muy rápido, pero cada piedra pega menos."},
+	"ballesta2": {"n": "Arco grande", "clase": "cazador", "vis": "bow", "fino": true, "atk": 9, "vel": 0.88, "precio": 300, "nivel": 4, "d": "Más lento, pero cada flecha pega fuerte."},
+	"boleadoras2": {"n": "Boleadoras de piedra", "clase": "cazador", "vis": "bolas", "atk": 11, "vel": 0.95, "aturde": 0.4, "precio": 460, "nivel": 7, "d": "Las de los mejores cazadores."},
 	# hierbatero
 	"baston": {"n": "Bastón de hierbas", "clase": "hierbatero", "vis": "staff", "atk": 0, "vel": 1.0, "cura": 1.0, "precio": 40, "d": "Equilibrado."},
 	"canelo": {"n": "Rama de canelo", "clase": "hierbatero", "vis": "stick", "atk": -2, "vel": 1.0, "cura": 1.5, "precio": 40, "d": "Cura mucho más, pero pega menos."},
@@ -303,10 +273,11 @@ const ARMAS_INICIO_MAPUCHE := {"guerrero": ["lanza", "macana", "sable"], "cazado
 
 const ARMADURAS := {
 	"ropa": {"n": "Ropa de diario", "def": 0.0, "precio": 0, "d": "Sin protección."},
-	"poncho": {"n": "Poncho grueso de lana", "nm": "Makuñ grueso de lana", "def": 0.1, "precio": 80, "nivel": 1, "tinte": "#8a3a2a", "d": "Abriga y protege un poco."},
-	"cuero": {"n": "Coleto de cuero", "def": 0.18, "precio": 170, "nivel": 3, "tinte": "#6a4428", "d": "Chaqueta gruesa de cuero."},
-	"casaca": {"n": "Casaca reforzada y rodela", "nm": "Coraza de cuero de lobo marino y rodela", "def": 0.27, "precio": 320, "nivel": 5, "tinte": "bando", "escudo": "Round_Shield", "d": "Con escudo redondo si eres guerrero."},
-	"coraza": {"n": "Coraza de acero y casco", "nm": "Coraza doble de cuero y escudo", "def": 0.36, "precio": 540, "nivel": 7, "tinte": "#8a9098", "tinte_m": "#4a3222", "escudo": "Badge_Shield", "casco": true, "d": "La mejor protección del juego."},
+	"poncho": {"n": "Poncho grueso de lana", "nm": "Makuñ grueso de lana", "def": 0.1, "precio": 80, "nivel": 1, "d": "Abriga y protege un poco."},
+	"cuero": {"n": "Coleto de cuero", "def": 0.18, "precio": 170, "nivel": 3, "d": "Chaqueta gruesa de cuero."},
+	"casaca": {"n": "Casaca reforzada y rodela", "nm": "Coraza de cuero de lobo marino y rodela", "def": 0.27, "precio": 320, "nivel": 5, "escudo": "Round_Shield", "d": "Con escudo redondo si eres guerrero."},
+	"makun_p": {"n": "Makuñ del parlamento", "def": 0.3, "precio": 0, "premio": true, "nivel": 1, "d": "Premio de la misión del parlamento de Arauco. Lo lleva quien sabe escuchar."},
+	"coraza": {"n": "Coraza de acero", "nm": "Coraza doble de cuero y escudo", "def": 0.36, "precio": 540, "nivel": 7, "escudo": "Badge_Shield", "d": "La mejor protección del juego."},
 }
 
 const ENCARGOS := [
@@ -341,27 +312,14 @@ static func armadura() -> Dictionary:
 	return ARMADURAS.get(Partida.eq.get("a", ""), ARMADURAS.ropa)
 
 
-## Aspecto del héroe con el arma y la armadura que lleva puestas (gearLook en la web).
-static func aspecto_equipado(bando: String, clase: String, genero: String) -> Dictionary:
-	var L := aspecto(bando, clase, genero).duplicate(true)
-	var w := arma()
-	var a := armadura()
-	L.weapon = w.vis if w.vis != "" else null
-	if a.has("tinte"):
-		var col: String = a.tinte
-		if col == "bando":
-			col = Color({"patriotas": "#2650b0", "realistas": "#b3262f", "mapuche": "#23233f"}[bando]).darkened(0.3).to_html(false)
-		elif bando == "mapuche" and a.has("tinte_m"):
-			col = a.tinte_m
-		if L.rules.size() > 0:
-			L.rules[0] = {"h": L.rules[0].h, "to": "#" + col.trim_prefix("#")}
-		if bando != "mapuche" and not L.has("band"):
-			L.band = {"patriotas": "#2650b0", "realistas": "#b3262f"}[bando]
-	if a.has("escudo") and clase == "guerrero":
-		L.shield = a.escudo
-	if a.get("casco", false) and L.model == "Knight":
-		L.show = ["Knight_Helmet"]
-	return L
+## Aspecto del héroe con el arma y la armadura que lleva puestas (aspectoCon en la web). Lo viste Vestuario.
+static func aspecto(bando: String, clase: String, genero: String, ap: Dictionary, w := "", a := "ropa") -> Dictionary:
+	var W: Dictionary = ARMAS.get(w, ARMAS[armas_inicio(clase, bando)[0]])
+	var A: Dictionary = ARMADURAS.get(a, ARMADURAS.ropa)
+	var escudo: String = A.get("escudo", "") if clase == "guerrero" else ""
+	if escudo == "" and clase == "guerrero" and bando == "realistas":
+		escudo = "Round_Shield"
+	return {"bando": bando, "clase": clase, "genero": genero, "ap": ap, "arma": W.vis, "fino": W.get("fino", false), "escudo": escudo, "armadura": a}
 
 
 ## Kit del héroe del jugador según bando, clase y género (heroKit en la web).
@@ -383,11 +341,11 @@ static func kit_heroe(bando: String, clase: String, genero: String) -> Dictionar
 			"especial": {"n": "¡Viva la Junta!" if bando == "patriotas" else "¡Por el Rey!", "fn": "onda"}})
 	elif clase == "cazador":
 		k.merge({"vida": 110, "ataque": 13, "alcance": "bolt",
-			"habilidad": {"n": "Lluvia de virotes", "cd": 8.0, "fn": "lluvia"}, "especial": {"n": "Tiro certero", "fn": "certero"}})
+			"habilidad": {"n": "Lluvia de flechas", "cd": 8.0, "fn": "lluvia"}, "especial": {"n": "Tiro certero", "fn": "certero"}})
 	else:
 		k.merge({"vida": 105, "ataque": 11, "alcance": "ranged",
 			"habilidad": {"n": "Hierbas curativas", "cd": 9.0, "fn": "curar"}, "especial": {"n": "Jardín de ánimo", "fn": "campo"}})
-	k.look = aspecto_equipado(bando, clase, genero)
+	k.look = aspecto(bando, clase, genero, Partida.ap, Partida.eq.get("w", ""), Partida.eq.get("a", "ropa"))
 	return k
 
 

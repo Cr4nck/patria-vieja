@@ -10,7 +10,6 @@ var jugador: Node3D
 var ui: CanvasLayer
 var npcs: Array = []           # personajes y faroles con los que se puede interactuar
 var faroles := {}              # id -> {nodo, luz, llama}
-var anim_lib: AnimationLibrary
 var combate
 var historia
 var mapa
@@ -34,7 +33,6 @@ func _ready() -> void:
 	for f in Datos.web().FAROLES:
 		FAROLES.append({"id": f.id, "nombre": f.name, "x": float(f.pos[0]), "z": float(f.pos[1])})
 	_crear_faroles()
-	anim_lib = _cargar_animaciones()
 	randomize()
 
 	ui = preload("res://scripts/ui.gd").new()
@@ -62,7 +60,6 @@ func _comenzar(continuar: bool) -> void:
 		_encender(id, false)
 
 	jugador = preload("res://scripts/jugador.gd").new()
-	jugador.anim_lib = anim_lib
 	jugador.ui = ui
 	add_child(jugador)
 	var inicio: Vector3 = b.inicio
@@ -245,35 +242,9 @@ func _mat(c: Color, rugosidad := 0.9) -> StandardMaterial3D:
 
 # ---------------------------------------------------------------- personajes
 
-func _cargar_animaciones() -> AnimationLibrary:
-	## Solo el modelo Knight trae animaciones; todos comparten el mismo esqueleto.
-	var k = load("res://assets/personajes/Knight.glb").instantiate()
-	var ap: AnimationPlayer = k.find_child("AnimationPlayer", true, false)
-	var lib: AnimationLibrary = ap.get_animation_library("").duplicate(true)
-	for n in ["Idle", "Walking_A", "Running_A", "Jump_Idle", "Sit_Floor_Idle"]:
-		if lib.has_animation(n):
-			lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-	k.free()
-	return lib
-
-
-## Pone un modelo con animaciones dentro de "padre". Devuelve su AnimationPlayer.
-## Pone un personaje dentro de padre. "que" es un look (ver aspecto.gd) o el nombre de un modelo.
-func poner_modelo(padre: Node3D, que, lib: AnimationLibrary) -> AnimationPlayer:
-	var look: Dictionary = que if que is Dictionary else {"model": que}
-	var m: Node3D = load("res://assets/personajes/%s.glb" % look.get("model", "Knight")).instantiate()
-	m.scale = Vector3.ONE * Aspecto.escala(look)
-	padre.add_child(m)
-	Aspecto.armar(m, look)
-	var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
-	if ap == null:
-		ap = AnimationPlayer.new()
-		ap.name = "AnimationPlayer"
-		m.add_child(ap)
-	if ap.has_animation_library(""):
-		ap.remove_animation_library("")
-	ap.add_animation_library("", lib)
-	return ap
+## Pone un personaje dentro de padre (ver persona.gd). Devuelve su AnimationPlayer.
+func poner_modelo(padre: Node3D, look: Dictionary) -> AnimationPlayer:
+	return Persona.crear(padre, look)
 
 
 func _crear_faroles() -> void:

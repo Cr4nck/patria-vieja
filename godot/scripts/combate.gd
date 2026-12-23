@@ -1,6 +1,6 @@
 extends Node
 ## Combate sin sangre y equipo de 3 (como la versión web).
-## - Ataque según el alcance del personaje: cuerpo a cuerpo (combo de 3), disparo de hierbas o virote.
+## - Ataque según el alcance del personaje: cuerpo a cuerpo (combo de 3), disparo de hierbas o flecha.
 ## - Habilidad (Q) con enfriamiento y Especial (R) que se carga al golpear.
 ## - Equipo de 3 que se cambia en plena pelea (1, 2, 3 o tocando su retrato).
 ## - Los rivales se rinden; si todo tu equipo queda fuera de combate, descansa junto al último farol.
@@ -238,8 +238,8 @@ func aparecer(x: float, z: float, nivel: int, tipo: String, opciones := {}):
 	var r = RivalScript.new()
 	main.add_child(r)
 	var cab: bool = opciones.get("cabecilla", false)
-	var look: Dictionary = opciones.get("look", Datos.look("jefe" if cab else tipo))
-	r.preparar(self, opciones.get("nombre", ("Jefe " + tipo) if cab else tipo), nivel + (1 if cab else 0), look, main.anim_lib)
+	var look: Dictionary = opciones.get("look", Datos.look("jefe" if cab else ("mito_" + tipo if opciones.has("mito") else tipo)))
+	r.preparar(self, opciones.get("nombre", ("Jefe " + tipo) if cab else tipo), nivel + (1 if cab else 0), look)
 	if cab:
 		r.vida_max = roundf(r.vida_max * 1.6)
 		r.vida = r.vida_max
@@ -253,16 +253,6 @@ func aparecer(x: float, z: float, nivel: int, tipo: String, opciones := {}):
 		r.vida_max = roundf((45.0 + base * 26.0) * Datos.dif().vida * 3.4 * 3.2 * Datos.dif().jefe_vida * (1.0 + 0.1 * (r.nivel - base)))
 		r.vida = r.vida_max
 		r.mult_dano = 1.25 * Datos.dif().jefe_dano
-		r.cuerpo.scale *= float(w.escala)
-		# color del mito y un brillo
-		var capa_color := StandardMaterial3D.new()
-		capa_color.albedo_color = Color(w.tinte, 0.62)
-		capa_color.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		capa_color.emission_enabled = true
-		capa_color.emission = w.brillo
-		capa_color.emission_energy_multiplier = 0.25
-		for mi in r.cuerpo.find_children("*", "MeshInstance3D", true, false):
-			mi.material_overlay = capa_color
 		var aro := MeshInstance3D.new()
 		var tm := TorusMesh.new()
 		tm.inner_radius = 2.4
@@ -718,7 +708,7 @@ func _poblar(c: Dictionary) -> void:
 	for k in c.n:
 		var x = RivalScript.new()
 		main.add_child(x)
-		x.preparar(self, c.tipo, c.nivel, Datos.look(c.tipo), main.anim_lib)
+		x.preparar(self, c.tipo, c.nivel, Datos.look(c.tipo))
 		var p: Vector3 = c.pos + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
 		p.y = main.altura(p.x, p.z)
 		x.global_position = p

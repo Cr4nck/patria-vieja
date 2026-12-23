@@ -9,7 +9,6 @@ extends Node3D
 const ESCALON := 0.95        # escalón que se sube caminando
 const RADIO := 0.42
 
-var anim_lib: AnimationLibrary
 var ui
 var npc_cerca = null
 
@@ -89,7 +88,7 @@ func _ready() -> void:
 func poner_cuerpo(look: Dictionary) -> void:
 	for c in modelo.get_children():
 		c.queue_free()
-	anim = get_parent().poner_modelo(modelo, look, anim_lib)
+	anim = get_parent().poner_modelo(modelo, look)
 	anim_actual = ""
 	bloqueo = 0.0
 	_tocar("Idle")

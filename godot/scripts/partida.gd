@@ -12,6 +12,7 @@ var descubiertos: Array = []
 var faroles: Array = []        # faroles encendidos
 var cofres: Array = []         # cofres abiertos (índices de CHESTS)
 var eq := {}                   # arma (w) y armadura (a) puestas
+var ap := {}                   # aspecto elegido: cara, pelo, piel, ropa y porte (números, como S.ap en la web)
 var inv: Array = []            # armas y armaduras que tiene
 var encargos: Array = []       # encargos «Se busca» cumplidos
 var arbol: Array = []          # habilidades aprendidas del árbol
@@ -85,7 +86,7 @@ func guardar() -> void:
 		"version": 2, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
 		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
 		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "vp_imp": vp_imp, "vp_cajas": vp_cajas, "reales": reales, "equipo": equipo, "niveles": niveles,
-		"cofres": cofres, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
+		"cofres": cofres, "ap": ap, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
 	}))
 	guardar_ajustes()
 
@@ -151,6 +152,7 @@ func cargar(r := -1) -> bool:
 	niveles = d.get("niveles", {})
 	cofres = d.get("cofres", []).map(func(x): return int(x))
 	eq = d.get("eq", {})
+	ap = Vestuario.limpiar(d.get("ap", {}))
 	inv = d.get("inv", [])
 	encargos = d.get("encargos", [])
 	arbol = d.get("arbol", [])
@@ -186,8 +188,9 @@ static func limpiar_sala(t: String) -> String:
 	return r.left(24)
 
 
-func nueva(n: String, g: String, c: String, b: String) -> void:
+func nueva(n: String, g: String, c: String, b: String, aspecto := {}) -> void:
 	nombre = n
+	ap = Vestuario.limpiar(aspecto)
 	genero = g
 	clase = c
 	bando = b

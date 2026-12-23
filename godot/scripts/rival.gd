@@ -35,7 +35,7 @@ var practica := false     # rival del maestro de entrenamiento
 var encargo := ""          # id del encargo «Se busca», si es uno de esos bandidos
 
 
-func preparar(c, n: String, lv: int, look: Dictionary, lib: AnimationLibrary) -> void:
+func preparar(c, n: String, lv: int, look: Dictionary) -> void:
 	combate = c
 	nombre = n
 	nivel = lv
@@ -44,7 +44,7 @@ func preparar(c, n: String, lv: int, look: Dictionary, lib: AnimationLibrary) ->
 	add_to_group("cuerpos")
 	cuerpo = Node3D.new()
 	add_child(cuerpo)
-	anim = combate.main.poner_modelo(cuerpo, look, lib)
+	anim = combate.main.poner_modelo(cuerpo, look)
 	_tocar("Idle")
 
 

@@ -34,12 +34,11 @@ d.CHESTS=d.CHESTS.filter(c=>!enTalca(c));d.CAMPS=d.CAMPS.filter(c=>c.z>-1500);d.
 const hex=v=>'#'+v.toString(16).padStart(6,'0');
 const conv=(o,k)=>{if(Array.isArray(o))return o.map(x=>conv(x));if(o&&typeof o==='object'){const r={};for(const[kk,v]of Object.entries(o))r[kk]=conv(v,kk);return r;}
   if(typeof o==='number'&&['to','band'].includes(k))return hex(o);return o;};
-// Godot solo tiene los modelos KayKit de godot/assets/personajes. Los personajes en estilo liso (model 'Vecino' + liso)
-// se arman por código en la web y aún no existen en Godot: allá se muestran con el modelo Rogue.
-const enGodot=m=>fs.existsSync(path.join(raiz,'godot/assets/personajes',m+'.glb'));
-const aGodot=o=>{if(Array.isArray(o))return o.map(aGodot);if(!o||typeof o!=='object')return o;const r={};
-  for(const[k,v]of Object.entries(o)){if(k==='liso')continue;r[k]=aGodot(v);}
-  if(typeof r.model==='string'&&!enGodot(r.model))r.model='Rogue';return r;};
+// Godot usa los personajes ya armados de godot/personajes (herramientas/hornear/personajes.js): aquí va solo su nombre.
+const armados=JSON.parse(fs.readFileSync(path.join(raiz,'godot/personajes/lista.json'),'utf8')).personajes,persona=k=>{if(!armados[k])console.log('Falta armar',k);return{persona:k};};
+for(const k in d.LOOK)d.LOOK[k]=persona(k);for(const k in armados)if(!/^(npc|paseo|lof)_/.test(k))d.LOOK[k]=persona(k);
+for(const n of d.NPCS)if(n.look)n.look=persona('npc_'+n.id);let lof=0;for(const w of d.WALKERS)if(w[2])w[2]=persona('lof_'+(lof++));
+d.WALK_LOOKS=d.WALK_LOOKS.map((_,i)=>persona('paseo_'+i));
 fs.mkdirSync(path.join(raiz,'godot/datos'),{recursive:true});
-fs.writeFileSync(path.join(raiz,'godot/datos/web.json'),JSON.stringify(aGodot(conv(d)),null,1));
+fs.writeFileSync(path.join(raiz,'godot/datos/web.json'),JSON.stringify(conv(d),null,1));
 console.log('ok',Object.keys(d).join(' '));

@@ -73,10 +73,10 @@ func _poner_npc(d: Dictionary) -> void:
 	var cuerpo := Node3D.new()
 	nodo.add_child(cuerpo)
 	cuerpo.rotation.y = float(d.get("face", randf() * TAU))
-	var ap: AnimationPlayer = main.poner_modelo(cuerpo, d.look, main.anim_lib)
+	var ap: AnimationPlayer = main.poner_modelo(cuerpo, d.look)
 	ap.play("Idle")
 	ap.seek(randf() * 2.0)
-	var alto := float(d.look.get("h", 1.75))
+	var alto := Persona.alto_de(d.look)
 	var et := Label3D.new()
 	et.text = "%s\n%s" % [d.name, d.get("role", "")]
 	et.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -461,7 +461,7 @@ func _process(dt: float) -> void:
 	for id in npcs:
 		var m: Label3D = npcs[id].marca
 		if m.visible:
-			m.position.y = float(npcs[id].d.look.get("h", 1.75)) + 1.5 + sin(_t * 3.0) * 0.12
+			m.position.y = Persona.alto_de(npcs[id].d.look) + 1.5 + sin(_t * 3.0) * 0.12
 	# el jefe habla cuando te acercas
 	if is_instance_valid(_jefe) and not _jefe_hablo and _jefe.global_position.distance_to(p) < 16.0:
 		_jefe_hablo = true

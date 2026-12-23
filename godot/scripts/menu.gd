@@ -252,7 +252,7 @@ func _unhandled_input(e: InputEvent) -> void:
 ## Créditos de lo que usa el juego. La licencia MIT de Godot pide mostrar su aviso dentro del juego.
 func _creditos() -> String:
 	var t := "Un juego de [b]Mambitos Studio by jivl[/b].\n\n"
-	t += "[b]Personajes 3D:[/b] [i]KayKit Adventurers[/i], de Kay Lousberg (kaylousberg.itch.io). Licencia CC0: de uso libre.\n\n"
+	t += "[b]Movimientos de los personajes:[/b] [i]KayKit Adventurers[/i], de Kay Lousberg (kaylousberg.itch.io). Licencia CC0: de uso libre.\n\n"
 	t += "[b]Motor del juego:[/b] Godot Engine (godotengine.org). Licencia MIT.\n\n"
 	t += "[b]Imagen de portada:[/b] creada con Claude (Anthropic) para Mambitos Studio.\n\n"
 	t += "[b]Música y sonidos:[/b] los crea el propio juego mientras juegas.\n\n"

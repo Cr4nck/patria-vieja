@@ -1,341 +1,73 @@
 {
  "LOOK": {
   "rodriguez": {
-   "model": "Rogue_Hooded",
-   "rules": [
-    {
-     "h": [
-      0.2,
-      0.56
-     ],
-     "to": "#7c2727"
-    }
-   ],
-   "weapon": "stick",
-   "h": 1.78
+   "persona": "rodriguez"
   },
   "javiera": {
-   "model": "Mage",
-   "rules": [
-    {
-     "h": [
-      0.62,
-      0.92
-     ],
-     "to": "#2f7d68"
-    }
-   ],
-   "h": 1.66
+   "persona": "javiera"
   },
   "josefa": {
-   "model": "Mage",
-   "rules": [
-    {
-     "h": [
-      0.62,
-      0.92
-     ],
-     "to": "#6a3a8c"
-    }
-   ],
-   "h": 1.66
+   "persona": "josefa"
   },
   "ruiz": {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#b02a33"
-    }
-   ],
-   "weapon": "halberd",
-   "h": 1.86
+   "persona": "ruiz"
   },
   "Alborotador": {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#7a6a55"
-    }
-   ],
-   "weapon": "stick",
-   "h": 1.76,
-   "noCape": true
+   "persona": "Alborotador"
   },
   "Salteador": {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#4d4842"
-    }
-   ],
-   "weapon": "stick",
-   "h": 1.76
+   "persona": "Salteador"
   },
   "carrera": {
-   "model": "Knight",
-   "rules": [
-    {
-     "h": [
-      0.93,
-      1
-     ],
-     "to": "#2650b0"
-    },
-    {
-     "h": [
-      0,
-      0.04
-     ],
-     "to": "#2650b0"
-    }
-   ],
-   "weapon": "sword",
-   "h": 1.85
+   "persona": "carrera"
   },
   "figueroa": {
-   "model": "Knight",
-   "show": [
-    "1H_Sword",
-    "Round_Shield"
-   ],
-   "ropa": {
-    "gorro": "bicornio",
-    "c2": 15251002,
-    "esc": [
-     13773876,
-     15777866
-    ],
-    "pluma": 13773876
-   },
-   "h": 1.9
+   "persona": "figueroa"
   },
   "boss_patriotas": {
-   "model": "Knight",
-   "show": [
-    "2H_Sword"
-   ],
-   "ropa": {
-    "gorro": "bicornio",
-    "c2": 15251002,
-    "esc": [
-     13773876,
-     15777866
-    ],
-    "pluma": 13773876
-   },
-   "h": 3.1
+   "persona": "boss_patriotas"
   },
   "boss_realistas": {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#2650b0"
-    }
-   ],
-   "weapon": "halberd",
-   "h": 3.1,
-   "ropa": {
-    "gorro": "bicornio",
-    "c2": 15251002,
-    "esc": [
-     16042298,
-     3105480,
-     16184042
-    ],
-    "pluma": 4884202
-   }
+   "persona": "boss_realistas"
   },
   "jefe": {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#5a2a2a"
-    }
-   ],
-   "weapon": "stick",
-   "h": 2,
-   "ropa": {
-    "gorro": "panuelo",
-    "c": 9053232,
-    "c2": 2761254
-   }
+   "persona": "jefe"
   },
   "weychafe": {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#23233f"
-    }
-   ],
-   "weapon": "lance",
-   "band": "#dadbe4",
-   "h": 1.84,
-   "noCape": true
+   "persona": "weychafe"
   },
   "lawentuchefe": {
-   "model": "Rogue_Hooded",
-   "rules": [
-    {
-     "h": [
-      0.2,
-      0.56
-     ],
-     "to": "#3c6a3a"
-    }
-   ],
-   "weapon": "stick",
-   "band": "#dadbe4",
-   "h": 1.66,
-   "noCape": true
+   "persona": "lawentuchefe"
   },
   "toki": {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#7a1c22"
-    }
-   ],
-   "weapon": "lance",
-   "band": "#e8e8f0",
-   "h": 1.95
+   "persona": "toki"
   },
   "Cuatrero": {
-   "model": "Rogue_Hooded",
-   "rules": [
-    {
-     "h": [
-      0.2,
-      0.56
-     ],
-     "to": "#5a4a3a"
-    }
-   ],
-   "weapon": "stick",
-   "h": 1.76
+   "persona": "Cuatrero"
   },
   "Hondero": {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#8a6a2e"
-    }
-   ],
-   "ropa": {
-    "gorro": "panuelo",
-    "c": 13211182,
-    "c2": 6965788
-   },
-   "h": 1.7,
-   "noCape": true
+   "persona": "Hondero"
   },
   "Contrabandista": {
-   "model": "Rogue_Hooded",
-   "rules": [
-    {
-     "h": [
-      0.2,
-      0.56
-     ],
-     "to": "#2a4a5a"
-    }
-   ],
-   "weapon": "stick",
-   "h": 1.76
+   "persona": "Contrabandista"
   },
   "Dragón": {
-   "model": "Knight",
-   "rules": [
-    {
-     "h": [
-      0.93,
-      1
-     ],
-     "to": "#2a4a9a"
-    },
-    {
-     "h": [
-      0,
-      0.04
-     ],
-     "to": "#2a4a9a"
-    }
-   ],
-   "ropa": {
-    "gorro": "bicornio",
-    "c2": 15251002,
-    "esc": [
-     13773876,
-     15777866
-    ],
-    "pluma": 15777866
-   },
-   "weapon": "sword",
-   "h": 1.82
+   "persona": "Dragón"
   },
   "boss_mapuche": {
-   "model": "Knight",
-   "rules": [
-    {
-     "h": [
-      0.93,
-      1
-     ],
-     "to": "#2a4a9a"
-    },
-    {
-     "h": [
-      0,
-      0.04
-     ],
-     "to": "#2a4a9a"
-    }
-   ],
-   "show": [
-    "Badge_Shield"
-   ],
-   "ropa": {
-    "gorro": "bicornio",
-    "c2": 15251002,
-    "esc": [
-     13773876,
-     15777866
-    ],
-    "pluma": 13773876
-   },
-   "weapon": "sword",
-   "h": 3.1
+   "persona": "boss_mapuche"
+  },
+  "mito_Alborotador": {
+   "persona": "mito_Alborotador"
+  },
+  "mito_Cuatrero": {
+   "persona": "mito_Cuatrero"
+  },
+  "mito_Dragón": {
+   "persona": "mito_Dragón"
+  },
+  "mito_Hondero": {
+   "persona": "mito_Hondero"
   }
  },
  "KIT": {
@@ -813,17 +545,7 @@
     -33
    ],
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#26243a"
-     }
-    ],
-    "h": 1.8
+    "persona": "npc_alcalde"
    }
   },
   {
@@ -836,17 +558,7 @@
     13.6
    ],
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#8a4b2a"
-     }
-    ],
-    "h": 1.8
+    "persona": "npc_ramon"
    },
    "say": "¿Una invitación al cabildo? Yo dudaba… pero si el Cabildo nos llama, iré. Quiero poder comerciar con otros países, no solo con España."
   },
@@ -860,17 +572,7 @@
     90
    ],
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#2f7d68"
-     }
-    ],
-    "h": 1.66
+    "persona": "npc_javiera"
    },
    "join": 1,
    "say": "¿Una invitación al cabildo? ¡Claro que iré! Y te acompaño: hacen falta manos y valor. Sé curar heridas y dar ánimo."
@@ -885,17 +587,7 @@
     -91
    ],
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#3b3b5e"
-     }
-    ],
-    "h": 1.75
+    "persona": "npc_tomas"
    },
    "say": "¡Gracias! Mañana les contaré a mis alumnos que en Santiago se está escribiendo historia."
   },
@@ -909,17 +601,7 @@
     -33
    ],
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#1c1a26"
-     }
-    ],
-    "h": 1.8
+    "persona": "npc_oidor"
    }
   },
   {
@@ -932,17 +614,7 @@
     90
    ],
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#6a2a4a"
-     }
-    ],
-    "h": 1.8
+    "persona": "npc_pedro"
    },
    "say": "¿Una carta de la Audiencia? Llegué de Cádiz hace veinte años y sigo fiel al rey. Cuente conmigo."
   },
@@ -956,17 +628,7 @@
     150
    ],
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#6a3a8c"
-     }
-    ],
-    "h": 1.66
+    "persona": "npc_josefa"
    },
    "join": 1,
    "say": "Mi familia sirve al rey desde hace generaciones. Iré contigo: sé de remedios y de cuidar a los heridos."
@@ -981,18 +643,7 @@
     211
    ],
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#b02a33"
-     }
-    ],
-    "weapon": "halberd",
-    "h": 1.86
+    "persona": "npc_ruiz"
    },
    "join": 1,
    "say": "¿Carta del oidor? Dígale que la guardia es leal. Y yo mismo lo acompaño: un sargento no deja solo a un compañero."
@@ -1007,25 +658,7 @@
     222
    ],
    "look": {
-    "model": "Knight",
-    "rules": [
-     {
-      "h": [
-       0.93,
-       1
-      ],
-      "to": "#2650b0"
-     },
-     {
-      "h": [
-       0,
-       0.04
-      ],
-      "to": "#2650b0"
-     }
-    ],
-    "weapon": "sword",
-    "h": 1.85
+    "persona": "npc_carrera"
    },
    "join": 1,
    "champ": 1,
@@ -1042,21 +675,7 @@
     -208
    ],
    "look": {
-    "model": "Knight",
-    "show": [
-     "1H_Sword",
-     "Round_Shield"
-    ],
-    "ropa": {
-     "gorro": "bicornio",
-     "c2": 15251002,
-     "esc": [
-      13773876,
-      15777866
-     ],
-     "pluma": 13773876
-    },
-    "h": 1.9
+    "persona": "npc_figueroa"
    },
    "join": 1,
    "champ": 1,
@@ -1073,11 +692,7 @@
    ],
    "face": 0,
    "look": {
-    "model": "Rogue",
-    "noCape": true,
-    "cal": 0.8,
-    "h": 1.9,
-    "weapon": "sword"
+    "persona": "npc_ohiggins"
    },
    "say": "Soy Bernardo O'Higgins. Vengo del sur, de la hacienda Las Canteras, cerca de Los Ángeles. En Santiago se habla de cambios, y quiero ayudar."
   },
@@ -1091,10 +706,7 @@
    ],
    "face": -1.5707963267948966,
    "look": {
-    "model": "Rogue",
-    "noCape": true,
-    "cal": 0.8,
-    "h": 1.84
+    "persona": "npc_venancio"
    },
    "say": "Mari mari. Soy Venancio Coñoepán, lonko. Con los años, mi gente y yo seremos aliados de los patriotas de Santiago. Conversar también es una forma de cuidar la tierra."
   },
@@ -1107,17 +719,7 @@
     11
    ],
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#d0607a"
-     }
-    ],
-    "h": 1.3
+    "persona": "npc_nina"
    },
    "say": "¿Sabías que en las tertulias la gente conversa de política hasta tarde? Mi mamá dice que antes eso no pasaba."
   },
@@ -1130,17 +732,7 @@
     212
    ],
    "look": {
-    "model": "Knight",
-    "ropa": {
-     "gorro": "bicornio",
-     "c2": 15251002,
-     "esc": [
-      13773876,
-      15777866
-     ],
-     "pluma": 15777866
-    },
-    "h": 1.85
+    "persona": "npc_centinela"
    },
    "say": "Esta es la Real Casa de Moneda. La diseñó el arquitecto Joaquín Toesca y se terminó en 1805."
   },
@@ -1154,18 +746,7 @@
    ],
    "heal": 1,
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#b08a5a"
-     }
-    ],
-    "h": 1.75,
-    "noCape": true
+    "persona": "npc_aguatero"
    },
    "say": "¡Agua fresquita de la pila! Tome, que el día está caluroso. (Tu equipo recupera toda la vida.)"
   },
@@ -1178,17 +759,7 @@
     13.6
    ],
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#d89a40"
-     }
-    ],
-    "h": 1.62
+    "persona": "npc_vendedora"
    },
    "say": "En la Plaza de Armas se hace el mercado: hay frutas, verduras, pan y mote con huesillo. ¡Pase, vea!"
   },
@@ -1201,17 +772,7 @@
     -214
    ],
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#4a6a8a"
-     }
-    ],
-    "h": 1.62
+    "persona": "npc_lavandera"
    },
    "say": "Lavamos la ropa en el Mapocho. Cuando llueve mucho, el río crece, y por eso construyeron los tajamares."
   },
@@ -1225,18 +786,7 @@
    ],
    "heal": 1,
    "look": {
-    "model": "Rogue_Hooded",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#6a5a48"
-     }
-    ],
-    "h": 1.75,
-    "noCape": true
+    "persona": "npc_fraile"
    },
    "say": "Esta iglesia de San Francisco es de las más antiguas de Santiago. Descansen un poco. (Tu equipo recupera toda la vida.)"
   },
@@ -1249,17 +799,7 @@
     -292
    ],
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#9a3a2a"
-     }
-    ],
-    "h": 1.8
+    "persona": "npc_arriero"
    },
    "say": "Traigo mulas con carga desde el norte. Para entrar a la ciudad hay que cruzar el Puente de Cal y Canto."
   },
@@ -1272,18 +812,7 @@
     98
    ],
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#2a2a44"
-     }
-    ],
-    "band": "#d8d8e0",
-    "h": 1.75
+    "persona": "npc_mapuche"
    },
    "say": "Mari mari. Vengo del sur del Biobío. Este cerro mi gente lo llamaba Huelén. Escucho lo que pasa en Santiago, y mi pueblo decidirá en un trawün qué hacer con esta guerra de los huinca. Si quieres conocer mi tierra, el carretero de La Cañada viaja al sur."
   },
@@ -1298,18 +827,7 @@
    "face": 3.141592653589793,
    "travel": "valpo",
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#5a7a3a"
-     }
-    ],
-    "h": 1.8,
-    "noCape": true
+    "persona": "npc_carretero3"
    },
    "say": "Por el camino de Casablanca llego al puerto de Valparaíso, donde están los barcos. En 1810 el viaje tomaba dos o tres días en carreta. Aquí lo hacemos en un ratito. ¿Subes?"
   },
@@ -1324,18 +842,7 @@
    "face": -1.5707963267948966,
    "travel": "stgo",
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#5a7a3a"
-     }
-    ],
-    "h": 1.8,
-    "noCape": true
+    "persona": "npc_carretero4"
    },
    "say": "Por este camino suben a Santiago las mercaderías que llegan en barco, y bajan el trigo y el sebo que se venden al Perú. ¿Volvemos a Santiago?"
   },
@@ -1350,17 +857,7 @@
    "face": 0,
    "vimp": 1,
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#2a3a5a"
-     }
-    ],
-    "h": 1.8
+    "persona": "npc_tipografo"
    },
    "offer": [
     "¡Hello! Perdón: ¡hola! Me llamo Samuel y vengo de Estados Unidos con una imprenta, una máquina para imprimir libros y periódicos.",
@@ -1383,18 +880,7 @@
    ],
    "face": 0,
    "look": {
-    "model": "Knight",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#24406a"
-     }
-    ],
-    "h": 1.85,
-    "noCape": true
+    "persona": "npc_capitan"
    },
    "say": "Hasta 1811 solo se podía comerciar con barcos españoles, así que muchos traían mercaderías a escondidas: eran contrabandistas. Algunos todavía se esconden en la caleta. ¡Se buscan!"
   },
@@ -1409,17 +895,7 @@
    "face": 0,
    "heal": 1,
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#2a7a8a"
-     }
-    ],
-    "h": 1.62
+    "persona": "npc_pescadora"
    },
    "say": "Mucho antes de los españoles, los changos pescaban en esta costa en balsas hechas de cueros de lobo marino inflados. Tome un caldito de pescado. (Tu equipo recupera toda la vida.)"
   },
@@ -1433,17 +909,7 @@
    ],
    "face": 3.141592653589793,
    "look": {
-    "model": "Knight",
-    "ropa": {
-     "gorro": "bicornio",
-     "c2": 15251002,
-     "esc": [
-      13773876,
-      15777866
-     ],
-     "pluma": 15777866
-    },
-    "h": 1.85
+    "persona": "npc_artillero"
    },
    "say": "Este castillo se construyó en 1692 para defender el puerto de piratas y corsarios. Desde aquí los cañones vigilan toda la bahía."
   },
@@ -1457,17 +923,7 @@
    ],
    "face": 0,
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#e0a030"
-     }
-    ],
-    "h": 1.3
+    "persona": "npc_nino_puerto"
    },
    "say": "¡Mira los barcos! Mi papá dice que traen telas, herramientas y libros, y que se llevan trigo de Chile hasta el puerto del Callao, en Lima."
   },
@@ -1482,18 +938,7 @@
    ],
    "face": 1.5707963267948966,
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#2a4a6a"
-     }
-    ],
-    "h": 1.75,
-    "noCape": true
+    "persona": "npc_armero2"
    },
    "say": "¡Bienvenido al puerto! Aquí llegan armas de todas partes. ¿Qué necesitas?"
   },
@@ -1508,18 +953,7 @@
    "face": 3.141592653589793,
    "travel": "sur",
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#8a6a3a"
-     }
-    ],
-    "h": 1.8,
-    "noCape": true
+    "persona": "npc_carretero"
    },
    "say": "Mi carreta va por el camino real hasta la frontera del Biobío. Es un viaje largo, pero aquí lo hacemos en un ratito. ¿Subes?"
   },
@@ -1534,18 +968,7 @@
    "face": 0,
    "travel": "stgo",
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#8a6a3a"
-     }
-    ],
-    "h": 1.8,
-    "noCape": true
+    "persona": "npc_carretero2"
    },
    "say": "Esta es la orilla norte del Biobío. Al sur del río empieza el territorio mapuche. ¿Volvemos a Santiago?"
   },
@@ -1560,19 +983,7 @@
    ],
    "face": 1.5707963267948966,
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#1f1f38"
-     }
-    ],
-    "band": "#e8e8f0",
-    "h": 1.85,
-    "noCape": true
+    "persona": "npc_lonko"
    }
   },
   {
@@ -1586,18 +997,7 @@
    ],
    "face": 0.7853981633974483,
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#2a2a5a"
-     }
-    ],
-    "band": "#e8e8f0",
-    "h": 1.66
+    "persona": "npc_machi"
    },
    "say": "El trawün es importante. Iré, y pediré por que nuestra gente tome una buena decisión. Gracias por traer el llamado."
   },
@@ -1612,18 +1012,7 @@
    ],
    "face": -1.5707963267948966,
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#8a2a2a"
-     }
-    ],
-    "band": "#e8e8f0",
-    "h": 1.62
+    "persona": "npc_tejedora"
    },
    "say": "¿Un trawün? Allí estaré. Mira este makuñ que tejo: cada dibujo tiene un significado. Las tejedoras guardamos la memoria de nuestro pueblo en la lana."
   },
@@ -1638,20 +1027,7 @@
    ],
    "face": 0,
    "look": {
-    "model": "Rogue_Hooded",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#3c6a3a"
-     }
-    ],
-    "weapon": "stick",
-    "band": "#dadbe4",
-    "h": 1.66,
-    "noCape": true
+    "persona": "npc_lawentuchefe"
    },
    "join": 1,
    "say": "¿Un trawün? Iré, y te acompaño desde ya: conozco el lawen, las hierbas que curan. Si hay peligro, yo cuido al equipo."
@@ -1667,19 +1043,7 @@
    ],
    "face": 1.5707963267948966,
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#7a1c22"
-     }
-    ],
-    "weapon": "lance",
-    "band": "#e8e8f0",
-    "h": 1.95
+    "persona": "npc_toki"
    },
    "join": 1,
    "champ": 1,
@@ -1696,17 +1060,7 @@
    ],
    "face": 1.5707963267948966,
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#6a3a8a"
-     }
-    ],
-    "h": 1.3
+    "persona": "npc_rayen"
    },
    "say": "Mi abuela dice que el pehuén es un árbol sagrado. ¡Los piñones cocidos son lo más rico que hay!"
   },
@@ -1721,18 +1075,7 @@
    "face": 1.5707963267948966,
    "heal": 1,
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#4a2a3a"
-     }
-    ],
-    "band": "#e8e8f0",
-    "h": 1.58
+    "persona": "npc_kuku"
    },
    "say": "Te cuento un epew, un relato antiguo: hace mucho, la serpiente del agua, Kai Kai, hizo subir el mar, y la serpiente de la tierra, Treng Treng, levantó los cerros para salvar a la gente. Toma esta agüita de hierbas. (Tu equipo recupera toda la vida.)"
   },
@@ -1746,19 +1089,7 @@
    ],
    "face": 0,
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#2a4a6a"
-     }
-    ],
-    "weapon": "stick",
-    "band": "#dadbe4",
-    "h": 1.75
+    "persona": "npc_palife"
    },
    "say": "¿Juegas palín? Se juega con un wiño, un palo curvo, y una pelotita llamada pali. Antes de un partido grande, los dos lof se visitan y se hacen amigos."
   },
@@ -1773,18 +1104,7 @@
    ],
    "face": 1.5707963267948966,
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#4a3a2a"
-     }
-    ],
-    "h": 1.85,
-    "noCape": true
+    "persona": "npc_armero"
    },
    "say": "¡Pase, pase! Aquí tengo sables, lanzas, arcos y armaduras."
   },
@@ -1799,18 +1119,7 @@
    ],
    "face": 1.5707963267948966,
    "look": {
-    "model": "Knight",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#3a3a4a"
-     }
-    ],
-    "h": 1.8,
-    "noCape": true
+    "persona": "npc_maestro"
    },
    "say": "Un buen soldado entrena todos los días. ¿Practicamos?",
    "say2": "Te pongo un rival de tu nivel. Si lo haces rendirse, aprendes el doble. También puedo ayudarte a ordenar tus habilidades."
@@ -1826,17 +1135,7 @@
    ],
    "face": -1.5707963267948966,
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#7a5a2a"
-     }
-    ],
-    "h": 1.75
+    "persona": "npc_pregonero"
    },
    "say": "¡Se buscan bandidos! Quien los haga rendirse recibirá una recompensa."
   },
@@ -1851,19 +1150,7 @@
    ],
    "face": 3.141592653589793,
    "look": {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#3a2a3a"
-     }
-    ],
-    "band": "#e8e8f0",
-    "h": 1.8,
-    "noCape": true
+    "persona": "npc_rutrafe"
    },
    "say": "Mari mari. Hago joyas de plata, lanzas y corazas de cuero. ¿Qué necesitas?"
   },
@@ -1878,18 +1165,7 @@
    ],
    "face": 2.356194490192345,
    "look": {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#3a2a22"
-     }
-    ],
-    "band": "#d8d8e0",
-    "h": 1.75
+    "persona": "npc_kimche"
    },
    "say": "Mari mari. El que sabe escuchar y practicar se vuelve fuerte. ¿Entrenamos?",
    "say2": "Te traigo un compañero de práctica de tu nivel. Si ganas, aprendes el doble. También puedo ayudarte a ordenar tus habilidades."
@@ -1905,18 +1181,7 @@
    ],
    "face": -1.5707963267948966,
    "look": {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#2a2a44"
-     }
-    ],
-    "band": "#d8d8e0",
-    "h": 1.75
+    "persona": "npc_werken2"
    },
    "say": "Traigo noticias de todo el territorio: hay bandidos que nadie ha podido detener."
   },
@@ -1930,17 +1195,7 @@
    ],
    "face": 0,
    "look": {
-    "model": "Knight",
-    "ropa": {
-     "gorro": "bicornio",
-     "c2": 15251002,
-     "esc": [
-      13773876,
-      15777866
-     ],
-     "pluma": 15777866
-    },
-    "h": 1.85
+    "persona": "npc_centinela2"
    },
    "say": "Este es un fuerte de la frontera. Al sur del Biobío está el territorio mapuche. Para cruzar con soldados, primero hay que hacer un parlamento con los lonkos."
   }
@@ -2845,17 +2100,7 @@
     2525
    ],
    {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#2a2a5a"
-     }
-    ],
-    "band": "#dadbe4"
+    "persona": "lof_0"
    }
   ],
   [
@@ -2868,17 +2113,7 @@
     2426
    ],
    {
-    "model": "Mage",
-    "rules": [
-     {
-      "h": [
-       0.62,
-       0.92
-      ],
-      "to": "#5a1a2a"
-     }
-    ],
-    "band": "#dadbe4"
+    "persona": "lof_1"
    }
   ],
   [
@@ -2891,18 +2126,7 @@
     2525
    ],
    {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#7a2a2a"
-     }
-    ],
-    "weapon": "stick",
-    "band": "#dadbe4"
+    "persona": "lof_2"
    }
   ],
   [
@@ -2915,18 +2139,7 @@
     2530
    ],
    {
-    "model": "Rogue",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#2a4a6a"
-     }
-    ],
-    "weapon": "stick",
-    "band": "#dadbe4"
+    "persona": "lof_3"
    }
   ],
   [
@@ -2939,18 +2152,7 @@
     2420
    ],
    {
-    "model": "Barbarian",
-    "rules": [
-     {
-      "h": [
-       0.5,
-       0.72
-      ],
-      "to": "#3a2a2a"
-     }
-    ],
-    "noCape": true,
-    "band": "#dadbe4"
+    "persona": "lof_4"
    }
   ],
   [
@@ -2963,119 +2165,34 @@
     2590
    ],
    {
-    "model": "Rogue_Hooded",
-    "rules": [
-     {
-      "h": [
-       0.2,
-       0.56
-      ],
-      "to": "#4a3a5a"
-     }
-    ],
-    "noCape": true
+    "persona": "lof_5"
    }
   ]
  ],
  "WALK_LOOKS": [
   {
-   "model": "Rogue",
-   "rules": [
-    {
-     "h": [
-      0.2,
-      0.56
-     ],
-     "to": "#8a6a3a"
-    }
-   ]
+   "persona": "paseo_0"
   },
   {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#5a6a7a"
-    }
-   ],
-   "noCape": true
+   "persona": "paseo_1"
   },
   {
-   "model": "Mage",
-   "rules": [
-    {
-     "h": [
-      0.62,
-      0.92
-     ],
-     "to": "#7a3a3a"
-    }
-   ]
+   "persona": "paseo_2"
   },
   {
-   "model": "Rogue_Hooded",
-   "rules": [
-    {
-     "h": [
-      0.2,
-      0.56
-     ],
-     "to": "#3a5a3a"
-    }
-   ],
-   "noCape": true
+   "persona": "paseo_3"
   },
   {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#8a7a5a"
-    }
-   ]
+   "persona": "paseo_4"
   },
   {
-   "model": "Mage",
-   "rules": [
-    {
-     "h": [
-      0.62,
-      0.92
-     ],
-     "to": "#3a4a7a"
-    }
-   ]
+   "persona": "paseo_5"
   },
   {
-   "model": "Rogue",
-   "rules": [
-    {
-     "h": [
-      0.2,
-      0.56
-     ],
-     "to": "#a04a6a"
-    }
-   ]
+   "persona": "paseo_6"
   },
   {
-   "model": "Barbarian",
-   "rules": [
-    {
-     "h": [
-      0.5,
-      0.72
-     ],
-     "to": "#6a4a3a"
-    }
-   ],
-   "noCape": true
+   "persona": "paseo_7"
   }
  ],
  "FOE_BYE": [
