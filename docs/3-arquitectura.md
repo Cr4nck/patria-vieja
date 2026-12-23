@@ -63,6 +63,7 @@
 | `d_data.js` | **Datos del juego**: `LOOK`, `KIT`, `FAC`, `NPCS`, `FICHAS`, `SIDE`, `CAMPS`, `CLASSES`… |
 | `d2_gear.js` | Armas, armaduras, dificultad, encargos «Se busca». |
 | `d3_extra.js` | Teclas configurables, bloqueo, árbol de habilidades, maestros, mitos (`WBOSS`). |
+| `d4_parlamento.js` | Misión «El parlamento de Arauco» (1814, solo mapuche): personas, voces, decisión y objetivo. El lugar (`ARAUCO`) está en `b2_sur.js`. |
 | `b4_entorno.js` | Barrios de Santiago con sus casas, suelo, cosas y luz; árboles, pasto y luz de las tres zonas. Va después de los datos. |
 | `e_game.js` | Estado de la partida (`S`), bucle del juego, combate, historia, sonido. |
 | `e2_movimiento.js` | Movimiento libre: doble salto, trepar, techos, planear, viento. |

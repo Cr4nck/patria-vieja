@@ -50,6 +50,8 @@ cd web && python3 -m http.server 8000
 
 - **Movimiento:** `bash pruebas/movimiento/build.sh` arma una copia del juego en `pruebas/movimiento/sale/` que parte al pie del cerro Santa Lucía con una lista de cosas para probar. No guarda partidas.
 
+- **Parlamento de Arauco:** `bash pruebas/parlamento/build.sh` arma una copia en `pruebas/parlamento/sale/` que parte en el lof, con la historia principal terminada. Guarda aparte.
+
 ## Probar Godot
 
 - Abrir `godot/project.godot` con Godot 4.8 y apretar *Play*.

@@ -24,8 +24,9 @@ Un juego de aventura 3D, gratis y en el navegador, donde niños y niñas recorre
 - Creación de personaje en grande: nombre, hombre o mujer, clase con nombre de época (Granadero, Dragón, Weychafe; Cazador, Werken; Hierbatero, Lawentuchefe) y aspecto (cara, ojos, cejas, nariz, boca, pelo, barba, piel y ropa). También hay un personaje listo: GerD, un arquero. Se parte como un joven vecino, campesino o mapuche, según los dibujos de Josi, y la ropa cambia con cada armadura.
 - Personajes en **estilo liso** (formas limpias y dos tonos, hechos por código), también los históricos y los mitos.
 - **Movimiento libre:** impulso, doble salto, trepar rocas y casas, caminar por los techos, planear con el poncho y corrientes de viento.
+- **El parlamento de Arauco (verano de 1814)**, segunda misión del pueblo mapuche: se abre al terminar su historia principal. Se escuchan cinco voces que no piensan igual, se despeja el camino y el jugador lleva la palabra de su lof. No hay una decisión «correcta».
 - Historia principal de 8 etapas por bando, misiones secundarias, campeón y jefe final, personajes históricos que se unen al equipo (hasta 4).
-- Fichas de historia (20) con trivia al recogerlas.
+- Fichas de historia (27) con trivia al recogerlas.
 - Combate **sin sangre**: los rivales se rinden, no mueren.
 - Niveles, experiencia, árbol de habilidades, armas y armaduras, cofres con reales, tienda, encargos «Se busca», maestros de entrenamiento.
 - **Mitos y leyendas de Chile** como jefes de mundo (La Calchona, El Cuero, Kai Kai Filu, El Cherufe).
