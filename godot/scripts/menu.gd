@@ -14,7 +14,7 @@ var _btn_mus: Button
 var _grilla: GridContainer
 var _btn_son: Button
 
-const CALIDADES := {"baja": "Baja", "media": "Media", "alta": "Alta"}
+const CALIDADES := {"auto": "Automática", "baja": "Baja", "media": "Media", "alta": "Alta"}
 
 
 var _btn_abrir: Button
@@ -95,8 +95,9 @@ func iniciar(m) -> void:
 		Partida.guardar_ajustes()
 		_refrescar())
 	_btn_cal = _boton("", func():
-		var orden := ["baja", "media", "alta"]
-		Partida.calidad = orden[(orden.find(Partida.calidad) + 1) % 3]
+		var orden := ["auto", "baja", "media", "alta"]
+		Partida.calidad = orden[(orden.find(Partida.calidad) + 1) % 4]
+		reiniciar_auto()
 		Partida.guardar_ajustes()
 		aplicar_calidad()
 		_refrescar())
@@ -202,7 +203,7 @@ func _refrescar() -> void:
 	var yo: Dictionary = main.combate.miembros[0]
 	_sub.text = "%s · %s · Nv. %d\nReales: %d · Fichas: %d / %d · Ranura %d" % [Partida.nombre, Partida.rol(), yo.lvl, Partida.reales, Partida.fichas.size(), Datos.web().FICHAS.size(), Partida.ranura]
 	_btn_dif.text = "Dificultad: %s" % Datos.dif().n
-	_btn_cal.text = "Calidad de imagen: %s" % CALIDADES.get(Partida.calidad, "Media")
+	_btn_cal.text = "Calidad de imagen: %s" % CALIDADES.get(Partida.calidad, "Automática")
 	_btn_mus.text = "Música: %s" % ("sí" if Partida.musica else "no")
 	_btn_son.text = "Sonidos: %s" % ("sí" if Partida.sonidos else "no")
 
@@ -221,41 +222,127 @@ func _mostrar_album() -> void:
 	_album.visible = true
 
 
-## Calidad: sombras, pasto, cuánta gente se dibuja y resolución del 3D (en celulares lentos conviene Baja).
+## Pasos de la calidad automática, de más bonita a más liviana: e = puntos del 3D, lienzo = puntos de toda la pantalla.
+const PASOS := [
+	{"e": 1.0, "suave": true, "sombra": true, "lejos": 1.0, "lienzo": 1.0},
+	{"e": 1.0, "suave": false, "sombra": true, "lejos": 1.0, "lienzo": 1.0},
+	{"e": 0.8, "suave": false, "sombra": true, "lejos": 0.8, "lienzo": 1.0},
+	{"e": 0.65, "suave": false, "sombra": true, "lejos": 0.6, "lienzo": 1.0},
+	{"e": 0.6, "suave": false, "sombra": false, "lejos": 0.5, "lienzo": 0.85},
+	{"e": 0.5, "suave": false, "sombra": false, "lejos": 0.4, "lienzo": 0.7},
+]
+
+
+## Calidad: sombras, pasto, cuánta gente se dibuja y con cuántos puntos. «auto» parte como «media» y se ajusta sola.
 func aplicar_calidad() -> void:
 	var vp := get_viewport()
-	main.mundo.con_sombra(Partida.calidad != "baja")
+	var cal: String = "media" if Partida.calidad == "auto" else Partida.calidad
+	var p: Dictionary = PASOS[Partida.paso] if Partida.calidad == "auto" else PASOS[1 if cal == "baja" else 0]
+	var lejos: float = p.lejos
+	main.mundo.con_sombra(p.sombra and cal != "baja")
+	vp.msaa_3d = Viewport.MSAA_2X if p.suave else Viewport.MSAA_DISABLED
 	if Partida.tactil():
-		# en celular la pantalla tiene muchísimos píxeles: el 3D se dibuja más chico y se ve gente más cerca
-		var tam := DisplayServer.window_get_size()
-		var alto := float(mini(tam.x, tam.y))
-		var meta: float = {"baja": 360.0, "alta": 720.0}.get(Partida.calidad, 540.0)
-		vp.scaling_3d_scale = clampf(meta / maxf(alto, 1.0), 0.3, 1.0)
-		main.mundo.aligerar({"baja": 170.0, "alta": 420.0}.get(Partida.calidad, 260.0), 44.0)
-		main.mundo.pasto({"baja": 25.0, "alta": 70.0}.get(Partida.calidad, 45.0))
-		main.distancia_personajes = {"baja": 45.0, "alta": 85.0}.get(Partida.calidad, 60.0)
+		# en celular la pantalla tiene muchísimos puntos: se dibuja con menos y se ve gente más cerca
+		if _puntos({"baja": 1.0, "alta": 1.75}.get(cal, 1.25), 1200.0, maxf(p.e, 0.6)):
+			# en el navegador se achica todo el lienzo, como hace la web: achicar solo el 3D no basta,
+			# porque igual hay que copiarlo a pantalla completa en cada cuadro
+			vp.scaling_3d_scale = 1.0
+		else:
+			var tam := DisplayServer.window_get_size()
+			var meta: float = {"baja": 360.0, "alta": 720.0}.get(cal, 540.0) * p.e
+			vp.scaling_3d_scale = clampf(meta / maxf(float(mini(tam.x, tam.y)), 1.0), 0.3, 1.0)
+		main.mundo.aligerar({"baja": 170.0, "alta": 420.0}.get(cal, 260.0) * lejos, 44.0)
+		main.mundo.pasto({"baja": 25.0, "alta": 70.0}.get(cal, 45.0) * lejos)
+		main.distancia_personajes = {"baja": 45.0, "alta": 85.0}.get(cal, 60.0) * maxf(lejos, 0.7)
 		return
-	vp.scaling_3d_scale = {"baja": 0.6, "alta": 1.0}.get(Partida.calidad, 0.85)
-	main.mundo.pasto({"baja": 45.0, "alta": 100.0}.get(Partida.calidad, 75.0))
-	main.distancia_personajes = {"baja": 70.0, "alta": 140.0}.get(Partida.calidad, 100.0)
+	_puntos({"baja": 1.0, "alta": 2.0}.get(cal, 1.5), {"baja": 900.0, "alta": 2160.0}.get(cal, 1200.0), p.lienzo)
+	vp.scaling_3d_scale = {"baja": 0.6, "alta": 1.0}.get(cal, 0.85) * p.e
+	main.mundo.aligerar({"baja": 260.0}.get(cal, 5000.0) if lejos >= 1.0 else 420.0 * lejos, main.mundo.LADO_SOMBRA)
+	main.mundo.pasto({"baja": 45.0, "alta": 100.0}.get(cal, 75.0) * lejos)
+	main.distancia_personajes = {"baja": 70.0, "alta": 140.0}.get(cal, 100.0) * lejos
 
 
-## Si el celular va lento por un buen rato, baja la calidad un paso (una vez por partida) y lo avisa.
-var _lento := 0.0
-var _ya_bajo := false
+## Puntos de todo el lienzo en el navegador (pvPuntos está en export_presets.cfg). Falso si no es navegador.
+func _puntos(por_punto: float, alto: float, parte: float) -> bool:
+	return OS.has_feature("web") and JavaScriptBridge.eval("!!(window.pvPuntos && pvPuntos(%.3f, %.0f, %.2f))" % [por_punto, alto, parte]) == true
+
+
+## Calidad automática: mide cuánto demora cada cuadro y busca el paso más bonito que ande fluido en este equipo.
+## Si aligerar no sirve de nada (el freno está en otra parte), vuelve atrás y no insiste.
+var quieta := false          # para la medición: que no cambie sola
+var _cuadros := 0
+var _desde := 0
+var _espera := 0.0
+var _malas := 0
+var _buenas := 0
+var _antes_ms := 0.0         # cuánto demoraba antes del último cambio (0 = ya revisado)
+var _inutiles := 0
+var _vuelta := 0
+var _piso := 0               # de este paso no se sube: más bonito ya se probó y no anduvo
+var _rendido := false
+
+func reiniciar_auto() -> void:
+	Partida.paso = 0
+	_malas = 0
+	_buenas = 0
+	_antes_ms = 0.0
+	_inutiles = 0
+	_piso = 0
+	_rendido = false
+	_desde = 0
+
 
 func _process(dt: float) -> void:
-	if _ya_bajo or main == null or not Partida.tactil() or Partida.calidad == "baja" or get_tree().paused or main.mundo.recien_llega():
+	if main == null or quieta or _rendido or Partida.calidad != "auto" or get_tree().paused or main.mundo.recien_llega():
+		_desde = 0
 		return
-	_lento = _lento + dt if Engine.get_frames_per_second() < 24 else maxf(0.0, _lento - dt * 2.0)
-	if _lento < 8.0:
+	var ya := Time.get_ticks_usec()
+	_espera -= dt
+	if _espera > 0.0 or dt > 2.0:   # recién cambió, o la pestaña estuvo escondida
+		_desde = 0
 		return
-	_ya_bajo = true
-	Partida.calidad = "media" if Partida.calidad == "alta" else "baja"
-	Partida.guardar_ajustes()
-	aplicar_calidad()
-	_refrescar()
-	main.ui.aviso("Imagen más liviana", "Bajé la calidad para que el juego ande más fluido. La cambias en Ajustes.")
+	if _desde == 0:
+		_desde = ya
+		_cuadros = 0
+		return
+	_cuadros += 1
+	if ya - _desde < 2500000:
+		return
+	var ms := (ya - _desde) / 1000.0 / _cuadros
+	_desde = 0
+	if decidir(ms):
+		_espera = 1.5
+		aplicar_calidad()
+		Partida.guardar_ajustes()
+
+
+## Con lo que demora un cuadro (ms), elige el paso. Verdadero si cambió.
+func decidir(ms: float) -> bool:
+	var paso: int = Partida.paso
+	if _antes_ms > 0.0:
+		if ms > _antes_ms * 0.93:
+			_inutiles += 1
+		else:
+			_inutiles = 0
+			_vuelta = paso
+		_antes_ms = 0.0
+		if _inutiles >= 3 or (_inutiles > 0 and paso == PASOS.size() - 1):
+			_rendido = true
+			Partida.paso = _vuelta
+			return Partida.paso != paso
+	_malas = _malas + 1 if ms > 26.0 else 0
+	_buenas = _buenas + 1 if ms < 17.5 else 0
+	if paso < PASOS.size() - 1 and (_malas >= 2 or ms > 60.0):
+		if _inutiles == 0:
+			_vuelta = paso
+		_antes_ms = ms
+		_malas = 0
+		Partida.paso = mini(PASOS.size() - 1, paso + (3 if ms > 150.0 else 2 if ms > 60.0 else 1))
+		_piso = maxi(_piso, paso + 1)
+	elif paso > _piso and _buenas >= 8:
+		_buenas = 0
+		Partida.paso = paso - 1
+	return Partida.paso != paso
 
 
 func _unhandled_input(e: InputEvent) -> void:

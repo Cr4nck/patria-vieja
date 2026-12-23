@@ -64,6 +64,7 @@ cd web && python3 -m http.server 8000
 - Sin pantalla (servidor o IA): `xvfb-run godot --rendering-driver opengl3 --path godot`.
 - Simular celular: variable de entorno `PV_TACTIL=1`.
 - Antes de publicar, exportar el paquete (`godot --headless --path godot --export-pack Web /tmp/j.pck`) y abrirlo desde una carpeta vacía (`godot --main-pack /tmp/j.pck`): así se nota si falta un archivo.
+- Si se pega en un equipo: abrir `https://cr4nck.github.io/patria-vieja/godot/?medir`, esperar un minuto y medio sin tocar nada y sacar una captura cuando diga «Listo». Muestra el chip gráfico y cuánto demora cada cuadro al apagar cosas por turnos. No guarda la partida ni manda datos.
 - Cualquier script de prueba temporal (por ejemplo un autoload «Prueba») **no se sube**: respaldar `project.godot` antes y devolverlo después.
 
 ## Probar el servidor
