@@ -1,0 +1,24 @@
+/* ---------- PRUEBA DE FLUIDEZ: cuadros por segundo a la vista, medición en 5 lugares y cambio entre antes y ahora ---------- */
+const FL={antes:/antes\.html/.test(location.pathname),n:0,t:0,cpu:0,gpu:[],med:null,q:[]};
+{const gl=renderer.getContext(),ex=gl.getExtension('EXT_disjoint_timer_query_webgl2'),raf=window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame=f=>f.name!=='loop'?raf(f):raf(n=>{const t=performance.now();let q=null;if(ex&&FL.med&&FL.q.length<6){q=gl.createQuery();gl.beginQuery(ex.TIME_ELAPSED_EXT,q);}
+    f(n);if(q){gl.endQuery(ex.TIME_ELAPSED_EXT);FL.q.push(q);}
+    while(FL.q.length&&gl.getQueryParameter(FL.q[0],gl.QUERY_RESULT_AVAILABLE)){const p=FL.q.shift();if(!gl.getParameter(ex.GPU_DISJOINT_EXT))FL.gpu.push(gl.getQueryParameter(p,gl.QUERY_RESULT)/1e6);gl.deleteQuery(p);}
+    FL.n++;FL.cpu+=performance.now()-t;const d=n-(FL.u||n);FL.u=n;if(FL.med)FL.med.push(d);if(n-FL.t>700){$('flF').textContent=Math.round(FL.n*1000/(n-FL.t));FL.n=0;FL.cpu=0;FL.t=n;}});}
+const FL_LUG=[['Plaza de Armas',0,24,0],['Calle Ahumada',-30,100,Math.PI],['La Chimba',-60,-285,.5],['Lof mapuche',-25,2445,.4],['Bosque del sur',-215,2310,-.92]];
+{const st=document.createElement('style');st.textContent=`#fl{position:fixed;z-index:160;left:50%;top:6px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;font:600 13px system-ui;color:#fff;background:#0b1428d0;border-radius:12px;padding:5px 8px;white-space:nowrap}#fl button,#flR button{border:0;border-radius:9px;padding:8px 10px;font:700 13px system-ui;background:#ffd257;color:#2a1c00;cursor:pointer}#fl .b{background:#2f6ad0;color:#fff}#flR{position:fixed;z-index:170;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;overflow:auto;background:#0b1428e8;color:#fff;font:15px/1.5 system-ui;padding:16px;text-align:center}#flR h2{margin:0;color:#ffe08a}#flR table{border-collapse:collapse}#flR td,#flR th{padding:4px 12px;border-bottom:1px solid #ffffff30;text-align:left}`;document.head.append(st);
+  const e=document.createElement('div');e.id='fl';e.innerHTML=`<span>${FL.antes?'ANTES':'AHORA'} · <b id="flF">–</b> cuadros/s</span><button id="flM">Medir</button><button class="b" id="flV">${FL.antes?'Ver ahora':'Ver antes'}</button>`;document.body.append(e);
+  $('flV').onclick=()=>{location.href=FL.antes?'index.html':'antes.html';};$('flM').onclick=()=>flMedir();for(const b of ['fl'])$(b).addEventListener('pointerdown',v=>v.stopPropagation());}
+const flPon=(x,z,y)=>{pl.x=x;pl.z=z;pl.face=y;camS.yaw=y+Math.PI;camS.pitch=.18;pl.y=H(x,z);pl.vy=0;camTgt.set(x,pl.y+1.4,z);};
+let flAnt=null;try{flAnt=JSON.parse(localStorage.getItem('pv-fl')||'null');}catch(e){}
+async function flMedir(){if(!playing)return;$('flM').textContent='Midiendo…';$('flM').disabled=true;for(const id of ['info','lock'])$(id).classList.add('hide');paused=false;const q0=QMODE;applyQuality('auto');QMODE='fija';const R=[];
+  for(const [n,x,z,y] of FL_LUG){const giro=setInterval(()=>{pl.x=x;pl.z=z;S.party.forEach(m=>m.hp=maxHp(m));camS.yaw+=.012;},30);flPon(x,z,y);await new Promise(r=>setTimeout(r,1500));FL.med=[];FL.gpu=[];FL.c0=FL.cpu;const cs=[];const iv=setInterval(()=>{if(FL.n)cs.push(FL.cpu/FL.n);},200);await new Promise(r=>setTimeout(r,3500));clearInterval(iv);clearInterval(giro);
+    const m=FL.med.sort((a,b)=>a-b),med=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;FL.med=null;R.push({n,fps:Math.round(1000/med(m)),peor:Math.round(1000/m[Math.floor(m.length*.98)]),gpu:+med(FL.gpu).toFixed(2),cpu:+med(cs).toFixed(2)});}
+  QMODE=q0;FL.R=R;const otro=flAnt&&flAnt[FL.antes?'ahora':'antes'];try{flAnt=Object.assign(flAnt||{},{[FL.antes?'antes':'ahora']:R});localStorage.setItem('pv-fl',JSON.stringify(flAnt));}catch(e){}
+  const A=FL.antes?R:otro,B=FL.antes?otro:R,c=(L,i)=>L?`${L[i].fps} (mínimo ${L[i].peor})`:'sin medir';
+  const d=document.createElement('div');d.id='flR';d.innerHTML=`<h2>Cuadros por segundo</h2><p>Mientras más alto, más fluido. 60 es muy bueno; bajo 30 se nota pegado.</p><table><tr><th>Lugar</th><th>Antes</th><th>Ahora</th></tr>${R.map((r,i)=>`<tr><td>${r.n}</td><td>${c(A,i)}</td><td>${c(B,i)}</td></tr>`).join('')}</table><button>Cerrar</button>`;document.body.append(d);d.querySelector('button').onclick=()=>d.remove();$('flM').textContent='Medir';$('flM').disabled=false;}
+Object.assign(window.__g,{FL,flMedir,flPon,fresh:()=>fresh('patriotas'),est:()=>({PR,LOW,bloom:bloom.enabled,W:innerWidth,H:innerHeight,DPR})});
+save=()=>{};
+/* se parte directo en la Plaza, con un personaje listo */
+boot({}).then(()=>{document.getElementById('portada')?.remove();const w=startW('guerrero','patriotas')[0];S=fresh('patriotas');Object.assign(S,{name:'Prueba',gen:'m',cls:'guerrero',eq:{w,a:'ropa'},inv:[w,'ropa'],pos:[0,24,0]});ensureGear();buildHero();S.party=[newMember('yo',6)];startGame('patriotas',true);cerrarVista();$('lock').classList.add('hide');});
+if(0)
