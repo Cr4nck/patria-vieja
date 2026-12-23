@@ -1904,6 +1904,8 @@ function ropaInicial(fac,cls,gen){const f=gen==='f',R=fac==='realistas',LINO=0xf
   if(cls==='hierbatero')W.push(['canasto',{e:fac==='mapuche'?.075:.04}]);return W;}
 /* arquero homenaje: camisa oscura, coleto de cuero, muñequera de arquero y faja del color del bando */
 const ropaArquero=(fac,cls)=>[['piel',{brazo:1,pierna:1}],['camisa',{c:0x39465a,c2:0x4a5a72,escote:1}],['pantalon_suelto',{c:0x7d5c42,c2:0x694a34}],['coleto',{c:0x9a6438,c2:0x6a4026}],['faja_ancha',{c:fac==='realistas'?0xd9982e:0xc8353c}],['munequera',{c:0x7a4a2c,c2:0x4a2a1c}],['botin_cordon',{c:0x7a4a2c,c2:0x3e241a}],...(cls==='hierbatero'?[['canasto',{e:.05}]]:[])];
+/* uniforme realista: azul con cuello y vueltas rojas y calzón azul, como los dragones de la Frontera (ver docs/PERSONAJES.md). La ropa de civil sigue en el rojo del bando. */
+const UNIF_R={c:0x2c55b4,vivos:0xc0392f,pant:0x274a9c};
 function ropaL(fac,cls,gen,arma,tela,x){if(arma==='ropa'&&!tela)return x&&gen!=='f'&&fac!=='mapuche'?ropaArquero(fac,cls):ropaInicial(fac,cls,gen);const R=fac==='realistas',M=fac==='mapuche',f=gen==='f',mil=arma==='casaca'||arma==='coraza',LINO=0xf3ead6,LINO2=0xfffaf0,CU=0x5a3626,CU2=0x8c5a38;
   if(M){const c=tela||{guerrero:0x2f6f9f,cazador:0xb5344a,hierbatero:0x4f8a4a}[cls],W=[];
     if(f){W.push(['piel',{brazo:2}],['kupam',{c:0x33303c,borde:c}]);if(arma==='poncho')W.push(['poncho',{c,c2:0x33303c,dibujo:'cruces',largo:.85}]);else if(arma==='ropa')W.push(['ikulla',{c,borde:0xf0c95a}]);
@@ -1912,14 +1914,14 @@ function ropaL(fac,cls,gen,arma,tela,x){if(arma==='ropa'&&!tela)return x&&gen!==
       if(arma==='cuero'||arma==='casaca')W.push(['coleto',{c:0x9a6a40,c2:0x6a4428}],['faja',{c,c2:0xf6f0e0}]);else if(arma==='coraza')W.push(['coraza',{c:0x7a4e30,borde:0xc9d2da}],['faja',{c,c2:0xf6f0e0}]);
       else W.push(['faja',{c:0xb3262f,c2:0xf6f0e0}],['poncho',{c:arma==='poncho'?tono(c,-.35):c,c2:arma==='poncho'?0xf0b84a:0xb3262f,dibujo:'cruces',largo:arma==='poncho'?1.15:1}]);}
     if(cls==='hierbatero')W.push(['canasto',{e:arma==='coraza'?.075:mil||arma==='cuero'?.04:.03}]);return W;}
-  const c=tela||(R?0xb8323e:0x2f6fb5),o=R?0xf0c04a:0xf0c95a,fa=R?0xe0a030:0xc8353c,W=[['piel',{brazo:mil?0:1,pierna:!f&&!mil}]];
-  if(f){W.push(['camisa',{c:LINO,c2:LINO2,manga:mil?'larga':'arremangada'}],['falda',{c:mil?LINO:tono(c,-.12),c2:tono(c,-.4),franja:o}],['calzado',{c:CU,c2:CU2}]);
+  const c=tela||(R?mil?UNIF_R.c:0xb8323e:0x2f6fb5),pm=R?tela?tono(tela,-.15):UNIF_R.pant:0xf0ead8,o=R?0xf0c04a:0xf0c95a,fa=R?0xe0a030:0xc8353c,W=[['piel',{brazo:mil?0:1,pierna:!f&&!mil}]];
+  if(f){W.push(['camisa',{c:LINO,c2:LINO2,manga:mil?'larga':'arremangada'}],['falda',{c:mil?R?pm:LINO:tono(c,-.12),c2:tono(c,-.4),franja:o}],['calzado',{c:CU,c2:CU2}]);
     if(!mil)W.push(['corpino',{c:tono(c,-.45),borde:o}]);if(arma==='ropa'&&cls!=='guerrero')W.push(['delantal',{c:LINO2,c2:c}]);}
-  else W.push(['camisa',{c:LINO,c2:LINO2,manga:mil?'larga':'arremangada',escote:!mil}],['pantalon',{c:mil?0xf0ead8:0x8a5a3c,c2:0x6e4430,largo:mil?'metido':'corto'}],['calzado',{c:mil?0x34282a:CU,c2:mil?0x5a3626:CU2,tipo:mil?'bota':'botin'}]);
+  else W.push(['camisa',{c:LINO,c2:LINO2,manga:mil?'larga':'arremangada',escote:!mil}],['pantalon',{c:mil?pm:0x8a5a3c,c2:mil&&R?pm:0x6e4430,largo:mil?'metido':'corto'}],['calzado',{c:mil?0x34282a:CU,c2:mil?0x5a3626:CU2,tipo:mil?'bota':'botin'}]);
   if(arma==='ropa'&&!f&&cls!=='hierbatero')W.push(['chaleco',{c,borde:o}]);if(arma==='ropa'||arma==='cuero')if(!f||arma==='cuero')W.push(['faja',{c:fa,c2:0xf3e3c0,caida:!f}]);
   if(cls==='hierbatero'&&!mil&&arma!=='poncho')W.push(['panuelo',{c,c2:o}]);
   if(arma==='poncho')W.push(['poncho',{c,c2:o,dibujo:'listas'}]);if(arma==='cuero')W.splice(W.length-(cls==='hierbatero'?2:1),0,['coleto',{c:0x9a6438,c2:0x6a4026}]);
-  if(mil){W.push(['casaca',{c,vivos:R?0xf0c04a:0xd8433c,charreteras:cls==='guerrero'?0xe6b548:0}]);W.push(arma==='coraza'?['coraza',{c:0xb9c7d2,borde:0xe6b548}]:['correaje',{}],['cinturon',{c:0x34282a,e:arma==='coraza'?.05:.03}]);}
+  if(mil){W.push(['casaca',{c,vivos:R?UNIF_R.vivos:0xd8433c,peto:R?0:1,charreteras:cls==='guerrero'?0xe6b548:0}]);W.push(arma==='coraza'?['coraza',{c:0xb9c7d2,borde:0xe6b548}]:['correaje',{}],['cinturon',{c:0x34282a,e:arma==='coraza'?.05:.03}]);}
   if(cls==='hierbatero')W.push(['canasto',{e:arma==='coraza'?.075:mil||arma==='cuero'?.04:.03}]);return W;}
 function gorroL(fac,cls,gen,arma,g,tela,h,x){const R=fac==='realistas',M=fac==='mapuche',f=gen==='f',mil=arma==='casaca'||arma==='coraza',c=tela||(R?0xb8323e:0x2f6fb5),c2=R?0xf0c04a:0xf0c95a,op=(M?GORRAS.mapuche:GORRAS.criollo)[g][0];
   const an={lado:1.06,melena:1.06,melena_suelta:1.14,parado:1,chasquilla:1.17,trenzas:1.02,trenzas_largas:1.05,corto:1.08,rulos:1.12}[h]||1.02;
