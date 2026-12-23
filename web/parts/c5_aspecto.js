@@ -26,12 +26,13 @@ const PIELES=[0,0xf3cdb0,0xe2ae86,0xc98d62,0xa66c46,0x7d4d32,0x5a3625,0xd8a47c];
 const PELOS=[0,0x2b2529,0x3b261b,0x6e4527,0xa2582b,0xc99a4c,0xb9b4ae];
 const OJOS=[0,0x4a2a16,0x8a5a26,0x4f7a3a,0x3f7fb8,0x6f7f8c];
 const TELAS=[0,0xb3262f,0xe07b2a,0xe2b23c,0x3f8a4a,0x1f8f96,0x2f62c8,0x6d48a8,0xd05a8c,0x6b5140,0x3a3f4a];
-const PEINADOS=[['propio','Natural'],['corto','Corto'],['lado','De lado'],['rulos','Rulos'],['cola','Cola baja'],['melena','Melena'],['trenza','Trenza'],['trenzas','Dos trenzas'],['mono','Moño'],['parado','Parado']];
+const PEINADOS=[['propio','Natural'],['corto','Corto'],['lado','De lado'],['rulos','Rulos'],['cola','Cola baja'],['melena','Melena'],['trenza','Trenza'],['trenzas','Dos trenzas'],['mono','Moño'],['parado','Parado'],['chasquilla','Chasquilla']];
 const BARBAS=[['','Sin barba'],['barba','Barba'],['chiva','Chiva']];
 const GORRAS={criollo:[['','De tu clase'],['nada','Sin gorro'],['panuelo','Pañuelo'],['bonete','Bonete']],mapuche:[['','De tu clase'],['nada','Sin cintillo'],['trarilonko','Trarilonko'],['trariplata','De plata']]};
 const CONTEXTURAS=['Mediana','Delgada','Fuerte'];
 const ESTATURAS=['Mediana','Baja','Alta'],ESTATURA=[1,.94,1.06];
-const AP_MAX={p:PIELES.length,h:PEINADOS.length,c:PELOS.length,o:OJOS.length,b:BARBAS.length,g:4,t:TELAS.length,e:3,w:3};
+/* x: personaje listo (0 = ninguno, 1 = el arquero homenaje) */
+const AP_MAX={x:2,p:PIELES.length,h:PEINADOS.length,c:PELOS.length,o:OJOS.length,b:BARBAS.length,g:4,t:TELAS.length,e:3,w:3};
 /* deja solo números conocidos: sirve para partidas antiguas y para lo que mandan otros jugadores */
 function limpiaAp(a){const o={};for(const k in AP_MAX){const v=a&&a[k];o[k]=Number.isInteger(v)&&v>=0&&v<AP_MAX[k]?v:0;}return o;}
 /* el aspecto propio de un modelo (base) reemplaza a los 0: así cambia su cara sin tocar lo que se guarda */
