@@ -38,7 +38,7 @@ Regla: **los datos se identifican por un `id` de texto** (por ejemplo `patriotas
 |---|---|
 | `pv3d-save-1`, `-2`, `-3` | Las 3 ranuras de partida (el objeto `S`). |
 | `pv3d-last` | Última ranura usada. |
-| `pv3d-opt` | Música, sonidos, vibración. |
+| `pv3d-opt` | Música, sonidos, vibración, sensibilidad de la cámara (`sens`) y de la palanca (`sensMov`). |
 | `pv3d-q` | Calidad de imagen. |
 | `pv3d-keys` | Teclas configuradas. |
 | `pv_modo` | Jugar solo o en línea, y código de sala. |
@@ -81,7 +81,7 @@ Una partida solo se carga si pasa `validSave()` (`f_ui.js`): bando y clase deben
 ### Godot (`user://`)
 
 - `user://partida_1.json` a `partida_3.json`: la partida (autoload `Partida`, `partida.gd`). Usa los mismos campos que `S` con nombres en español (`etapa`, `entregas`, `fichas`, `lado`, `recogidos`, `reales`, `equipo`, `vp_imp`, `vp_cajas`…). `ap` es el aspecto elegido, `pa` y `ta` las misiones de Arauco y Talca (como en `S`), y `vuelos` y `vuelos_t` los vuelos con aros terminados y su mejor tiempo.
-- `user://ajustes.json`: ranura, dificultad, calidad, en línea, música, sonidos, vibración.
+- `user://ajustes.json`: ranura, dificultad, calidad, en línea, música, sonidos, vibración, sensibilidad (`sens`, `sens_mov`).
 
 Las partidas de la web y de Godot **no se comparten** entre sí.
 

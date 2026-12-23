@@ -122,8 +122,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func girar_camara(rel: Vector2) -> void:
-	yaw -= rel.x * 0.006
-	pitch = clampf(pitch - rel.y * 0.004, -1.2, 0.35)
+	yaw -= rel.x * 0.006 * Partida.sens
+	pitch = clampf(pitch - rel.y * 0.004 * Partida.sens, -1.2, 0.35)
 
 
 func hablar() -> void:

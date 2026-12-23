@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Ajustes (botón de engranaje): música, sonidos, vibración, calidad de imagen y dificultad,
+## Ajustes (botón de engranaje): música, sonidos, vibración, calidad de imagen, dificultad y sensibilidad,
 ## con íconos grandes y un botón rojo para cerrar, como en los juegos de celular.
 
 const ORO := Color("#f6d98a")
@@ -43,6 +43,7 @@ func abrir() -> void:
 
 
 func cerrar() -> void:
+	Partida.guardar_ajustes()
 	_panel.visible = false
 	if not main.menu._panel.visible:
 		get_tree().paused = false
@@ -79,11 +80,11 @@ func _dibujar() -> void:
 	cab.add_child(t)
 	cab.add_child(main.extras.boton_cerrar(cerrar))
 	var g := GridContainer.new()
-	g.columns = 2 if vp.x > 560 else 1
+	g.columns = 3 if Partida.tactil() and vp.x > 800 else (2 if vp.x > 560 else 1)
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
 	_cuerpo.add_child(g)
-	var ancho := minf(300.0, (minf(vp.x, 680.0) - 70) / g.columns)
+	var ancho := minf(300.0, (minf(vp.x, 340.0 * g.columns) - 80) / g.columns)
 	g.add_child(_interruptor("Música", "nota", Partida.musica, ancho, func(si):
 		Partida.musica = si))
 	g.add_child(_interruptor("Sonidos", "parlante", Partida.sonidos, ancho, func(si):
@@ -97,6 +98,11 @@ func _dibujar() -> void:
 		main.menu.aplicar_calidad()))
 	g.add_child(_selector("Dificultad", "dificultad", ["facil", "normal", "dificil"], ["Fácil", "Normal", "Difícil"], Partida.dificultad, ancho, func(v):
 		Partida.dificultad = v))
+	g.add_child(_deslizador("Sensibilidad de la cámara" if Partida.tactil() else "Sensibilidad del mouse", "dedo", Partida.sens, 20, 300, ancho, func(v):
+		Partida.sens = v))
+	if Partida.tactil():
+		g.add_child(_deslizador("Sensibilidad al moverse", "palanca", Partida.sens_mov, 50, 200, ancho, func(v):
+			Partida.sens_mov = v))
 	var nota := Label.new()
 	nota.text = "Si el juego se pega en tu celular, baja la calidad de imagen."
 	nota.add_theme_font_size_override("font_size", 13)
@@ -169,3 +175,56 @@ func _selector(titulo: String, icono: String, claves: Array, nombres: Array, act
 			_dibujar())
 		h.add_child(b)
 	return t[0]
+
+
+## Barra que se arrastra, en porcentaje. al_cambiar recibe 1.0 para 100 %.
+func _deslizador(titulo: String, icono: String, valor: float, desde: int, hasta: int, ancho: float, al_cambiar: Callable) -> Control:
+	var t := _tarjeta(titulo, icono, ancho)
+	var b := HSlider.new()
+	b.min_value = desde
+	b.max_value = hasta
+	b.step = 10
+	b.value = roundf(valor * 100.0)
+	b.custom_minimum_size = Vector2(60, 40)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.focus_mode = Control.FOCUS_NONE
+	var fondo := _estilo(Color(0, 0, 0, 0.4), Color(0, 0, 0, 0), 5)
+	fondo.set_content_margin_all(5)
+	var lleno := _estilo(ORO, Color(0, 0, 0, 0), 5)
+	lleno.set_content_margin_all(5)
+	b.add_theme_stylebox_override("slider", fondo)
+	b.add_theme_stylebox_override("grabber_area", lleno)
+	b.add_theme_stylebox_override("grabber_area_highlight", lleno)
+	for q in ["grabber", "grabber_highlight"]:
+		b.add_theme_icon_override(q, _perilla())
+	t[1].add_child(b)
+	var n := Label.new()
+	n.text = "%d%%" % int(b.value)
+	n.custom_minimum_size.x = 50
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	n.add_theme_font_size_override("font_size", 16)
+	t[1].add_child(n)
+	b.value_changed.connect(func(v: float):
+		n.text = "%d%%" % int(v)
+		al_cambiar.call(v / 100.0))
+	b.drag_ended.connect(func(_cambio): Partida.guardar_ajustes())
+	return t[0]
+
+
+static var _img_perilla: GradientTexture2D
+
+## Bolita grande para poder tomarla con el dedo.
+func _perilla() -> Texture2D:
+	if _img_perilla == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.88, 1.0])
+		g.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+		_img_perilla = GradientTexture2D.new()
+		_img_perilla.gradient = g
+		_img_perilla.fill = GradientTexture2D.FILL_RADIAL
+		_img_perilla.fill_from = Vector2(0.5, 0.5)
+		_img_perilla.fill_to = Vector2(1.0, 0.5)
+		_img_perilla.width = 28
+		_img_perilla.height = 28
+	return _img_perilla

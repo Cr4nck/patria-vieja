@@ -22,6 +22,13 @@ static func dibujar(ci: CanvasItem, tipo: String, c: Vector2, s: float, col := C
 			ci.draw_line(c + Vector2(-s * 0.15, s * 0.55), c + Vector2(s * 0.15, s * 0.55), col, w)
 			for sg in [-1.0, 1.0]:
 				ci.draw_polyline(PackedVector2Array([c + Vector2(sg * s * 0.65, -s * 0.5), c + Vector2(sg * s * 0.85, -s * 0.25), c + Vector2(sg * s * 0.65, 0), c + Vector2(sg * s * 0.85, s * 0.25), c + Vector2(sg * s * 0.65, s * 0.5)]), col, w, true)
+		"dedo":
+			ci.draw_circle(c + Vector2(0, -s * 0.35), s * 0.3, col)
+			ci.draw_arc(c + Vector2(0, -s * 0.35), s * 0.55, PI, TAU, 16, col, w, true)
+			ci.draw_line(c + Vector2(0, -s * 0.35), c + Vector2(0, s * 0.8), col, s * 0.5)
+		"palanca":
+			ci.draw_arc(c, s * 0.85, 0, TAU, 32, col, w, true)
+			ci.draw_circle(c + Vector2(s * 0.25, -s * 0.2), s * 0.4, col)
 		"imagen":
 			var r := Rect2(c - Vector2(s * 0.85, s * 0.65), Vector2(s * 1.7, s * 1.3))
 			ci.draw_rect(r, col, false, w)

@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Interfaz: historia inicial, avisos, contador de lugares, diálogos y controles táctiles.
 
 var joystick := Vector2.ZERO
+var _perilla := Vector2.ZERO    # dónde va el dedo dentro de la palanca (joystick ya trae la sensibilidad)
 var _salto_pedido := false
 var _es_tactil := false
 
@@ -399,13 +400,15 @@ func _input(e: InputEvent) -> void:
 			if e.index == _joy_dedo:
 				_joy_dedo = -1
 				joystick = Vector2.ZERO
+				_perilla = Vector2.ZERO
 			if e.index == _cam_dedo:
 				_cam_dedo = -1
 		_joy_base.queue_redraw()
 	elif e is InputEventScreenDrag:
 		if e.index == _joy_dedo:
 			var d: Vector2 = e.position - _joy_centro
-			joystick = (d / 60.0).limit_length(1.0)
+			_perilla = (d / 60.0).limit_length(1.0)
+			joystick = (d / 60.0 * Partida.sens_mov).limit_length(1.0)
 			_joy_base.queue_redraw()
 		elif e.index == _cam_dedo:
 			get_tree().current_scene.jugador.girar_camara(e.relative * 1.4)
@@ -424,5 +427,5 @@ func _dibujar_joystick() -> void:
 			c.y -= m.hud.abajo_extra() * k
 	_joy_base.draw_circle(c, radio, Color(1, 1, 1, 0.08))
 	_joy_base.draw_arc(c, radio, 0, TAU, 48, Color(1, 1, 1, 0.2), 2.0 * k, true)
-	_joy_base.draw_circle(c + joystick * radio, 28 * k, Color(1, 1, 1, 0.33))
-	_joy_base.draw_arc(c + joystick * radio, 28 * k, 0, TAU, 32, Color(1, 1, 1, 0.5), 2.0 * k, true)
+	_joy_base.draw_circle(c + _perilla * radio, 28 * k, Color(1, 1, 1, 0.33))
+	_joy_base.draw_arc(c + _perilla * radio, 28 * k, 0, TAU, 32, Color(1, 1, 1, 0.5), 2.0 * k, true)
