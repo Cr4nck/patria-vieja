@@ -231,12 +231,31 @@ func aplicar_calidad() -> void:
 		var alto := float(mini(tam.x, tam.y))
 		var meta: float = {"baja": 360.0, "alta": 720.0}.get(Partida.calidad, 540.0)
 		vp.scaling_3d_scale = clampf(meta / maxf(alto, 1.0), 0.3, 1.0)
+		main.mundo.aligerar({"baja": 170.0, "alta": 420.0}.get(Partida.calidad, 260.0), 44.0)
 		main.mundo.pasto({"baja": 25.0, "alta": 70.0}.get(Partida.calidad, 45.0))
 		main.distancia_personajes = {"baja": 45.0, "alta": 85.0}.get(Partida.calidad, 60.0)
 		return
 	vp.scaling_3d_scale = {"baja": 0.6, "alta": 1.0}.get(Partida.calidad, 0.85)
 	main.mundo.pasto({"baja": 45.0, "alta": 100.0}.get(Partida.calidad, 75.0))
 	main.distancia_personajes = {"baja": 70.0, "alta": 140.0}.get(Partida.calidad, 100.0)
+
+
+## Si el celular va lento por un buen rato, baja la calidad un paso (una vez por partida) y lo avisa.
+var _lento := 0.0
+var _ya_bajo := false
+
+func _process(dt: float) -> void:
+	if _ya_bajo or main == null or not Partida.tactil() or Partida.calidad == "baja" or get_tree().paused or main.mundo.recien_llega():
+		return
+	_lento = _lento + dt if Engine.get_frames_per_second() < 24 else maxf(0.0, _lento - dt * 2.0)
+	if _lento < 8.0:
+		return
+	_ya_bajo = true
+	Partida.calidad = "media" if Partida.calidad == "alta" else "baja"
+	Partida.guardar_ajustes()
+	aplicar_calidad()
+	_refrescar()
+	main.ui.aviso("Imagen más liviana", "Bajé la calidad para que el juego ande más fluido. La cambias en Ajustes.")
 
 
 func _unhandled_input(e: InputEvent) -> void:

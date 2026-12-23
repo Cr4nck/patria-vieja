@@ -63,6 +63,7 @@ cd web && python3 -m http.server 8000
 - Abrir `godot/project.godot` con Godot 4.8 y apretar *Play*.
 - Sin pantalla (servidor o IA): `xvfb-run godot --rendering-driver opengl3 --path godot`.
 - Simular celular: variable de entorno `PV_TACTIL=1`.
+- Antes de publicar, exportar el paquete (`godot --headless --path godot --export-pack Web /tmp/j.pck`) y abrirlo desde una carpeta vacía (`godot --main-pack /tmp/j.pck`): así se nota si falta un archivo.
 - Cualquier script de prueba temporal (por ejemplo un autoload «Prueba») **no se sube**: respaldar `project.godot` antes y devolverlo después.
 
 ## Probar el servidor

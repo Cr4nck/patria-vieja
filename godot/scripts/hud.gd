@@ -244,7 +244,9 @@ func _dibujar_minimapa_marco() -> void:
 	Iconos.dibujar(lienzo, "lupa_menos" if _metros < 300 else "lupa_mas", lc, lr * 0.62, Color.WHITE)
 	_zona("zoom", {"c": lc, "r": lr + 4})
 	_zona("mapa", {"c": c, "r": r.size.x / 2})
-	_texto(Vector2(r.position.x - 20, r.end.y + 15), _lugar, 11 if chico else 12, Color(1, 1, 1, 0.95), null, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 40)
+	# el nombre va centrado, pero nunca se sale por la izquierda
+	var tam := 11 if chico else 12
+	_texto(Vector2(maxf(4.0, c.x - _ancho(_lugar, tam) / 2), r.end.y + 15), _lugar, tam, Color(1, 1, 1, 0.95))
 
 
 func _dibujar_mini() -> void:
@@ -269,7 +271,7 @@ func _dibujar_mini() -> void:
 func _dibujar_mision() -> void:
 	var ui = main.ui
 	var titulo: String = ui._mision_t.text
-	if titulo == "" or (tactil and ui._aviso.visible):   # en celular el aviso usa ese espacio
+	if titulo == "" or (tactil and (ui._aviso.visible or ui._historia.visible)):   # en celular el aviso y las fichas usan ese espacio
 		return
 	var x := 6.0 if chico else 14.0
 	var y := (138.0 if chico else 196.0)

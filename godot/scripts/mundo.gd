@@ -6,7 +6,6 @@ extends Node3D
 
 const VX := -3000.0
 const SZ := 2400.0
-const LADO_SOMBRA := 64.0      # metros que cubre la sombra alrededor del jugador
 const CAPA_SOMBRA := 1 << 19   # esta capa solo la mira la cámara del sol
 const CUADRO := 20.0           # lado de cada cuadro de la grilla de choques
 
@@ -14,6 +13,7 @@ static var lugares: Dictionary = {}
 static var _zonas := {}        # zona -> {x0, z0, x1, z1, w, h, alt, paso, techos, circ, rects}
 static var _barcos: Array = [] # techos de los barcos, que suben y bajan con el mar
 
+var lado_sombra := 64.0        # metros que cubre la sombra alrededor del jugador (menos en celular)
 var zona := ""
 var _escenas := {}             # zona -> nodo ya cargado
 var _env: Environment
@@ -275,6 +275,13 @@ func _nubes() -> ImageTexture:
 	return ImageTexture.create_from_image(im)
 
 
+var _llegada := 0
+
+## Recién cargada una zona el juego va lento un momento: no cuenta para medir la fluidez.
+func recien_llega() -> bool:
+	return Time.get_ticks_msec() - _llegada < 6000
+
+
 ## Deja a la vista solo la zona donde está el jugador. Las otras se cargan la primera vez que se visitan.
 func poner_zona(z: String) -> void:
 	if z == zona:
@@ -282,6 +289,7 @@ func poner_zona(z: String) -> void:
 	if _escenas.has(zona):
 		remove_child(_escenas[zona])
 	zona = z
+	_llegada = Time.get_ticks_msec()
 	if not _escenas.has(z):
 		var n: Node3D = load("res://mundo/%s.scn" % z).instantiate()
 		_escenas[z] = n
@@ -295,14 +303,33 @@ func poner_zona(z: String) -> void:
 	for c in get_tree().get_nodes_in_group("cordillera"):
 		c.position.z = lugares.sitios.TZ if z == "talca" else 0.0   # al oriente siempre está la cordillera
 	_pasto()
+	_hojas()
 
 
 var _pasto_lejos := -1.0
+var _hojas_lejos := 9999.0
 
 ## Hasta dónde se dibuja el pasto (Ajustes, calidad baja o alta).
 func pasto(lejos: float) -> void:
 	_pasto_lejos = lejos
 	_pasto()
+
+
+## Hasta dónde se dibujan las hojas de los árboles y qué ancho cubre la sombra. En celular, menos: es lo que más pesa.
+func aligerar(hojas: float, sombra: float) -> void:
+	_hojas_lejos = hojas
+	lado_sombra = sombra
+	_ojo_sol.size = sombra
+	_hojas()
+
+
+func _hojas() -> void:
+	for n in _escenas[zona].get_children():
+		if n is MultiMeshInstance3D and n.layers == 1 and n.material_override.shader.resource_path.ends_with("hoja.gdshader"):
+			if not n.has_meta("lejos"):
+				n.set_meta("lejos", n.visibility_range_end)
+			var l: float = n.get_meta("lejos")
+			n.visibility_range_end = _hojas_lejos if l <= 0 else minf(l, _hojas_lejos)
 
 
 func _pasto() -> void:
@@ -342,7 +369,7 @@ func _crear_sombra() -> void:
 	add_child(_vp_sol)
 	_ojo_sol = Camera3D.new()
 	_ojo_sol.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_ojo_sol.size = LADO_SOMBRA
+	_ojo_sol.size = lado_sombra
 	_ojo_sol.near = 1.0
 	_ojo_sol.far = 260.0
 	_ojo_sol.cull_mask = CAPA_SOMBRA
@@ -365,13 +392,13 @@ func con_sombra(si: bool) -> void:
 func _mover_sombra(p: Vector3) -> void:
 	var b := _luz.global_basis
 	# se mueve de a un punto de la imagen, para que el borde de la sombra no tiemble
-	var paso := LADO_SOMBRA / 1024.0
+	var paso := lado_sombra / 1024.0
 	var q := b.inverse() * p
 	q.x = snappedf(q.x, paso)
 	q.y = snappedf(q.y, paso)
 	var t := Transform3D(b, b * q + b.z * 120.0)
 	_ojo_sol.global_transform = t
-	var a := Transform3D(Basis.from_scale(Vector3(1.0 / LADO_SOMBRA, -1.0 / LADO_SOMBRA, -1.0 / 260.0)), Vector3(0.5, 0.5, 0.0))
+	var a := Transform3D(Basis.from_scale(Vector3(1.0 / lado_sombra, -1.0 / lado_sombra, -1.0 / 260.0)), Vector3(0.5, 0.5, 0.0))
 	RenderingServer.global_shader_parameter_set("g_sombra_m", Projection(a * t.affine_inverse()))
 
 

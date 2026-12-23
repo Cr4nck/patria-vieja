@@ -22,6 +22,7 @@ var rayo: MeshInstance3D   # rayo de luz dorada que marca la misión
 var _jefe = null
 var _jefe_hablo := false
 var _t := 0.0
+var _zona := ""
 
 const IMPRENTA := "La imprenta llegó a Valparaíso en noviembre de 1811, en la fragata Galloway, desde Estados Unidos. Con ella vinieron tres tipógrafos, entre ellos Samuel Burr Johnston.\n\nEl 13 de febrero de 1812 salió en Santiago el primer número de la [b]Aurora de Chile[/b], el primer periódico del país. Lo escribía fray Camilo Henríquez.\n\nAntes, en Chile casi todo lo impreso llegaba de afuera. Con la imprenta, las ideas y las noticias empezaron a circular mucho más rápido."
 
@@ -450,6 +451,9 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	var p: Vector3 = main.jugador.global_position
+	if main.mundo.zona != _zona:   # en Talca se muestra la misión de allá
+		_zona = main.mundo.zona
+		refrescar()
 	var obj = objetivo()
 	rayo.visible = obj != null
 	if obj != null:

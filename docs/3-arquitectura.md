@@ -30,9 +30,11 @@
 | `godot/` | El mismo juego en **Godot 4.8**, renderizador *Compatibilidad* (para que ande en web y celular). |
 | `godot/scripts/` | Scripts GDScript, uno por tema. |
 | `godot/datos/web.json` | Textos y datos copiados de la web. **Generado**, no se edita a mano. |
-| `godot/assets/` | Personajes `.glb` y portada. |
+| `godot/assets/` | Portada. |
+| `godot/mundo/`, `godot/personajes/` | Casas, cerros, personajes, ropa y animaciones **copiados de la web**. Generados, no se editan a mano. |
 | `servidor/` | Servidor de salas (Cloudflare Worker, `src/index.js`, `wrangler.toml`). |
 | `herramientas/exportar_datos.js` | Copia los datos de la web a `godot/datos/web.json`. |
+| `herramientas/hornear/` | Copia a Godot lo que se ve en la web: `hornear.sh` (el mundo), `personajes.sh` (personajes y ropa) y `mirador` (el fondo de la creación). |
 | `herramientas/personajes/` | Scripts e imágenes de referencia para aligerar y pintar modelos detallados. |
 | `pruebas/movimiento/` | Arma una copia del juego que parte en el cerro Santa Lucía para probar el movimiento (`build.sh`, sale en `sale/`, no se sube). |
 | `pruebas/edificios/` | Arma una copia del juego para pasear por Santiago y comparar los edificios de antes y de ahora (`build.sh`, sale en `sale/`, no se sube). |
@@ -97,8 +99,11 @@ Dónde va algo nuevo:
 | `main.gd` | Arranque, mundo, viajes entre zonas. |
 | `partida.gd` (autoload **Partida**) | `S` y el guardado de `f_ui.js`. |
 | `datos.gd` | Lee `datos/web.json` (los datos de `d_data.js`). |
-| `santiago.gd`, `sur.gd`, `valpo.gd` | `b_build.js`, `b2_sur.js`, `b3_valpo.js`. |
-| `aspecto.gd`, `recolor.gd` | `c_chars.js`. |
+| `mundo.gd`, `lugares.gd` | Todo el mundo ya armado (`a_world.js`, `b*.js`): zonas, luz, sombra, alturas y choques; nombres de los lugares. |
+| `persona.gd`, `tipos.gd`, `vestuario.gd`, `rostro.gd` | Personajes ya armados, animaciones por arma, ropa del jugador y caras (`c*.js`). |
+| `efectos.gd`, `vuelo.gd`, `gente.gd` | Efectos de `e3_habilidades.js`, vuelos con aros y vecinos que pasean. |
+| `vista.gd`, `editor_aspecto.gd`, `inventario.gd` | Personaje en grande, creación e inventario (`f2_creador.js`). |
+| `parlamento.gd`, `talca.gd` | Misiones de `d4_parlamento.js` y `e4_talca.js`. |
 | `jugador.gd`, `rival.gd`, `combate.gd` | Movimiento y combate de `e_game.js`. |
 | `historia.gd`, `trivia.gd` | Historia, fichas y trivia. |
 | `extras.gd`, `arbol.gd` | Cofres, tienda, encargos; árbol y maestros. |
@@ -108,7 +113,9 @@ Dónde va algo nuevo:
 
 Regla: **la web manda**. Godot copia el trazado, las fórmulas y los textos de la web. Los datos se comparten con `node herramientas/exportar_datos.js`.
 
-Godot todavía no tiene los personajes en estilo liso: al exportar, todo personaje con un modelo que no está en `godot/assets/personajes/` (por ejemplo `Vecino`) pasa a Godot con el modelo `Rogue` y sin los datos `liso`.
+Si en la web cambia algo **que se ve**, hay que volver a copiarlo: `herramientas/hornear/hornear.sh` para edificios, árboles y calles, y `herramientas/hornear/personajes.sh` para personajes y ropa. Abren el juego web sin ventana, sacan sus mallas y las guardan en `godot/mundo/` y `godot/personajes/`. Un archivo nuevo que no sea recurso de Godot (`.json`, `.dat`, `.choque`) tiene que estar en `include_filter` de `export_presets.cfg`, o la versión publicada no lo encuentra.
+
+En celular lento la imagen se aligera sola: `menu.gd` baja la calidad un paso si va a menos de 24 cuadros por segundo durante 8 segundos.
 
 ## Mapa del mundo (coordenadas)
 

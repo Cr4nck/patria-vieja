@@ -59,8 +59,8 @@ Las dos versiones usan las mismas piezas, en el mismo lugar:
   - Joystick abajo a la izquierda. A la derecha, Atacar y a su alrededor, en dos arcos, Saltar, Correr, Bloquear y las habilidades. Los poderes de mito aparecen al ganarlos.
   - «Hablar» o «Abrir» sale al centro solo cuando se puede.
   - Nada se puede tapar entre sí con 262 px de alto (navegador dentro de otra app).
-- **Celular (Godot):** todavía con la distribución anterior: joystick a la izquierda; botones redondos Atacar, Bloquear, Saltar, Correr y Hablar a la derecha.
-- **Inventario:** una sola mochila; se arrastra el arma o la armadura a su casilla.
+- **Celular (Godot):** la misma distribución que la web (`ARCOS` y `_dibujar_arriba_celular` en `hud.gd`).
+- **Inventario:** una sola mochila; en la web se arrastra el arma o la armadura a su casilla, en Godot se toca y se aprieta «Equipar».
 - **Ajustes:** engranaje con música, sonidos, vibración, calidad, dificultad y teclas.
 - **Tarjetas:** fondo oscuro semitransparente, esquinas redondeadas (10 a 14 px) y una franja de color arriba (`--c`) con el color del bando.
 - **Marcas sobre personajes:** «!» dorado = tiene misión; estrella = encargo «Se busca».

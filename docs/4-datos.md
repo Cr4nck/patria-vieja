@@ -80,7 +80,7 @@ Una partida solo se carga si pasa `validSave()` (`f_ui.js`): bando y clase deben
 
 ### Godot (`user://`)
 
-- `user://partida_1.json` a `partida_3.json`: la partida (autoload `Partida`, `partida.gd`). Usa los mismos campos que `S` con nombres en español (`etapa`, `entregas`, `fichas`, `lado`, `recogidos`, `reales`, `equipo`, `vp_imp`, `vp_cajas`…).
+- `user://partida_1.json` a `partida_3.json`: la partida (autoload `Partida`, `partida.gd`). Usa los mismos campos que `S` con nombres en español (`etapa`, `entregas`, `fichas`, `lado`, `recogidos`, `reales`, `equipo`, `vp_imp`, `vp_cajas`…). `ap` es el aspecto elegido, `pa` y `ta` las misiones de Arauco y Talca (como en `S`), y `vuelos` y `vuelos_t` los vuelos con aros terminados y su mejor tiempo.
 - `user://ajustes.json`: ranura, dificultad, calidad, en línea, música, sonidos, vibración.
 
 Las partidas de la web y de Godot **no se comparten** entre sí.
@@ -98,7 +98,7 @@ Mensajes del jugador:
 ```
 
 - `f`, `c`, `g`: bando, clase, género. `k`: aspecto (`S.ap`, se valida con `limpiaAp`). `x`, `y`, `z`, `r`: posición y giro. `n`: nombre (máx. 18 letras). `lv`: nivel. `a`: animación (incluye `Trepar` y `Planear`). `s`, `st`: frase rápida y cuándo. `wb`: vida de los mitos.
-- Godot manda casi lo mismo, pero con `b` para el bando y `k` para el personaje del equipo que controla (nombre máx. 16 letras). Como web y Godot usan salas distintas, no se confunden.
+- Godot manda casi lo mismo, pero con `b` para el bando y `k` para el personaje del equipo que controla (nombre máx. 16 letras). Además manda `ap` (aspecto), `w` (arma) y `ar` (armadura); al recibirlos se validan con `Vestuario.limpiar` y contra las listas de `datos.gd`. Como web y Godot usan salas distintas, no se confunden.
 
 Mensajes del servidor: `bienvenida` (tu id y los demás), `estado`, `frase`, `chao` (alguien salió).
 
