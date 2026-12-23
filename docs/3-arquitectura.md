@@ -46,6 +46,7 @@
 |---|---|
 | `head.html` | HTML, estilos (CSS) y todas las pantallas: carga, portada, creación, HUD, menús. |
 | `a_world.js` | Escena, cámara, luces, cielo, calidad de imagen, zonas (`zoneOf`: Santiago, sur, Valparaíso). |
+| `a2_luz.js` | Luz: niebla dorada hacia el sol, bordes suaves de las sombras y hojas que dejan pasar la luz. |
 | `b_build.js` | Santiago 1810: suelo, calles, cuadras, plaza, edificios, río, cerro, cordillera. |
 | `c_chars.js` | Carga modelos y animaciones, clase `Char`. |
 | `c2_armas.js` | Arco, boleadoras y honda en la mano, posturas de tiro, estelas. |
@@ -58,6 +59,7 @@
 | `c9_elegibles.js` | Personajes para elegir: bando + clase + armadura + aspecto. |
 | `c10_historicos.js` | Personajes históricos en estilo liso. |
 | `c11_iniciales.js` | Peinados y ropa de partida de los jóvenes para elegir. |
+| `c12_ligero.js` | Versión liviana de cada personaje: se usa de lejos y para dibujar su sombra. |
 | `b2_sur.js` | Wallmapu al sur del Biobío (z > 1500). |
 | `b3_valpo.js` | Valparaíso al poniente (x < -1500). |
 | `d_data.js` | **Datos del juego**: `LOOK`, `KIT`, `FAC`, `NPCS`, `FICHAS`, `SIDE`, `CAMPS`, `CLASSES`… |
@@ -65,6 +67,8 @@
 | `d3_extra.js` | Teclas configurables, bloqueo, árbol de habilidades, maestros, mitos (`WBOSS`). |
 | `d4_parlamento.js` | Misión «El parlamento de Arauco» (1814, solo mapuche): personas, voces, decisión y objetivo. El lugar (`ARAUCO`) está en `b2_sur.js`. |
 | `b4_entorno.js` | Barrios de Santiago con sus casas, suelo, cosas y luz; árboles, pasto y luz de las tres zonas. Va después de los datos. |
+| `b5_aire.js` | Rayos de sol entre los árboles y polen que flota. |
+| `b6_fluidez.js` | Junta las cosas quietas de cada zona para dibujar menos veces, y esconde las cosas chicas que están lejos. Va después de todo lo que arma el mundo. **Lo que se mueva dentro de una zona necesita `userData.vivo=1`**, o queda pegado en su lugar. |
 | `e_game.js` | Estado de la partida (`S`), bucle del juego, combate, historia, sonido. |
 | `e2_movimiento.js` | Movimiento libre: doble salto, trepar, techos, planear, viento. |
 | `e3_habilidades.js` | Efectos de habilidades y ataques en movimiento. |

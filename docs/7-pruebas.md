@@ -52,6 +52,8 @@ cd web && python3 -m http.server 8000
 
 - **Parlamento de Arauco:** `bash pruebas/parlamento/build.sh` arma una copia en `pruebas/parlamento/sale/` que parte en el lof, con la historia principal terminada. Guarda aparte.
 
+- **Fluidez:** `bash pruebas/fluidez/build.sh` arma en `pruebas/fluidez/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`). Muestra los cuadros por segundo; el botón «Medir» recorre 5 lugares y compara los dos. No guarda partidas.
+
 ## Probar Godot
 
 - Abrir `godot/project.godot` con Godot 4.8 y apretar *Play*.
