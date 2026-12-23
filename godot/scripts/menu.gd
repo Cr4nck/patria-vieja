@@ -73,7 +73,7 @@ func iniciar(m) -> void:
 		main.mapa.abrir(true))
 	_boton("Inventario (armas y armaduras)", func():
 		mostrar(false)
-		main.extras.abrir_tienda(null))
+		main.inventario.abrir())
 	_boton("Árbol de habilidades", func():
 		mostrar(false)
 		main.arbol.abrir_arbol())
@@ -215,46 +215,47 @@ func _mostrar_album() -> void:
 		if Partida.fichas.has(i):
 			t += "[b][color=#f6d98a]%s[/color][/b]\n%s\n\n" % [f.t, f.d]
 		else:
-			t += "[b][color=#7f8796]???[/color][/b]\n[color=#7f8796]Busca esta ficha: brilla celeste en %s.[/color]\n\n" % {"valpo": "Valparaíso", "sur": "el sur, al otro lado del Biobío", "stgo": "Santiago"}[Valpo.zona(float(f.pos[0]), float(f.pos[1]))]
+			t += "[b][color=#7f8796]???[/color][/b]\n[color=#7f8796]Busca esta ficha: brilla celeste en %s.[/color]\n\n" % {"valpo": "Valparaíso", "sur": "el sur, al otro lado del Biobío", "stgo": "Santiago", "talca": "Talca"}[Mundo.zona_de(float(f.pos[0]), float(f.pos[1]))]
 	_album_texto.text = "Encontraste %d de %d fichas.\n\n%s" % [Partida.fichas.size(), W.FICHAS.size(), t]
 	_panel.visible = false
 	_album.visible = true
 
 
-## Calidad: sombras y resolución de render (en celulares lentos conviene Baja).
+## Calidad: sombras, pasto, cuánta gente se dibuja y resolución del 3D (en celulares lentos conviene Baja).
 func aplicar_calidad() -> void:
 	var vp := get_viewport()
+	main.mundo.con_sombra(Partida.calidad != "baja")
 	if Partida.tactil():
-		# en celular la pantalla tiene muchísimos píxeles: se dibuja el 3D a menor resolución
+		# en celular la pantalla tiene muchísimos píxeles: el 3D se dibuja más chico y se ve gente más cerca
 		var tam := DisplayServer.window_get_size()
 		var alto := float(mini(tam.x, tam.y))
-		# en celular solo «Alta» lleva sombras: son lo que más pesa
-		var meta: float = {"baja": 340.0, "alta": 620.0}.get(Partida.calidad, 460.0)
-		main.sol.shadow_enabled = Partida.calidad == "alta"
-		main.sol.light_energy = 0.25 if Partida.calidad == "alta" else 0.8
-		# una sola pasada de sombras y solo cerca del jugador (las 4 pasadas triplicaban el trabajo)
-		main.sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-		main.sol.directional_shadow_max_distance = 45.0
-		main.distancia_personajes = {"baja": 45.0, "alta": 85.0}.get(Partida.calidad, 60.0)
+		var meta: float = {"baja": 360.0, "alta": 720.0}.get(Partida.calidad, 540.0)
 		vp.scaling_3d_scale = clampf(meta / maxf(alto, 1.0), 0.3, 1.0)
-		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		main.mundo.aligerar({"baja": 170.0, "alta": 420.0}.get(Partida.calidad, 260.0), 44.0)
+		main.mundo.pasto({"baja": 25.0, "alta": 70.0}.get(Partida.calidad, 45.0))
+		main.distancia_personajes = {"baja": 45.0, "alta": 85.0}.get(Partida.calidad, 60.0)
 		return
-	main.sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	main.sol.directional_shadow_max_distance = 80.0
+	vp.scaling_3d_scale = {"baja": 0.6, "alta": 1.0}.get(Partida.calidad, 0.85)
+	main.mundo.pasto({"baja": 45.0, "alta": 100.0}.get(Partida.calidad, 75.0))
 	main.distancia_personajes = {"baja": 70.0, "alta": 140.0}.get(Partida.calidad, 100.0)
-	match Partida.calidad:
-		"baja":
-			main.sol.shadow_enabled = false
-			main.sol.light_energy = 0.8
-			vp.scaling_3d_scale = 0.6
-		"alta":
-			main.sol.shadow_enabled = true
-			main.sol.light_energy = 0.25
-			vp.scaling_3d_scale = 1.0
-		_:
-			main.sol.shadow_enabled = true
-			main.sol.light_energy = 0.25
-			vp.scaling_3d_scale = 0.8
+
+
+## Si el celular va lento por un buen rato, baja la calidad un paso (una vez por partida) y lo avisa.
+var _lento := 0.0
+var _ya_bajo := false
+
+func _process(dt: float) -> void:
+	if _ya_bajo or main == null or not Partida.tactil() or Partida.calidad == "baja" or get_tree().paused or main.mundo.recien_llega():
+		return
+	_lento = _lento + dt if Engine.get_frames_per_second() < 24 else maxf(0.0, _lento - dt * 2.0)
+	if _lento < 8.0:
+		return
+	_ya_bajo = true
+	Partida.calidad = "media" if Partida.calidad == "alta" else "baja"
+	Partida.guardar_ajustes()
+	aplicar_calidad()
+	_refrescar()
+	main.ui.aviso("Imagen más liviana", "Bajé la calidad para que el juego ande más fluido. La cambias en Ajustes.")
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -270,7 +271,7 @@ func _unhandled_input(e: InputEvent) -> void:
 ## Créditos de lo que usa el juego. La licencia MIT de Godot pide mostrar su aviso dentro del juego.
 func _creditos() -> String:
 	var t := "Un juego de [b]Mambitos Studio by jivl[/b].\n\n"
-	t += "[b]Personajes 3D:[/b] [i]KayKit Adventurers[/i], de Kay Lousberg (kaylousberg.itch.io). Licencia CC0: de uso libre.\n\n"
+	t += "[b]Movimientos de los personajes:[/b] [i]KayKit Adventurers[/i], de Kay Lousberg (kaylousberg.itch.io). Licencia CC0: de uso libre.\n\n"
 	t += "[b]Motor del juego:[/b] Godot Engine (godotengine.org). Licencia MIT.\n\n"
 	t += "[b]Imagen de portada:[/b] creada con Claude (Anthropic) para Mambitos Studio.\n\n"
 	t += "[b]Música y sonidos:[/b] los crea el propio juego mientras juegas.\n\n"

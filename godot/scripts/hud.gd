@@ -90,9 +90,15 @@ func _esconder_viejo() -> void:
 		main.red._estado_lbl.set_meta("oculto", true)
 
 
+## Con el juego en pausa hay una pantalla encima: se guarda todo lo demás.
+func _notification(que: int) -> void:
+	if lienzo and que in [NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED]:
+		lienzo.visible = que == NOTIFICATION_UNPAUSED
+
+
 func _modal() -> bool:
 	return main.ui.dialogo_abierto() or main.menu._panel.visible or main.menu._album.visible or main.mapa.grande.visible \
-		or main.extras.abierta() or main.arbol.abierto() or (main.ajustes and main.ajustes.abierto()) or (main.trivia and main.trivia.abierto()) or get_tree().paused
+		or main.extras.abierta() or main.inventario.abierto() or main.arbol.abierto() or (main.ajustes and main.ajustes.abierto()) or (main.trivia and main.trivia.abierto()) or get_tree().paused
 
 
 func _process(dt: float) -> void:
@@ -120,13 +126,7 @@ func _process(dt: float) -> void:
 	if _lugar_t <= 0:
 		_lugar_t = 0.2
 		var p: Vector3 = main.jugador.global_position
-		match Valpo.zona(p.x, p.z):
-			"valpo":
-				_lugar = Valpo.lugar(p.x, p.z)
-			"sur":
-				_lugar = Sur.lugar(p.x, p.z)
-			_:
-				_lugar = Santiago.lugar(p.x, p.z)
+		_lugar = Lugares.nombre(p.x, p.z)
 		_dist = _distancia_objetivo()
 	if oculto:
 		_apretados.clear()
@@ -184,6 +184,26 @@ func _zona(id: String, r, mantener := false) -> void:
 	_zonas.append({"r": r, "id": id, "mantener": mantener})
 
 
+# ---------------------------------------------------------------- celular
+## En celular queda a la vista solo lo que se usa al jugar (bloque «celular» de head.html); lo demás va en el Menú.
+## Los botones van en dos arcos alrededor de Atacar: centro medido desde la esquina de abajo a la derecha, y diámetro.
+const ARCOS := {"atacar": [52, 52, 78], "saltar": [125, 32, 48], "correr": [115, 85, 48], "bloquear": [69, 126, 54],
+	"casilla0": [177, 52, 48], "casilla1": [163, 108, 48], "casilla2": [123, 149, 48], "casilla3": [69, 178, 48]}
+
+
+func u() -> float:
+	return 1.0 if vertical else clampf(0.0036 * vh, 0.92, 1.15)
+
+
+func abajo_extra() -> float:
+	return 52.0 if vertical else 0.0
+
+
+func _lugar_arco(id: String) -> Array:
+	var a: Array = ARCOS[id]
+	return [Vector2(vw - a[0] * u(), vh - abajo_extra() - a[1] * u()), a[2] * u()]
+
+
 func _dibujar() -> void:
 	_zonas.clear()
 	if _modal() and not main.ui.dialogo_abierto():
@@ -192,16 +212,21 @@ func _dibujar() -> void:
 	_dibujar_mision()
 	_dibujar_arriba()
 	_dibujar_equipo()
+	if main.ui.dialogo_abierto():
+		return   # la conversación va abajo: que nada la tape
 	_dibujar_abajo()
-	_dibujar_casillas()
+	if tactil:
+		_dibujar_arcos()
+	else:
+		_dibujar_casillas()
 	_dibujar_acciones()
 	if _frases_abiertas:
 		_dibujar_frases()
 
 
 func _mini_rect() -> Rect2:
-	var s := 104.0 if chico else 150.0
-	var m := 10.0 if chico else 14.0
+	var s := 86.0 * u() if tactil else (104.0 if chico else 150.0)
+	var m := 8.0 if tactil else (10.0 if chico else 14.0)
 	return Rect2(m, m, s, s)
 
 
@@ -219,7 +244,9 @@ func _dibujar_minimapa_marco() -> void:
 	Iconos.dibujar(lienzo, "lupa_menos" if _metros < 300 else "lupa_mas", lc, lr * 0.62, Color.WHITE)
 	_zona("zoom", {"c": lc, "r": lr + 4})
 	_zona("mapa", {"c": c, "r": r.size.x / 2})
-	_texto(Vector2(r.position.x - 20, r.end.y + 15), _lugar, 11 if chico else 12, Color(1, 1, 1, 0.95), null, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 40)
+	# el nombre va centrado, pero nunca se sale por la izquierda
+	var tam := 11 if chico else 12
+	_texto(Vector2(maxf(4.0, c.x - _ancho(_lugar, tam) / 2), r.end.y + 15), _lugar, tam, Color(1, 1, 1, 0.95))
 
 
 func _dibujar_mini() -> void:
@@ -244,11 +271,19 @@ func _dibujar_mini() -> void:
 func _dibujar_mision() -> void:
 	var ui = main.ui
 	var titulo: String = ui._mision_t.text
-	if titulo == "":
+	if titulo == "" or (tactil and (ui._aviso.visible or ui._historia.visible)):   # en celular el aviso y las fichas usan ese espacio
 		return
 	var x := 6.0 if chico else 14.0
 	var y := (138.0 if chico else 196.0)
 	var ancho := 210.0 if chico else 280.0
+	if tactil and not vertical:
+		x = _mini_rect().end.x + 10
+		y = 8.0
+		ancho = minf(230.0, vw * 0.3)
+	elif tactil:
+		x = 8.0
+		y = 124.0
+		ancho = minf(ancho, vw * 0.6)
 	var pad := Vector2(8, 6) if chico else Vector2(12, 8)
 	var tt := 13 if chico else 15
 	var to := 12 if chico else 14
@@ -317,6 +352,12 @@ func _dibujar_arriba() -> void:
 			txt = "Conectando…"
 		pills.append([[[txt, Color.WHITE]], "linea"])
 		pills.append([[["Frases", Color.WHITE]], "frases"])
+	var puntos := maxi(0, main.combate.puntos_arbol())
+	if tactil:
+		_dibujar_arriba_celular(pills, puntos)
+		return
+	if puntos > 0 and not main.ui.dialogo_abierto():
+		_aviso_puntos(puntos, Vector2(vw / 2, vh - (150.0 if chico else 178.0)), 32, "Tienes %d punto%s para mejorar  (T)" % [puntos, "" if puntos == 1 else "s"])
 	pills.append([[["Menú", Color.WHITE]], "menu"])
 	pills.append([[["Reales", Color.WHITE], [str(Partida.reales), ORO]], "reales"])
 	pills.append([[["Fichas", Color.WHITE], ["%d/%d" % [main.ui.fichas_n, main.ui.fichas_total], ORO]], "fichas"])
@@ -343,11 +384,106 @@ func _dibujar_arriba() -> void:
 	_alto_arriba = y + (fila + 1) * 34
 
 
+## Botón dorado que avisa que hay puntos de habilidad sin usar (updPuntos en la web). Devuelve su borde izquierdo.
+func _aviso_puntos(_n: int, centro: Vector2, alto: float, texto: String) -> float:
+	var w := _ancho(texto, 14, _fb) + 44
+	var r := Rect2(centro.x - w / 2, centro.y - alto / 2, w, alto)
+	_caja_redonda(r.grow(3 + sin(_t * 3.5) * 1.5), Color(1, 0.82, 0.35, 0.28), alto / 2 + 3)
+	_caja_redonda(Rect2(r.position + Vector2(0, 3), r.size), Color("#a87414"), alto / 2)
+	_caja_redonda(r, Color("#f7c548"), alto / 2, Color("#fff4c8"), 2)
+	var c := Vector2(r.position.x + 19, r.get_center().y)
+	lienzo.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(7, 0), c + Vector2(3, 0), c + Vector2(3, 6), c + Vector2(-3, 6), c + Vector2(-3, 0), c + Vector2(-7, 0)]), Color("#3a2806"))
+	lienzo.draw_string(_fb, Vector2(r.position.x + 32, c.y + 5), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#3a2806"))
+	_zona("arbol", r)
+	return r.position.x
+
+
+func _dibujar_arriba_celular(pills: Array, puntos: int) -> void:
+	var y := 8.0
+	var x := vw - 8
+	# menú
+	var r := Rect2(x - 84, y, 84, 44)
+	_caja_redonda(r, Color(COLOR_PILL.menu, 0.92), 22, Color(1, 1, 1, 0.55), 2)
+	for i in 3:
+		lienzo.draw_line(r.position + Vector2(14, 16 + i * 6), r.position + Vector2(27, 16 + i * 6), Color.WHITE, 2.0)
+	_texto(r.position + Vector2(33, 27), "Menú", 14, Color.WHITE, _fb)
+	_zona("menu", r)
+	x = r.position.x - 6
+	# mochila
+	var c := Vector2(x - 22, y + 22)
+	lienzo.draw_circle(c, 22, Color("#a8662a", 0.92))
+	lienzo.draw_arc(c, 21, 0, TAU, 40, Color(1, 1, 1, 0.55), 2.0, true)
+	Iconos.dibujar(lienzo, "bolsa", c, 13, ORO)
+	_zona("inventario", {"c": c, "r": 23.0})
+	x -= 50
+	# compañeros para cambiar (el que está peleando se ve al centro)
+	var cb = main.combate
+	for i in range(cb.miembros.size() - 1, -1, -1):
+		if i == cb.activo:
+			continue
+		_cabeza_equipo(cb.miembros[i], i, Vector2(x - 22, y + 22), 44.0)
+		_zona("equipo%d" % i, {"c": Vector2(x - 22, y + 22), "r": 23.0})
+		x -= 50
+	if puntos > 0:
+		var t := str(puntos) + (" punto" if puntos == 1 else " puntos")
+		if cb.miembros.size() > 2:
+			t = str(puntos)
+		x = _aviso_puntos(puntos, Vector2(x - (_ancho(t, 14, _fb) + 44) / 2, y + 22), 44, t) - 6
+	_alto_arriba = y + 50
+	if not pills.is_empty():
+		var x2 := vw - 8
+		for i in range(pills.size() - 1, -1, -1):
+			x2 = _pastilla(x2, _alto_arriba, pills[i][0], pills[i][1]) - 6
+		_alto_arriba += 34
+
+
+func _cabeza_equipo(mb: Dictionary, i: int, centro: Vector2, foto: float) -> void:
+	var col: Color = Datos.BANDOS[Partida.bando].color if mb.id == "yo" else Color.from_hsv(fposmod(0.08 + i * 0.27, 1.0), 0.45, 0.6)
+	if mb.vida <= 0:
+		col = Color(0.35, 0.35, 0.35)
+	lienzo.draw_circle(centro, foto / 2, Color("#2a3550"))
+	lienzo.draw_circle(centro, foto / 2 - 3, col.darkened(0.15))
+	_texto(centro + Vector2(-foto / 2, foto * 0.2), str(mb.kit.nombre).left(1).to_upper(), int(foto * 0.5), Color(1, 1, 1, 0.95), _fb, HORIZONTAL_ALIGNMENT_CENTER, foto)
+	var frac: float = clampf(mb.vida / mb.max, 0.0, 1.0)
+	lienzo.draw_arc(centro, foto / 2 - 1, 0, TAU, 40, Color(1, 1, 1, 0.27), 2.0, true)
+	if frac > 0:
+		lienzo.draw_arc(centro, foto / 2 - 1, -PI / 2, -PI / 2 + TAU * frac, 40, Color("#7ee07a"), 2.5, true)
+
+
+## Habilidad, especial y poderes de mito como botones redondos; las casillas cerradas no se muestran.
+func _dibujar_arcos() -> void:
+	var cb = main.combate
+	var mb: Dictionary = cb.m_activo()
+	for i in 4:
+		if i >= 2 and Partida.ranuras_mito[i - 2] == "":
+			continue
+		var l := _lugar_arco("casilla%d" % i)
+		var c: Vector2 = l[0]
+		var r: float = l[1] / 2
+		var cd: float = mb.cd if i == 0 else (0.0 if i == 1 else cb.mito_cd.get(Partida.ranuras_mito[i - 2], 0.0))
+		var listo: bool = cd <= 0 and (i != 1 or mb.energia >= 100)
+		var tinte: Color = [Color("#3b6fe0"), Color("#9a5be0"), Color("#e0508a"), Color("#2fa860")][i]
+		if listo:
+			lienzo.draw_circle(c, r + 4, Color(ORO, 0.22))
+		lienzo.draw_circle(c, r, Color(tinte.darkened(0.15 if listo else 0.6), 0.9))
+		lienzo.draw_arc(c, r - 1, 0, TAU, 40, ORO if listo else tinte.lightened(0.2), 2.5, true)
+		if i == 1 and not listo:
+			lienzo.draw_arc(c, r - 1, -PI / 2, -PI / 2 + TAU * mb.energia / 100.0, 40, Color.WHITE, 2.5, true)
+			_texto(Vector2(c.x - r, c.y + 6), "%d%%" % int(mb.energia), 15, Color.WHITE, _fb, HORIZONTAL_ALIGNMENT_CENTER, r * 2)
+		elif cd > 0:
+			_texto(Vector2(c.x - r, c.y + 7), str(ceili(cd)), 18, Color.WHITE, _fb, HORIZONTAL_ALIGNMENT_CENTER, r * 2)
+		else:
+			_icono_casilla(i, c, r * 0.42)
+		_zona("casilla%d" % i, {"c": c, "r": r + 3})
+
+
 func _icono_personas(p: Vector2) -> void:
 	pass
 
 
 func _dibujar_equipo() -> void:
+	if tactil:
+		return   # van arriba, junto al menú
 	var cb = main.combate
 	var m := 8.0 if chico else 14.0
 	var y := _alto_arriba + (6.0 if chico else 8.0)
@@ -392,6 +528,9 @@ func _dibujar_abajo() -> void:
 	if vertical:
 		ancho = vw * 0.6
 	var abajo := 10.0 if chico else 18.0
+	if tactil:
+		abajo = 8.0
+		ancho = minf(300.0, vw * 0.8) if vertical else clampf(vw - u() * 420, 150, 240)
 	var x := (vw - ancho) / 2
 	var yb := vh - abajo - 3
 	# xp
@@ -531,11 +670,10 @@ func _acciones() -> Array:
 	# [id, centro, diámetro, texto, mantener, borde]
 	out.append(["atacar", base + Vector2(-42, -42), 84.0, "Atacar", false])
 	if tactil:
-		out.append(["saltar", base + Vector2(-170 - 28, -28), 56.0, "Saltar", false])
-		out.append(["correr", base + Vector2(-92 - 26, -86 - 26), 52.0, "Correr", true])
-		out.append(["bloquear", base + Vector2(-150 - 28, -150 - 28), 56.0, "Bloquear", true])
-		if main.ui.hablar_si:
-			out.append(["hablar", base + Vector2(-160 - 26, -74 - 26 - 60), 52.0, main.ui.hablar_texto, false])
+		out.clear()
+		for q in [["atacar", "Atacar", false], ["saltar", "Saltar", false], ["correr", "Correr", true], ["bloquear", "Bloquear", true]]:
+			var l := _lugar_arco(q[0])
+			out.append([q[0], l[0], l[1], q[1], q[2]])
 	return out
 
 
@@ -578,9 +716,16 @@ func _dibujar_acciones() -> void:
 			"hablar":
 				_caja_redonda(Rect2(ic - Vector2(s, s * 0.7), Vector2(s * 2, s * 1.3)), Color.WHITE, 4)
 				lienzo.draw_colored_polygon(PackedVector2Array([ic + Vector2(-s * 0.4, s * 0.5), ic + Vector2(-s * 0.7, s * 1.1), ic + Vector2(0, s * 0.5)]), Color.WHITE)
-		var tam := 13 if r > 35 else 11
+		var tam := 13 if r > 35 else 10
 		_texto(Vector2(c.x - r, c.y + r * 0.62), a[3], tam, Color.WHITE, null, HORIZONTAL_ALIGNMENT_CENTER, r * 2)
 		_zona(a[0], {"c": c, "r": r + 4}, a[4])
+	if main.ui.hablar_si and tactil:
+		var s: String = main.ui.hablar_texto
+		var w := _ancho(s, 15, _fb) + 40
+		var rh := Rect2((vw - w) / 2, vh - 46 - 44 - (abajo_extra() + 174 if vertical else 0.0), w, 44)
+		_caja_redonda(rh, Color(0.043, 0.063, 0.125, 0.85), 22, ORO, 2)
+		_texto(rh.position + Vector2(0, 28), s, 15, Color.WHITE, _fb, HORIZONTAL_ALIGNMENT_CENTER, w)
+		_zona("hablar", rh)
 	# en computador: aviso de tecla para hablar (#prompt de la web)
 	if not tactil and main.ui.hablar_si:
 		var t: String = main.ui.hablar_texto
@@ -675,7 +820,9 @@ func _accion(id: String, abajo: bool) -> void:
 		"menu":
 			main.menu.mostrar(true)
 		"reales", "inventario":
-			main.extras.abrir_tienda(null)
+			main.inventario.abrir()
+		"arbol":
+			main.arbol.abrir_arbol()
 		"ajustes":
 			main.ajustes.abrir()
 		"zoom":

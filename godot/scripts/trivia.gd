@@ -119,3 +119,54 @@ func preguntar(ficha: Dictionary) -> void:
 func cerrar() -> void:
 	_panel.visible = false
 	get_tree().paused = false
+
+
+## Pantalla con botones para elegir (memoria del werken y palabra del lof). opciones: [[texto, detalle], …]
+## Con correcta >= 0 muestra si acertaste y espera «Seguir»; con -1 cualquier respuesta vale. Llama a luego(elegida).
+func elegir(titulo: String, sub: String, frase: String, opciones: Array, correcta: int, luego: Callable) -> void:
+	for c in _cuerpo.get_children():
+		c.queue_free()
+	var ancho := minf(560.0, get_viewport().get_visible_rect().size.x - 60)
+	_cuerpo.add_child(_etiqueta(titulo, 24, ORO))
+	_cuerpo.add_child(_etiqueta(sub, 14, Color(1, 1, 1, 0.75)))
+	var f := _etiqueta(frase, 18, Color("#fff4b8"))
+	f.custom_minimum_size.x = ancho
+	_cuerpo.add_child(f)
+	var botones: Array = []
+	var resultado := _etiqueta("", 16)
+	var elegida := [-1]
+	var seguir := Tema.accion("Seguir", true, 17)
+	seguir.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	seguir.visible = false
+	seguir.pressed.connect(func():
+		cerrar()
+		luego.call(elegida[0]))
+	for i in opciones.size():
+		var b := Button.new()
+		b.text = opciones[i][0] + ("" if opciones[i][1] == "" else "\n" + opciones[i][1])
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(ancho, 44)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.add_theme_font_size_override("font_size", 16)
+		botones.append(b)
+		_cuerpo.add_child(b)
+		b.pressed.connect(func():
+			elegida[0] = i
+			if correcta < 0:
+				cerrar()
+				luego.call(i)
+				return
+			for k in botones.size():
+				botones[k].disabled = true
+				if k == correcta or k == i:
+					botones[k].add_theme_stylebox_override("disabled", _estilo(Color("#2fa860") if k == correcta else Color("#c84040")))
+					botones[k].add_theme_color_override("font_disabled_color", Color.WHITE)
+			main.sonido.efecto("nivel" if i == correcta else "golpe")
+			resultado.text = "¡Así fue! Ganas 20 reales." if i == correcta else "No fue así. Lo dijo: %s." % opciones[correcta][0]
+			resultado.add_theme_color_override("font_color", Color("#a8f0a8") if i == correcta else Color("#ffc0b0"))
+			seguir.visible = true)
+	_cuerpo.add_child(resultado)
+	_cuerpo.add_child(seguir)
+	_panel.reset_size()
+	_panel.visible = true
+	get_tree().paused = true

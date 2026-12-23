@@ -43,3 +43,15 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
+
+[shader_globals]
+
+g_sol_dir={"type": "vec3", "value": Vector3(-0.59198, 0.667323, 0.452057)}
+g_sol={"type": "vec3", "value": Vector3(1, 0.87, 0.64)}
+g_cielo={"type": "vec3", "value": Vector3(0.67, 0.81, 1)}
+g_suelo={"type": "vec3", "value": Vector3(0.43, 0.3, 0.16)}
+g_niebla={"type": "vec3", "value": Vector3(0.62, 0.76, 0.87)}
+g_ajuste={"type": "vec4", "value": Vector4(2.9, 1.45, 150, 1900)}
+g_sombra_m={"type": "mat4", "value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)}
+g_sombra={"type": "sampler2D", "value": ""}
+g_con_sombra={"type": "float", "value": 0.0}

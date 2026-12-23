@@ -1,11 +1,12 @@
 extends Node
 ## Multijugador: se conecta al servidor de salas en Cloudflare y muestra a los demás jugadores.
-## Solo se comparten nombre, bando, clase, posición y animación. No hay chat libre.
+## Solo se comparten nombre, bando, clase, aspecto, posición y animación. No hay chat libre.
 ## La dirección del servidor viene en res://servidor.cfg (la escribe GitHub Actions al publicar).
 
 const ANIMS := ["Idle", "Walking_A", "Running_A", "Jump_Idle", "Hit_A", "Block", "Throw", "Spellcast_Shoot",
 	"Spellcast_Raise", "Spellcast_Long", "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal",
-	"1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab", "2H_Melee_Attack_Spin", "Sit_Floor_Down", "Sit_Floor_Idle"]
+	"1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab", "2H_Melee_Attack_Spin", "Sit_Floor_Down", "Sit_Floor_Idle", "Trepar", "Planear",
+	"Tiro_Arco", "Tiro_Arco_Alto", "Tiro_Arco_Fuerte", "Tiro_Giro", "Tiro_Giro_Largo"]
 const UNA_VEZ := ["Hit_A", "Block", "Throw", "Spellcast_Shoot", "Spellcast_Raise", "Spellcast_Long", "1H_Melee_Attack_Chop",
 	"1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab", "2H_Melee_Attack_Spin", "Sit_Floor_Down"]
 
@@ -97,6 +98,7 @@ func _enviar_estado() -> void:
 		"k": main.combate.m_activo().id if main.combate else "yo",
 		"x": snappedf(p.x, 0.01), "y": snappedf(p.y, 0.01), "z": snappedf(p.z, 0.01),
 		"r": snappedf(j.mirada(), 0.01), "a": j.anim_actual, "s": _frase, "st": _frase_n,
+		"ap": Partida.ap, "w": Partida.eq.w, "ar": Partida.eq.a,
 	}
 	ws.send_text(JSON.stringify({"t": "estado", "d": d}))
 
@@ -146,12 +148,17 @@ func _validar(d) -> Dictionary:
 	var fs = d.get("s", -1)
 	var fn = d.get("st", 0)
 	var frase := int(fs) if (typeof(fs) == TYPE_INT or typeof(fs) == TYPE_FLOAT) else -1
+	var ap = d.get("ap", {})
+	var w := str(d.get("w", ""))
+	var ar := str(d.get("ar", "ropa"))
 	return {
 		"s": frase if frase >= 0 and frase < FRASES_N else -1,
 		"st": int(fn) if (typeof(fn) == TYPE_INT or typeof(fn) == TYPE_FLOAT) else 0,
 		"n": str(d.get("n", "Jugador")).strip_edges().left(16), "b": b, "c": c,
 		"g": "f" if str(d.get("g", "m")) == "f" else "m", "k": k,
 		"pos": Vector3(nums[0], nums[1], nums[2]), "r": nums[3], "a": a if a in ANIMS else "Idle",
+		"ap": Vestuario.limpiar(ap if typeof(ap) == TYPE_DICTIONARY else {}),
+		"w": w if Datos.ARMAS.has(w) and Datos.ARMAS[w].clase == c else "", "ar": ar if Datos.ARMADURAS.has(ar) else "ropa",
 	}
 
 
@@ -161,7 +168,7 @@ func _estado_otro(id: String, datos, avisar: bool) -> void:
 	var d := _validar(datos)
 	if d.is_empty():
 		return
-	var aspecto := "%s|%s|%s|%s" % [d.b, d.c, d.g, d.k]
+	var aspecto := "%s|%s|%s|%s|%s|%s|%s" % [d.b, d.c, d.g, d.k, d.w, d.ar, d.ap]
 	var o = otros.get(id)
 	if o != null and o.aspecto != aspecto:
 		o.nodo.queue_free()
@@ -192,14 +199,10 @@ func _crear_otro(d: Dictionary, aspecto: String) -> Dictionary:
 	nodo.global_position = d.pos
 	var cuerpo := Node3D.new()
 	nodo.add_child(cuerpo)
-	var kit: Dictionary = Datos.kit(d.k, d.b, d.c, d.g)
-	var ap: AnimationPlayer = main.poner_modelo(cuerpo, kit.look, main.anim_lib)
+	var look: Dictionary = Datos.aspecto(d.b, d.c, d.g, d.ap, d.w, d.ar) if d.k == "yo" else Datos.look(d.k)
+	var ap: AnimationPlayer = main.poner_modelo(cuerpo, look)
 	ap.play("Idle")
-	var et := Label3D.new()
-	et.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	et.font_size = 40
-	et.outline_size = 10
-	et.pixel_size = 0.006
+	var et := Tema.rotulo("", 40.0)
 	et.position.y = 2.5
 	et.modulate = Datos.BANDOS[d.b].color.lightened(0.35)
 	et.no_depth_test = true

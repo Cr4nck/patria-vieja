@@ -241,11 +241,20 @@ func efecto(n: String) -> void:
 		"curar":
 			for i in 3:
 				_tocar(_tono([660, 880, 990][i], 0.2, "sine", 0.05), false, i * 0.07)
+		"picada":
+			_tocar(_tono(85, 0.3, "sawtooth", 0.08, -45), false)
+			_tocar(_tono(180, 0.16, "square", 0.05, -90), false)
 		"dolor":
 			_tocar(_tono(160, 0.15, "square", 0.05, -60), false)
 		"cofre":
 			for i in 5:
 				_tocar(_tono([392, 523, 659, 784, 1046][i], 0.16, "triangle", 0.06), false, i * 0.08)
+
+
+## Los aros del vuelo suben de nota uno tras otro.
+func aro(i: int) -> void:
+	_tocar(_tono(523.0 * pow(1.122, i), 0.16, "triangle", 0.07), false)
+	_tocar(_tono(784.0 * pow(1.122, i), 0.2, "sine", 0.04), false)
 
 
 ## Un pulso de música; devuelve cuánto dura (schedBeat en la web).
@@ -291,7 +300,7 @@ func _process(dt: float) -> void:
 			_cola.erase(c)
 			_tocar(c.s, c.musica, 0.0, c.db)
 	var p: Vector3 = main.jugador.global_position
-	var estilo := "sur" if Sur.en_sur(p.z) else "stgo"
+	var estilo := "sur" if p.z > 1500 else "stgo"
 	if estilo != _estilo:
 		_estilo = estilo
 		_pulso = 0
@@ -302,7 +311,9 @@ func _process(dt: float) -> void:
 	else:
 		_sig = _ahora + 0.1
 	# río, viento y pájaros
-	var dr := absf(p.z - (Sur.SZ - 228.0)) if estilo == "sur" else absf(p.z + 244.0)
+	var dr := absf(p.z - (Lugares.SZ - 228.0)) if estilo == "sur" else absf(p.z + 244.0)
+	if p.z < -1500 and p.x > -1500:   # el Maule y el río Claro
+		dr = maxf(0.0, minf(absf(p.z + 2848.0) - 25.0, absf(p.x + 222.0)))
 	var vr := clampf(1.0 - dr / 70.0, 0, 1) * 0.5 if Partida.sonidos else 0.0
 	var vv := (0.35 if estilo == "sur" else 0.2) if Partida.sonidos else 0.0
 	_rio.volume_db = linear_to_db(maxf(vr, 0.0001))

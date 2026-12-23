@@ -3,13 +3,7 @@ extends CanvasLayer
 ## Muestra al jugador, el objetivo de la misión, los «!», las fichas y los faroles.
 ## En el mapa grande, tocar un farol encendido te lleva hasta él (viaje rápido).
 
-const X0 := -340.0
-const Z0 := -360.0
-const LADO := 700.0      # metros que cubre la imagen del mapa
-const RES := 2.0         # metros por píxel
-
 var main
-var tex: ImageTexture
 var regiones: Array = []          # Santiago y el Wallmapu: {x0, z0, lado, res, tex, titulo}
 var mini: Control
 var grande: Control
@@ -21,14 +15,11 @@ func iniciar(m) -> void:
 	main = m
 	layer = 3
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	tex = ImageTexture.create_from_image(_dibujar_base())
-	regiones.append({"x0": X0, "z0": Z0, "lado": LADO, "res": RES, "tex": tex, "titulo": "Santiago, 1810"})
-	var s = main.sur
-	regiones.append({"x0": s.CENTRO.x - s.LADO * 0.5, "z0": s.CENTRO.y - s.LADO * 0.5, "lado": s.LADO, "res": s.LADO / s.PIX,
-		"tex": ImageTexture.create_from_image(s.imagen_mapa), "titulo": "Wallmapu, al sur del Biobío"})
-	var v = main.valpo
-	regiones.append({"x0": v.CENTRO.x - v.LADO * 0.5, "z0": v.CENTRO.y - v.LADO * 0.5, "lado": v.LADO, "res": v.LADO / v.PIX,
-		"tex": ImageTexture.create_from_image(v.imagen_mapa), "titulo": "Valparaíso, el puerto del reino"})
+	for z in [["stgo", "Santiago, 1810"], ["sur", "Wallmapu, al sur del Biobío"], ["valpo", "Valparaíso, el puerto del reino"], ["talca", "Talca y el río Maule, 1813"]]:
+		var b: Dictionary = Mundo.lugares.mapas[z[0]]
+		# la imagen es cuadrada: lo que sobra es margen
+		regiones.append({"x0": b.x0, "z0": b.z0, "lado": maxf(b.x1 - b.x0, b.z1 - b.z0), "res": 1.0 / b.s,
+			"tex": load("res://mundo/tex/mapa_%s.webp" % z[0]), "titulo": z[1]})
 	mini = Control.new()
 	mini.custom_minimum_size = Vector2(170, 170)
 	mini.size = Vector2(170, 170)
@@ -70,11 +61,13 @@ func iniciar(m) -> void:
 ## Región del mapa donde está el jugador.
 func region() -> Dictionary:
 	var p: Vector3 = main.jugador.global_position
-	match Valpo.zona(p.x, p.z):
+	match Mundo.zona_de(p.x, p.z):
 		"valpo":
 			return regiones[2]
 		"sur":
 			return regiones[1]
+		"talca":
+			return regiones[3]
 	return regiones[0]
 
 
@@ -112,12 +105,6 @@ func _process(_dt: float) -> void:
 	_btn_mapa.visible = v and not grande.visible
 	if mini.visible:
 		mini.queue_redraw()
-
-
-# ---------------------------------------------------------------- imagen base
-
-func _dibujar_base() -> Image:
-	return main.santiago.imagen_mapa
 
 
 # ---------------------------------------------------------------- dibujo
@@ -263,7 +250,7 @@ func _viajar(id: String) -> void:
 		if fa.id == id:
 			var j = main.jugador
 			var d := Vector3(fa.x + 2.5, 0, fa.z + 2.5)
-			d.y = main.altura(d.x, d.z) + 1.0
+			d.y = Mundo.suelo(d.x, d.z)
 			j.global_position = d
 			j.velocity = Vector3.ZERO
 			abrir(false)

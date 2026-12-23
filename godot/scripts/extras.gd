@@ -51,14 +51,6 @@ func _crear_cofres() -> void:
 		else:
 			main.npcs.append(g)
 		cofres.append({"i": i, "nodo": g, "tapa": tapa, "x": x, "z": z, "abierto": abierto})
-		var sb := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		var bs := BoxShape3D.new()
-		bs.size = Vector3(1.1, 0.8, 0.7)
-		cs.shape = bs
-		cs.position.y = 0.4
-		sb.add_child(cs)
-		g.add_child(sb)
 
 
 func _caja(padre: Node3D, pos: Vector3, tam: Vector3, mt: Material) -> void:
@@ -324,7 +316,7 @@ func _dibujar_tienda() -> void:
 	else:
 		for k in Datos.ARMADURAS:
 			var o: Dictionary = Datos.ARMADURAS[k]
-			if d == null and not Partida.inv.has(k):
+			if not Partida.inv.has(k) and (d == null or o.get("premio", false)):
 				continue
 			grilla.add_child(_tarjeta("a", k, o, Datos.nombre_armadura(k, Partida.bando), lvl, (ancho - 50) / grilla.columns))
 			hay = true
@@ -483,5 +475,5 @@ func abrir_encargos() -> void:
 	var t := "Bandidos que nadie ha podido detener. En el mapa están marcados con una estrella dorada. Cuando pierden, se rinden y te dan la recompensa.\n\n"
 	for b in Datos.ENCARGOS:
 		var ok: bool = Partida.encargos.has(b.id)
-		t += "[b][color=%s]%s%s[/color][/b] · Nivel %d · %d reales\n%s %s\n\n" % ["#8fd88f" if ok else "#f6d98a", "Cumplido: " if ok else "", b.n, b.nivel, b.r, b.d, {"valpo": "(Valparaíso)", "sur": "(Wallmapu)", "stgo": "(Santiago)"}[Valpo.zona(float(b.pos[0]), float(b.pos[1]))]]
+		t += "[b][color=%s]%s%s[/color][/b] · Nivel %d · %d reales\n%s %s\n\n" % ["#8fd88f" if ok else "#f6d98a", "Cumplido: " if ok else "", b.n, b.nivel, b.r, b.d, {"valpo": "(Valparaíso)", "sur": "(Wallmapu)", "stgo": "(Santiago)", "talca": "(Talca)"}[Mundo.zona_de(float(b.pos[0]), float(b.pos[1]))]]
 	main.ui.mostrar_historia("Se busca", t, Callable(), "%d de %d encargos cumplidos · Puedes hacerlos en cualquier orden" % [Partida.encargos.size(), Datos.ENCARGOS.size()])

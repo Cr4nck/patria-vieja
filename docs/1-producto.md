@@ -41,7 +41,7 @@ Un juego de aventura 3D, gratis y en el navegador, donde niños y niñas recorre
 | Versión | Estado | Regla |
 |---|---|---|
 | **Web** (`web/`, Three.js) | Completa. Es la que se juega. | Lo nuevo se hace **primero aquí**. |
-| **Godot** (`godot/`, Godot 4.8) | Va detrás de la web. | Se iguala después, copiando a la web lo más fiel posible. |
+| **Godot** (`godot/`, Godot 4.8) | Tiene el mundo, los personajes y las misiones de la web al 23-12-2026. | Se iguala después, copiando a la web lo más fiel posible. |
 
 ## Qué queda fuera (por ahora)
 

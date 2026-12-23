@@ -12,15 +12,20 @@ var descubiertos: Array = []
 var faroles: Array = []        # faroles encendidos
 var cofres: Array = []         # cofres abiertos (índices de CHESTS)
 var eq := {}                   # arma (w) y armadura (a) puestas
+var ap := {}                   # aspecto elegido: cara, pelo, piel, ropa y porte (números, como S.ap en la web)
 var inv: Array = []            # armas y armaduras que tiene
 var encargos: Array = []       # encargos «Se busca» cumplidos
 var arbol: Array = []          # habilidades aprendidas del árbol
 var puntos_extra := 0          # puntos de árbol ganados con los mitos
 var mitos: Array = []          # mitos vencidos (sus poderes)
 var ranuras_mito := ["", ""]   # poderes de mito puestos en las casillas Z y X
+var vuelos: Array = []         # vuelos de aros completados con todos los aros
+var vuelos_t := {}             # mejor tiempo de cada vuelo
 var farol_actual := ""         # donde reaparece al continuar
 # historia (mismos campos que S en la web: stage, deliv, fichas, side, sc, reales, party)
 var etapa := 0
+var pa := {"m": 0, "v": [], "voto": ""}   # misión del parlamento de Arauco (S.pa en la web)
+var ta := {"m": 0, "v": []}               # misión de Talca (S.ta en la web)
 var entregas: Array = []
 var fichas: Array = []
 var lado := 0
@@ -85,7 +90,7 @@ func guardar() -> void:
 		"version": 2, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
 		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
 		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "vp_imp": vp_imp, "vp_cajas": vp_cajas, "reales": reales, "equipo": equipo, "niveles": niveles,
-		"cofres": cofres, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
+		"pa": pa, "ta": ta, "vuelos": vuelos, "vuelos_t": vuelos_t, "cofres": cofres, "ap": ap, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
 	}))
 	guardar_ajustes()
 
@@ -140,6 +145,10 @@ func cargar(r := -1) -> bool:
 	faroles = d.get("faroles", [])
 	farol_actual = d.get("farol_actual", "")
 	etapa = int(d.get("etapa", 0))
+	var q: Dictionary = d.get("pa", {})
+	pa = {"m": int(q.get("m", 0)), "v": q.get("v", []), "voto": str(q.get("voto", ""))}
+	q = d.get("ta", {})
+	ta = {"m": int(q.get("m", 0)), "v": q.get("v", [])}
 	entregas = d.get("entregas", [])
 	fichas = d.get("fichas", []).map(func(x): return int(x))
 	lado = int(d.get("lado", 0))
@@ -148,9 +157,12 @@ func cargar(r := -1) -> bool:
 	vp_cajas = d.get("vp_cajas", []).map(func(x): return int(x))
 	reales = int(d.get("reales", 0))
 	equipo = d.get("equipo", [])
+	vuelos = d.get("vuelos", [])
+	vuelos_t = d.get("vuelos_t", {})
 	niveles = d.get("niveles", {})
 	cofres = d.get("cofres", []).map(func(x): return int(x))
 	eq = d.get("eq", {})
+	ap = Vestuario.limpiar(d.get("ap", {}))
 	inv = d.get("inv", [])
 	encargos = d.get("encargos", [])
 	arbol = d.get("arbol", [])
@@ -186,8 +198,9 @@ static func limpiar_sala(t: String) -> String:
 	return r.left(24)
 
 
-func nueva(n: String, g: String, c: String, b: String) -> void:
+func nueva(n: String, g: String, c: String, b: String, aspecto := {}, arma := "") -> void:
 	nombre = n
+	ap = Vestuario.limpiar(aspecto)
 	genero = g
 	clase = c
 	bando = b
@@ -195,6 +208,8 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	faroles = ["s_lof" if b == "mapuche" else "plaza"]   # el farol de partida ya está encendido (como en la web)
 	farol_actual = ""
 	etapa = 0
+	pa = {"m": 0, "v": [], "voto": ""}
+	ta = {"m": 0, "v": []}
 	entregas = []
 	fichas = []
 	lado = 0
@@ -205,7 +220,9 @@ func nueva(n: String, g: String, c: String, b: String) -> void:
 	equipo = []
 	niveles = {}
 	cofres = []
-	eq = {}
+	vuelos = []
+	vuelos_t = {}
+	eq = {"w": arma} if arma != "" else {}
 	inv = []
 	encargos = []
 	arbol = []
