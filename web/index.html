@@ -296,6 +296,40 @@ body.vista #hud,body.vista #lock{visibility:hidden}
 .panel :focus-visible,.libre :focus-visible,#title :focus-visible{outline:4px solid #ffe08a!important;outline-offset:2px}
 #ptsB kbd,.tops kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:4px;font:700 12px system-ui;text-align:center}.tops kbd{margin-right:6px;background:#f2ead4;color:#222}.ayk{text-align:center;margin:0}
 @media (prefers-reduced-motion:reduce){#ptsB{animation:none}}
+/* celular: a la vista solo lo que se usa al jugar; lo demás va en el Menú. --u es la escala según el alto útil */
+.desk #pInv,.desk #mMap{display:none}
+body:not(.desk){--u:clamp(.92px,.36vh,1.15px);--by:0px}
+@supports (height:1dvh){body:not(.desk){--u:clamp(.92px,.36dvh,1.15px)}}
+body:not(.desk) :is(#pReales,#pFichas,#pMap,#pHelp,#pAj,#pOn:not(.on),#bTalk,#sbar .eqg,#sbar .sq.empty,#sbar .kk,.pm.on,.pm .k,.pm .info){display:none!important}
+body:not(.desk) #mini{left:8px;top:8px;width:calc(var(--u)*86);height:calc(var(--u)*86)}
+body:not(.desk) #place{left:4px;top:calc(var(--u)*86 + 11px);width:calc(var(--u)*86 + 8px);font-size:11px;line-height:1.15}
+body:not(.desk) #mZoom{left:calc(var(--u)*86 - 14px);top:calc(var(--u)*86 - 14px);width:26px;height:26px;font-size:12px}
+body:not(.desk) #quest{left:calc(var(--u)*86 + 18px);top:8px;max-width:min(230px,30vw);padding:5px 12px 6px 9px}
+body:not(.desk) #quest .qt{font-size:13px}body:not(.desk) #quest .qo{font-size:12px;margin-top:1px}body:not(.desk) #quest .qd{font-size:11px;margin-top:1px}body:not(.desk) #quest .qs{font-size:11px;margin-top:2px}
+body:not(.desk) #topr{left:calc(var(--u)*86 + 26px + min(230px,30vw));right:8px;top:8px;gap:6px;pointer-events:none}body:not(.desk) #topr>*{pointer-events:auto}
+body:not(.desk) #topr .pill{height:44px;min-width:44px;padding:0 11px;justify-content:center;border-radius:22px;white-space:nowrap}
+#pInv{background:#a8662ae8;font-size:20px}
+body:not(.desk) #topr #party{position:static;flex-direction:row;gap:6px}
+body:not(.desk) .pm{padding:0;border:0;background:none;min-width:0}body:not(.desk) .pm img{width:44px;height:44px}
+body:not(.desk) #topr #ptsB{position:static;transform:none;height:44px;padding:0 12px;border-radius:22px;font-size:13px}#topr:has(.pm:nth-child(3)) #ptsB span{display:none}body:not(.desk) #topr #pInv{padding:0}
+@media (max-height:300px){#topr:has(.pm:nth-child(3)) #pMenu span{display:none}}
+body:not(.desk) #joy{left:calc(var(--u)*20);bottom:calc(var(--u)*14 + var(--by));width:calc(var(--u)*112);height:calc(var(--u)*112)}
+body:not(.desk) #bottom{width:clamp(150px,calc(100vw - var(--u)*420),240px);bottom:8px}
+body:not(.desk) #bottom .lv{font-size:12px;margin-bottom:2px}
+body:not(.desk) #prompt{left:50%;right:auto;top:auto;bottom:calc(46px + var(--by));transform:translateX(-50%)}
+body:not(.desk) .pr{min-height:44px;min-width:0;padding:8px 18px;border-left:0;border:2px solid #f6d98a;border-radius:22px;white-space:nowrap}body:not(.desk) .pr kbd{display:none}
+body:not(.desk) #bossbar{top:62px;width:min(300px,38vw)}
+body:not(.desk) #toasts{top:62px}
+/* botones en dos arcos alrededor de Atacar; --x y --y son el centro, medido desde la esquina de abajo a la derecha */
+body:not(.desk) #acts{right:0;bottom:var(--by);width:0;height:0}
+body:not(.desk) #sbar{left:auto;right:0;bottom:var(--by);width:0;height:0;transform:none;display:block}
+body:not(.desk) :is(#acts .ab,#sbar .sq){--d:48;position:absolute;width:calc(var(--u)*var(--d));height:calc(var(--u)*var(--d));right:calc(var(--u)*(var(--x) - var(--d)/2));bottom:calc(var(--u)*(var(--y) - var(--d)/2));border-radius:50%!important;font-size:10px}
+body:not(.desk) #acts .ab .ic{font-size:18px}body:not(.desk) #sbar .sq .ic{font-size:20px}body:not(.desk) #sbar .sq .nm{display:none}
+body:not(.desk) #acts #bAtk{--d:78;--x:52;--y:52;font-size:12px}body:not(.desk) #acts #bAtk .ic{font-size:26px}
+body:not(.desk) #acts #bJump{--x:125;--y:32}body:not(.desk) #acts #bDash{--x:115;--y:85}body:not(.desk) #acts #bBlock{--d:54;--x:69;--y:126}
+body:not(.desk) #sbar .sq[data-s="s1"]{--x:177;--y:52}body:not(.desk) #sbar .sq[data-s="s2"]{--x:163;--y:108}body:not(.desk) #sbar .sq[data-s="s3"]{--x:123;--y:149}body:not(.desk) #sbar .sq[data-s="s4"]{--x:69;--y:178}
+body:not(.desk) #menuP .box{max-width:700px}body:not(.desk) .mcol{display:grid;grid-template-columns:repeat(3,1fr);align-items:stretch}body:not(.desk) .mcol button{box-sizing:border-box;padding:4px 10px!important;display:flex;align-items:center;justify-content:center;min-height:44px}body:not(.desk) #mResume{grid-column:1/-1}
+@media (max-aspect-ratio:3/4){body:not(.desk){--u:1px;--by:52px}body:not(.desk) #topr{left:104px}body:not(.desk) #quest{left:8px;top:124px;max-width:60vw}body:not(.desk) #bottom{width:min(300px,80vw)}body:not(.desk) #prompt{bottom:calc(var(--by) + 220px)}body:not(.desk) #bossbar{top:204px;width:70vw}body:not(.desk) #toasts{top:204px}body:not(.desk) #menuP .box{max-width:400px}body:not(.desk) .mcol{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -316,7 +350,7 @@ body.vista #hud,body.vista #lock{visibility:hidden}
   <canvas id="mini" width="300" height="300"></canvas>
   <div id="place"></div>
   <div id="quest"><div class="qt" id="qt"></div><div class="qo" id="qo"></div><div class="qd" id="qd"></div><div class="qs" id="qs"></div></div>
-  <div id="topr"><div class="pill hide" id="pOn">👥 Solo tú</div><div class="pill hide" id="pSay">💬</div><div class="pill" id="pMenu">☰ Menú</div><div class="pill" id="pReales">Reales <b id="reales">0</b></div><div class="pill" id="pFichas">Fichas <b id="nf">0/6</b></div><div class="pill" id="pMap">Mapa</div><div class="pill" id="pHelp">?</div><div class="pill" id="pAj" title="Ajustes">⚙</div></div>
+  <div id="topr"><div class="pill hide" id="pOn">👥 Solo tú</div><div class="pill hide" id="pSay">💬</div><div class="pill" id="pInv" title="Inventario" aria-label="Inventario">🎒</div><div class="pill" id="pMenu">☰<span>Menú</span></div><div class="pill" id="pReales">Reales <b id="reales">0</b></div><div class="pill" id="pFichas">Fichas <b id="nf">0/6</b></div><div class="pill" id="pMap">Mapa</div><div class="pill" id="pHelp">?</div><div class="pill" id="pAj" title="Ajustes">⚙</div></div>
   <div id="mZoom" title="Acercar o alejar el minimapa">🔍</div>
   <div id="party"></div>
   <div id="labels"></div>
@@ -346,7 +380,7 @@ body.vista #hud,body.vista #lock{visibility:hidden}
 <div id="dlg" class="hide"><div class="who" id="dWho"></div><div class="role" id="dRole"></div><div class="txt" id="dTxt"></div><div class="nx">▼ toca para seguir</div></div>
 <div id="info" class="panel hide"><div class="box"><h3 id="iT"></h3><div class="sub" id="iS"></div><div id="iB"></div><button class="ok" id="iOk">Seguir</button></div></div>
 <div id="map" class="panel hide"><div class="box"><div class="mh"><b class="serif" style="font-size:20px;color:#f6d98a">Santiago, 1810</b><small id="mapHint">Toca un farol encendido para viajar</small><button class="x" id="mapX">Cerrar</button></div><canvas id="mapc" width="900" height="900"></canvas></div></div>
-<div id="menuP" class="panel hide" style="z-index:45"><div class="box"><h3>Juego en pausa</h3><div class="sub" id="mSub"></div><div class="mcol"><button class="ok" id="mResume">Seguir jugando</button><button class="opt" id="mSave">Guardar partida</button><button class="opt" id="mTree">Árbol de habilidades y poderes</button><button class="opt" id="mEquip">Inventario (armas y armaduras)</button><button class="opt" id="mKeys">Controles (cambiar teclas)</button><button class="opt" id="mGroup">Jugar en grupo y jefes de mundo</button><button class="opt" id="mAlbum">Álbum de historia</button><button class="opt" id="mHelp">Cómo se juega</button><button class="opt" id="mCred">Créditos y licencias</button><button class="opt" id="mPriv">Privacidad</button><button class="opt" id="mReglas">Reglas del juego</button><button class="opt" id="mAj">Ajustes (música, sonido, imagen)</button><div class="mrow hide"><button class="opt" id="mQ"></button><button class="opt" id="mMus"></button><button class="opt" id="mSfx"></button><button class="opt" id="mDiff"></button></div><button class="opt" id="mExit">Guardar y salir al inicio</button></div></div></div>
+<div id="menuP" class="panel hide" style="z-index:45"><div class="box"><h3>Juego en pausa</h3><div class="sub" id="mSub"></div><div class="mcol"><button class="ok" id="mResume">Seguir jugando</button><button class="opt" id="mMap">Mapa</button><button class="opt" id="mSave">Guardar partida</button><button class="opt" id="mTree">Árbol de habilidades y poderes</button><button class="opt" id="mEquip">Inventario (armas y armaduras)</button><button class="opt" id="mKeys">Controles (cambiar teclas)</button><button class="opt" id="mGroup">Jugar en grupo y jefes de mundo</button><button class="opt" id="mAlbum">Álbum de historia</button><button class="opt" id="mHelp">Cómo se juega</button><button class="opt" id="mCred">Créditos y licencias</button><button class="opt" id="mPriv">Privacidad</button><button class="opt" id="mReglas">Reglas del juego</button><button class="opt" id="mAj">Ajustes (música, sonido, imagen)</button><div class="mrow hide"><button class="opt" id="mQ"></button><button class="opt" id="mMus"></button><button class="opt" id="mSfx"></button><button class="opt" id="mDiff"></button></div><button class="opt" id="mExit">Guardar y salir al inicio</button></div></div></div>
 <div id="keysP" class="panel hide" style="z-index:47"><div class="box" style="max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h3>Controles</h3><div class="sub">Cada jugador puede elegir sus teclas</div></div><div style="display:flex;gap:6px"><button class="opt" id="kR">Restablecer</button><button class="ok" id="kX">Listo</button></div></div><div id="kB"></div></div></div>
 <div id="treeP" class="panel hide" style="z-index:46"><div class="box" style="max-width:860px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h3>Árbol de habilidades</h3><div class="sub" id="trS"></div></div><button class="ok" id="trX">Listo</button></div><div id="trB"></div></div></div>
 <div id="shopP" class="panel hide" style="z-index:46"><div class="box" style="max-width:720px"><div class="mh" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h3 id="shT"></h3><div class="sub" id="shS"></div></div><button class="xr" id="shX" aria-label="Cerrar">✕</button></div><div id="shB"></div></div></div>
@@ -3287,8 +3321,8 @@ function canLearn(br,i){const n=br.nodes[i],h=heroM();if((S.tree||[]).includes(n
 /* cuántos puntos se pueden gastar ahora mismo (0 si ninguna habilidad está al alcance todavía) */
 function porAprender(){return S.cls&&heroM()&&(TREE[S.cls]||[]).some(br=>br.nodes.some((n,i)=>canLearn(br,i)))?treePts():0;}
 /* aviso sobre la barra de habilidades mientras quede algún punto por usar */
-function updPuntos(){let el=$('ptsB');if(!el){el=document.createElement('button');el.id='ptsB';el.type='button';el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(playing&&!paused)openTree();});$('hud').append(el);}
-  const n=porAprender(),k=n?n+BIND.tree:'';if(el.dataset.k===k)return;el.dataset.k=k;el.classList.toggle('hide',!n);if(n)el.innerHTML=`<i>⬆</i>${n===1?'Tienes 1 punto':`Tienes ${n} puntos`} para mejorar${isTouch?'':` <kbd>${esc(keyName(BIND.tree))}</kbd>`}`;}
+function updPuntos(){let el=$('ptsB');if(!el){el=document.createElement('button');el.id='ptsB';el.type='button';el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(playing&&!paused)openTree();});$(isTouch?'topr':'hud').prepend(el);}
+  const n=porAprender(),k=n?n+BIND.tree:'';if(el.dataset.k===k)return;el.dataset.k=k;el.classList.toggle('hide',!n);if(n)el.innerHTML=isTouch?`<i>⬆</i>${n}<span>&nbsp;punto${n===1?'':'s'}</span>`:`<i>⬆</i>${n===1?'Tienes 1 punto':`Tienes ${n} puntos`} para mejorar <kbd>${esc(keyName(BIND.tree))}</kbd>`;}
 function openTree(){if(!playing)return;paused=true;if(document.pointerLockElement)document.exitPointerLock();S.tree=S.tree||[];drawTree();$('treeP').classList.remove('hide');}
 function drawTree(){const h=heroM(),pts=treePts();const cn=CLASSES[S.cls].n[S.fac][S.gen==='f'?1:0];const B=BLOCKS[S.cls];
   $('trS').innerHTML=`${esc(S.name)} · ${esc(cn)} · Nivel ${h?h.lvl:1} · <b style="color:#f6d98a">${pts} punto${pts===1?'':'s'} libre${pts===1?'':'s'}</b>`;
@@ -4821,9 +4855,13 @@ mapc.addEventListener('pointerdown',e=>{const r=mapc.getBoundingClientRect();con
   for(const f of FAROLES){if(!S.faroles.includes(f.id)||fzone(f)!==ZONE)continue;const [a,b]=mapXY(f.pos[0],f.pos[1]);if(Math.hypot(a-px,b-py)<22){toggleMap(false);fade(()=>{pl.x=f.pos[0]+2.2;pl.z=f.pos[1]+1.5;pl.y=H(pl.x,pl.z);pl.vy=0;});toast('Viajaste a '+f.name);return;}}});
 $('mapX').onclick=()=>toggleMap(false);$('pMap').onclick=()=>toggleMap(true);mini.onclick=()=>toggleMap(true);
 $('pHelp').onclick=()=>showHelp();
+/* celular: mochila, equipo y aviso de puntos van en la fila de arriba (ver el bloque «celular» de head.html) */
+if(isTouch)$('topr').prepend($('party'));
+$('pInv').onpointerdown=e=>{e.stopPropagation();if(playing&&!paused)openShop(null);};
+$('mMap').onclick=()=>{$('menuP').classList.add('hide');paused=false;toggleMap(true);};
 /* ---------- Menú de pausa ---------- */
 function openMenu(){if(!playing||paused)return;paused=true;refreshMenuOpts();if(document.pointerLockElement)document.exitPointerLock();
-  const F=FAC[S.fac];$('mSub').textContent=`${S.name||'Tu personaje'} · ${F.name} · ${placeName(pl.x,pl.z)}`;$('menuP').classList.remove('hide');}
+  const F=FAC[S.fac];$('mSub').textContent=`${S.name||'Tu personaje'} · ${F.name} · ${placeName(pl.x,pl.z)}${isTouch?` · ${S.reales} reales · ${S.fichas.length}/${FICHAS.length} fichas`:''}`;$('menuP').classList.remove('hide');}
 function closeMenu(){$('menuP').classList.add('hide');paused=false;if(!isTouch)$('lock').classList.remove('hide');}
 $('pMenu').onpointerdown=e=>{e.stopPropagation();openMenu();};
 $('mResume').onclick=closeMenu;
@@ -4854,7 +4892,7 @@ function exitToTitle(){playing=false;paused=false;
   beam.visible=false;glider.visible=false;pl.glide=false;pl.trepa=pl.sube=null;$('bossbar').classList.add('hide');$('lock').classList.add('hide');$('hud').classList.add('hide');
   setZone('stgo');
   S=fresh(null);spawnNPCsTitle();showContinue();$('title').classList.remove('hide');}
-function helpHTML(){return (isTouch?`<p><b>Moverse:</b> joystick a la izquierda. <b>Cámara:</b> arrastra el dedo por la pantalla.</p><p><b>⚔</b> atacar · <b>🛡</b> mantén para bloquear · casillas <b>1 2 3 4</b>: habilidad de tu clase, definitiva (se carga golpeando) y poderes de mito · <b>»</b> esquivar y correr · <b>⤒</b> saltar; otra vez en el aire, doble salto; una más, planear con el poncho. Salta contra un muro o una roca para <b>trepar</b>. Atacar en el aire es un golpe en picada.</p><p>Toca un retrato a la derecha para cambiar de personaje. <b>F</b> aparece cuando puedes hablar o abrir algo.</p>`
+function helpHTML(){return (isTouch?`<p><b>Moverse:</b> joystick a la izquierda. <b>Cámara:</b> arrastra el dedo por la pantalla.</p><p><b>⚔</b> atacar · <b>🛡</b> mantén para bloquear · botones redondos con dibujo: habilidad de tu clase, definitiva (se carga golpeando) y poderes de mito · <b>»</b> esquivar y correr · <b>⤒</b> saltar; otra vez en el aire, doble salto; una más, planear con el poncho. Salta contra un muro o una roca para <b>trepar</b>. Atacar en el aire es un golpe en picada.</p><p>Toca un retrato arriba para cambiar de personaje. Cuando puedes hablar o abrir algo, aparece un botón al centro: tócalo. Toca el mapa redondo para verlo en grande. La mochila 🎒 y el <b>☰ Menú</b> tienen todo lo demás: reales, fichas y ajustes.</p>`
   :`<p>${['up','left','down','right'].map(a=>'<kbd>'+esc(keyName(BIND[a]))+'</kbd>').join('')} moverse · <b>Mouse</b> cámara (haz clic para capturarlo) · <b>Rueda</b> acercar</p><p><kbd>${esc(keyName(BIND.atk))}</kbd> atacar · <kbd>${esc(keyName(BIND.block))}</kbd> bloquear (escudo, parada o barrera según tu clase) · <kbd>${esc(keyName(BIND.dodge))}</kbd> esquivar; mantenlo para correr</p><p><b>Habilidades:</b> <kbd>${esc(keyName(BIND.s1))}</kbd> de tu clase · <kbd>${esc(keyName(BIND.s2))}</kbd> definitiva (se carga golpeando) · <kbd>${esc(keyName(BIND.s3))}</kbd> <kbd>${esc(keyName(BIND.s4))}</kbd> poderes de mito</p><p><kbd>${esc(keyName(BIND.jump))}</kbd> saltar; otra vez en el aire, doble salto; una más, planear con el poncho. Contra un muro o una roca, <b>trepar</b>. Atacar en el aire es un golpe en picada · <kbd>${esc(keyName(BIND.talk))}</kbd> hablar y abrir · <kbd>${esc(keyName(BIND.p1))}</kbd><kbd>${esc(keyName(BIND.p2))}</kbd><kbd>${esc(keyName(BIND.p3))}</kbd> cambiar de personaje · <kbd>${esc(keyName(BIND.map))}</kbd> mapa · <kbd>${esc(keyName(BIND.tree))}</kbd> árbol de habilidades</p><p>Todas las teclas se cambian en ☰ Menú → Controles.</p>`)+`<p><b>Mundo libre:</b> el <b>armero</b> de la Plaza (o el rütrafe del lof) vende armas y armaduras. El <b>pregonero</b> tiene encargos de «Se busca»: rivales fuertes marcados con <b style="color:#ffb347">★</b> en el mapa. Mientras más lejos del centro, más fuertes los campamentos. La dificultad se cambia en el ☰ Menú.</p>`;}
 const STORY={
   patriotas:n=>`<p>Estamos en <b>Santiago de Chile, en 1810</b>. Chile todavía es una colonia del rey de España, pero el rey Fernando VII está preso de Napoleón y nadie sabe quién debe gobernar.</p><p>En las calles de tierra, los vecinos discuten: ¿y si los chilenos formamos nuestra propia <b>Junta de Gobierno</b> mientras el rey no vuelva?</p><p>Tú eres <b>${esc(n)}</b>, y te unes a los <b style="color:#f08a6a">patriotas</b>. Tu primera tarea: ayudar a reunir a los vecinos para el cabildo abierto del 18 de septiembre.</p>`,
@@ -5220,7 +5258,7 @@ function mpOther(peer,p){let o=MP.others.get(peer);const key=p.f+p.c+p.g+JSON.st
   const fresh=p.s>=0&&Date.now()-p.st<6000;o.el.querySelector('.mk').textContent=fresh?SAYS[p.s]:'';o.el.classList.toggle('talk',fresh);
   if(fresh&&o.lastSay!==p.st){o.lastSay=p.st;tone(980,.06,'triangle',.03);}}
 function mpRemove(peer){const o=MP.others.get(peer);if(!o)return;if(o.gl)scene.remove(o.gl);o.c.dispose();o.el.remove();MP.others.delete(peer);}
-function mpBadge(){const n=MP.others.size;$('pOn').textContent=n?`👥 ${n+1} en línea`:'👥 Solo tú';$('pOn').classList.toggle('on',n>0);}
+function mpBadge(){const n=MP.others.size;$('pOn').textContent=n?`👥 ${n+1}${isTouch?'':' en línea'}`:'👥 Solo tú';$('pOn').classList.toggle('on',n>0);}
 /* Fuera de Claude (GitHub Pages) se usa el servidor de salas en Cloudflare con la misma forma que "room".
    La dirección la escribe GitHub Actions al publicar. La sala se elige en la portada o con ?sala=codigo en el link. */
 const PV_SERVIDOR='__PV_SERVIDOR__';
