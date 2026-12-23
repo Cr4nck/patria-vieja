@@ -64,7 +64,7 @@ La partida `S` (ver `fresh()` en `e_game.js`):
 
 Campos que se agregan después, cuando hacen falta (por eso el código los lee con `|| valor`):
 
-- `ap`: aspecto elegido en la creación (`p` piel, `h` peinado, `c` color de pelo, `o` ojos, `b` barba, `g`, `t` tela, `e`, `w`). Cada uno es un número; **0 es el aspecto inicial**, así las partidas viejas siguen sirviendo. Se limpia con `limpiaAp()` (`c5_aspecto.js`).
+- `ap`: aspecto elegido en la creación (`p` piel, `h` peinado, `c` color de pelo, `o` ojos, `b` barba, `g`, `t` tela, `e`, `w`, y `x` personaje listo: 1 es GerD). Cada uno es un número; **0 es el aspecto inicial**, así las partidas viejas siguen sirviendo. Se limpia con `limpiaAp()` (`c5_aspecto.js`).
 - `tree`: habilidades aprendidas del árbol.
 - `myths`, `mslot`: mitos vencidos y poderes puestos en Z y X.
 - `wb`: estado de cada mito como jefe de mundo (vida, cuándo vuelve, victorias).

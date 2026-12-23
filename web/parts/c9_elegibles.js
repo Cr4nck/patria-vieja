@@ -8,7 +8,7 @@ const BASE_L={/* cara inicial por bando y género */
   mapuche_m:{piel:0xd69a6c,pelo:0x2c2426,ojos:0x3c2214,h:'melena_suelta',cara:{r:0,j:0,q:1,n:0,m:4}},
   mapuche_f:{piel:0xd4966a,pelo:0x2c2426,ojos:0x3c2214,h:'trenzas_largas',cara:{r:0,j:0,q:1,n:0,m:4}}};
 /* personajes listos: cara, pelo y ropa propios; van en S.ap.x */
-const LISTOS=[0,{n:'GerD',d:'Arquero alegre y de buena puntería. Un homenaje.',cls:'cazador',gen:'m',piel:0xdca077,pelo:0x231d20,ojos:0x3a2114,h:'chasquilla',cara:{r:1,j:0,q:1,n:2,m:5,ms:1.18}}];
+const LISTOS=[0,{n:'GerD',d:'El mejor. Arquero alegre y de buena puntería.',cls:'cazador',gen:'m',piel:0xdca077,pelo:0x231d20,ojos:0x3a2114,h:'chasquilla',cara:{r:1,j:0,q:1,n:2,m:5,ms:1.18}}];
 const baseL=(fac,gen,x)=>gen!=='f'&&LISTOS[x]||BASE_L[(fac==='mapuche'?'mapuche_':'criollo_')+(gen==='f'?'f':'m')];
 const natL=(fac,gen,x)=>{const B=baseL(fac,gen,x);return{piel:B.piel,pelo:B.pelo,ojos:B.ojos};};
 const tono=(c,k)=>k>0?new THREE.Color(c).lerp(new THREE.Color(0xffffff),k).getHex():new THREE.Color(c).multiplyScalar(1+k).getHex();
