@@ -43,6 +43,8 @@ var en_linea := false            # jugar con otros en una sala
 var musica := true
 var sonidos := true
 var vibracion := true             # vibrar el celular al recibir un golpe
+var sens := 1.0                  # sensibilidad de la cámara (0.2 a 3), como OPT.sens en la web
+var sens_mov := 1.0              # sensibilidad de la palanca para moverse (0.5 a 2), como OPT.sensMov
 var sala := ""                   # sala del multijugador ("" = sala pública «santiago»)
 
 
@@ -99,7 +101,7 @@ func guardar() -> void:
 func guardar_ajustes() -> void:
 	var f := FileAccess.open(AJUSTES, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"sala": sala, "en_linea": en_linea, "dificultad": dificultad, "calidad": calidad, "ranura": ranura, "musica": musica, "sonidos": sonidos, "vibracion": vibracion}))
+		f.store_string(JSON.stringify({"sala": sala, "en_linea": en_linea, "dificultad": dificultad, "calidad": calidad, "ranura": ranura, "musica": musica, "sonidos": sonidos, "vibracion": vibracion, "sens": sens, "sens_mov": sens_mov}))
 
 
 func _cargar_ajustes() -> void:
@@ -116,6 +118,8 @@ func _cargar_ajustes() -> void:
 	musica = bool(d.get("musica", true))
 	sonidos = bool(d.get("sonidos", true))
 	vibracion = bool(d.get("vibracion", true))
+	sens = clampf(float(d.get("sens", 1.0)), 0.2, 3.0)
+	sens_mov = clampf(float(d.get("sens_mov", 1.0)), 0.5, 2.0)
 	dificultad = str(d.get("dificultad", "normal"))
 	calidad = str(d.get("calidad", "media"))
 	ranura = clampi(int(d.get("ranura", 1)), 1, 3)

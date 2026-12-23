@@ -4694,10 +4694,11 @@ function actDown(code){
   for(let i=0;i<3;i++)if(code===BIND['p'+(i+1)]&&i!==S.active)setActive(i,true);}
 addEventListener('keyup',e=>{keys[e.code]=false;});
 const cvs=renderer.domElement;
-/* sensibilidad de la cámara: mouse en el PC, dedo en el celular */
-const sensCam=()=>clamp(+OPT.sens||1,.2,3);
-const sensFila=()=>`<div class="ajt"><div class="tt">Sensibilidad ${isTouch?'de la cámara':'del mouse'}</div><div class="rw"><span class="ic">${isTouch?'👆':'🖱'}</span><div class="sens"><input type="range" min="20" max="300" step="10" value="${Math.round(sensCam()*100)}" aria-label="Sensibilidad ${isTouch?'de la cámara':'del mouse'}"><output>${Math.round(sensCam()*100)}%</output></div></div></div>`;
-function sensLista(p){const i=p.querySelector('.sens input');i.oninput=()=>{OPT.sens=i.value/100;p.querySelector('.sens output').textContent=i.value+'%';saveOpt();};}
+/* sensibilidad: de la cámara (mouse en el PC, dedo en el celular) y, en celular, de la palanca para moverse */
+const sensCam=()=>clamp(+OPT.sens||1,.2,3),sensPal=()=>clamp(+OPT.sensMov||1,.5,2);
+const sensUna=(k,t,ic,min,max,v)=>`<div class="ajt"><div class="tt">${t}</div><div class="rw"><span class="ic">${ic}</span><div class="sens"><input type="range" data-sens="${k}" min="${min}" max="${max}" step="10" value="${Math.round(v*100)}" aria-label="${t}"><output>${Math.round(v*100)}%</output></div></div></div>`;
+const sensFila=()=>sensUna('sens',`Sensibilidad ${isTouch?'de la cámara':'del mouse'}`,isTouch?'👆':'🖱',20,300,sensCam())+(isTouch?sensUna('sensMov','Sensibilidad al moverse','🕹',50,200,sensPal()):'');
+function sensLista(p){p.querySelectorAll('[data-sens]').forEach(i=>i.oninput=()=>{OPT[i.dataset.sens]=i.value/100;i.nextElementSibling.textContent=i.value+'%';saveOpt();});}
 /* al cerrar una ventana se vuelve a tomar el mouse, sin otro clic; si el navegador no deja, queda el aviso */
 let estabaPaus=false,abreT=0;
 function tomarMouse(){if(estabaPaus&&!paused&&!isTouch&&!mouseLocked){const avisa=()=>{if(!mouseLocked&&playing&&!paused)$('lock').classList.remove('hide');};try{const r=cvs.requestPointerLock?.();if(r&&r.catch)r.catch(avisa);}catch(e){avisa();}}estabaPaus=paused;}
@@ -4714,7 +4715,7 @@ const J=$('joy'),K=$('knob');
 J.addEventListener('pointerdown',e=>{joy.id=e.pointerId;const r=J.getBoundingClientRect();joy.ox=r.left+r.width/2;joy.oy=r.top+r.height/2;J.setPointerCapture(e.pointerId);moveJoy(e);});
 J.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)moveJoy(e);});
 const endJoy=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;K.style.transform='';}};J.addEventListener('pointerup',endJoy);J.addEventListener('pointercancel',endJoy);
-function moveJoy(e){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const d=Math.hypot(dx,dy),m=52;if(d>m){dx*=m/d;dy*=m/d;}joy.x=dx/m;joy.y=dy/m;K.style.transform=`translate(${dx}px,${dy}px)`;}
+function moveJoy(e){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const d=Math.hypot(dx,dy),m=52,f=d?Math.min(1,d/m*sensPal())/d:0;joy.x=dx*f;joy.y=dy*f;if(d>m){dx*=m/d;dy*=m/d;}K.style.transform=`translate(${dx}px,${dy}px)`;}
 cvs.addEventListener('pointerdown',e=>{if(!isTouch||!playing)return;look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;look.sx=e.clientX;look.sy=e.clientY;look.t=performance.now();});
 addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const s=sensCam();camS.yaw-=(e.clientX-look.x)*.006*s;camS.pitch=clamp(camS.pitch+(e.clientY-look.y)*.005*s,-.25,1.25);look.x=e.clientX;look.y=e.clientY;});
 addEventListener('pointerup',e=>{if(e.pointerId===look.id){look.id=null;}});
