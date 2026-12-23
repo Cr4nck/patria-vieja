@@ -15,8 +15,7 @@ for(const h of HOUSES)if(h.moj!==undefined){const c=Math.cos(h.ry),s=Math.sin(h.
 cajaT(-39.6,0,3,44,14.4);cajaT(-39.4,0,2.8,13.6,17,2.5,'x');cajaT(-43.3,-14.5,6.2,6.2,20,3);cajaT(-61.2,0,39.5,16,16.2,4);cajaT(-61.2,-14.6,39.5,13.2,10.4,2.3);cajaT(-61.2,14.6,39.5,13.2,10.4,2.3);   // Catedral
 cajaT(-17.5,-43.7,11,11,8.2,2.4);cajaT(-3,-43.7,18,11,10.7);cajaT(-3,-43.9,17.4,8.6,10.7,2.1);cajaT(-3,-38.1,18,.6,11.8);cajaT(-3,-40.9,4.8,4.8,18);cajaT(14.5,-43.7,17,11,9.4,2.4);   // palacio, Real Audiencia y Cabildo
 cajaT(-18.75,-60.1,8.5,21.8,5.6,2,'z');cajaT(18.75,-60.1,8.5,21.8,5.6,2,'z');cajaT(0,-77,46,12,5.6,2.4);cajaT(60,39.3,5,5.4,8.4,2.4,'z');   // patios de atrás y portada de la Casa Colorada
-cajaT(-120,48,30,22,12,4);cajaT(-180,180,45,45,14.2);cajaT(-180,202.6,14,2,15.5,3.5);                          // Consulado y Moneda
-for(const [x,z,s] of [[60,-113.5,1],[60,66.5,1],[60,126.5,1],[30,272,-1]]){cajaT(x,z,14,30,12,5,'z');cajaT(x,z+15.5*s,16,2,15,4);cajaT(x-9*s,z+13*s,7,7,25);}   // iglesias
+for(const q of ALTOS)cajaT(...q);   // iglesias, Consulado y La Moneda: los techos salen de b7_edificios.js
 /* Valparaíso: casas de los cerros (giradas y con base en la ladera), bodegas, La Matriz, castillo y barcos */
 for(const h of VHOUSES)cajaT(h.x,h.z,h.w,h.d,h.base+h.alto,h.th,'x',h.ry);
 {const y=H(ADUANA.x,ADUANA.z);cajaT(ADUANA.x,ADUANA.z,31,13,y+6,3);}

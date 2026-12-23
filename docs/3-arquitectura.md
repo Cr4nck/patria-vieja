@@ -69,7 +69,7 @@
 | `d3_extra.js` | Teclas configurables, bloqueo, árbol de habilidades, maestros, mitos (`WBOSS`). |
 | `d4_parlamento.js` | Misión «El parlamento de Arauco» (1814, solo mapuche): personas, voces, decisión y objetivo. El lugar (`ARAUCO`) está en `b2_sur.js`. |
 | `b4_entorno.js` | Barrios de Santiago con sus casas, suelo, cosas y luz; árboles, pasto y luz de las tres zonas. Va después de los datos. |
-| `b7_edificios.js` | Edificios de Santiago con forma: casas de adobe con puertas y ventanas hundidas, techos de teja, y los edificios grandes de la Plaza de Armas y la Casa Colorada. Va justo después de `b4_entorno.js`, que elige modelo, colores y alto de cada casa. Si cambias el alto de un edificio, cambia también su caja en `e2_movimiento.js`. |
+| `b7_edificios.js` | Edificios de Santiago con forma: casas de adobe con puertas y ventanas hundidas, techos de teja, y los edificios grandes de la Plaza de Armas, la Casa Colorada, las iglesias (Santo Domingo, La Merced, San Agustín y San Francisco), el Consulado y La Moneda. Su lista `ALTOS` dice qué techos se trepan; la usa `e2_movimiento.js`. Va justo después de `b4_entorno.js`, que elige modelo, colores y alto de cada casa. Si cambias el alto de un edificio, cambia también su caja en `e2_movimiento.js`. |
 | `b5_aire.js` | Rayos de sol entre los árboles y polen que flota. |
 | `b6_fluidez.js` | Junta las cosas quietas de cada zona para dibujar menos veces, y esconde las cosas chicas que están lejos. Va después de todo lo que arma el mundo. **Lo que se mueva dentro de una zona necesita `userData.vivo=1`**, o queda pegado en su lugar. |
 | `e_game.js` | Estado de la partida (`S`), bucle del juego, combate, historia, sonido. |

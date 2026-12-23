@@ -137,31 +137,11 @@ for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.2
 
 /* ---------- Edificios importantes ---------- */
 const LANDMARKS=[];
-function church(x,z,ry,name,col=0xf1eadb){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
-  const wm=new THREE.MeshStandardMaterial({color:col,roughness:.85});
-  box(14,12,30,wm,0,0,0,g);gable(31,5,14.8,M.roof,0,12,0,g,Math.PI/2);
-  box(16,15,2,wm,0,0,15.5,g);gable(16,4,2,wm,0,15,15.5,g);box(4,7,.4,M.wood,0,0,16.6,g);
-  box(6.5,24,6.5,wm,-9,0,13,g);box(7,1,7,M.stoneP,-9,24,13,g);box(5,5,5,wm,-9,25,13,g);pyramid(5.6,5,M.roof,-9,30,13,g);
-  const bell=new THREE.Mesh(new THREE.SphereGeometry(.9,10,8,0,6.3,0,1.7),M.gold);bell.position.set(-9,26.6,15.6);g.add(bell);
-  const cr=box(.25,2.2,.25,M.iron,-9,35,13,g);box(1.4,.25,.25,M.iron,-9,36.2,13,g);
-  LANDMARKS.push({x,z,name});return g;}
 (function landmarks(){
-  // La Catedral, la Real Audiencia, el Cabildo, el Portal de Sierra Bella y la Casa Colorada se dibujan en b7_edificios.js
+  // La Catedral, la Real Audiencia, el Cabildo, el Portal de Sierra Bella, la Casa Colorada, las iglesias, el Consulado y La Moneda se dibujan en b7_edificios.js
   LANDMARKS.push({x:-40,z:0,name:'Catedral (en construcción)'},{x:-3,z:-42,name:'Real Audiencia'},{x:14.5,z:-42,name:'Cabildo'},{x:0,z:41,name:'Portal de Sierra Bella'},{x:60,z:41,name:'Casa Colorada'});
-  // Consulado (calle Compañía)
-  {const g=new THREE.Group();g.position.set(-120,0,48);scene.add(g);box(30,12,22,M.white,0,0,0,g);gable(30.6,4,23,M.roof,0,12,0,g);
-    for(let k=0;k<6;k++)box(1.2,12,1,M.stoneP,-12.5+k*5,0,-11.3,g);gable(14,3.5,1.4,M.stoneP,0,12,-11.4,g);box(3,6,.4,M.wood,0,0,-11.4,g);
-    for(let k=0;k<5;k++)box(1.6,2.6,.3,M.dark,-10+k*5,7,-11.2,g);
-    LANDMARKS.push({x:-120,z:38,name:'Real Tribunal del Consulado'});}
-  // La Moneda (Toesca, 1805)
-  {const g=new THREE.Group();g.position.set(-180,0,180);scene.add(g);box(44,13,44,M.white,0,0,0,g);box(45,1.2,45,M.stoneP,0,13,0,g);
-    box(14,15.5,2,M.white,0,0,22.6,g);gable(15,3.5,2,M.white,0,15.5,22.6,g);for(let k=0;k<4;k++)cyl(.6,.6,13,M.stoneP,-4.5+k*3,0,24,g);
-    for(let k=0;k<12;k++){if(Math.abs(-20+k*3.6)<8)continue;box(1.4,2.4,.3,M.dark,-20+k*3.6,3,22.1,g);box(1.4,2.4,.3,M.dark,-20+k*3.6,8.5,22.1,g);}
-    box(3.4,5,.4,M.wood,0,0,23.4,g);
-    const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.7),new THREE.MeshStandardMaterial({color:0xf3f0e6,side:THREE.DoubleSide}));flag.position.set(1.4,22,22.6);g.add(flag);cyl(.08,.08,4.5,M.iron,0,18.5,22.6,g);
-    LANDMARKS.push({x:-180,z:205,name:'Real Casa de Moneda'});}
-  church(60,-113.5,0,'Iglesia de Santo Domingo');church(60,66.5,0,'Iglesia de La Merced',0xf0e2c8);church(60,126.5,0,'Iglesia de San Agustín',0xe8dcc8);
-  church(30,272,Math.PI,'Iglesia de San Francisco',0xd8a07a);RECTS.push([20,254,40,290]);
+  LANDMARKS.push({x:-120,z:38,name:'Real Tribunal del Consulado'},{x:-180,z:205,name:'Real Casa de Moneda'},{x:60,z:-113.5,name:'Iglesia de Santo Domingo'},{x:60,z:66.5,name:'Iglesia de La Merced'},{x:60,z:126.5,name:'Iglesia de San Agustín'},{x:30,z:272,name:'Iglesia de San Francisco'});
+  RECTS.push([17,254,44,290]);   // San Francisco no está dentro de una manzana
   // Puente de Cal y Canto (11 arcos)
   {const zm=(RIVER.z0+RIVER.z1)/2,len=RIVER.z1-RIVER.z0+16;const geo=new THREE.BoxGeometry(10,1,1,1,1,60);const p=geo.attributes.position;
     for(let i=0;i<p.count;i++){const z=p.getZ(i)*len+zm;p.setZ(i,z);p.setY(i,p.getY(i)*1.2+bridgeH(-30,z)-.6);}geo.computeVertexNormals();
