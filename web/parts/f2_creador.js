@@ -1,5 +1,5 @@
 /* =========================================================
-   TU PERSONAJE EN GRANDE: menú de inicio, creación de personaje e inventario.
+   TU PERSONAJE EN GRANDE: menú de inicio (f3_inicio.js), creación de personaje e inventario.
    Los tres usan la misma VISTA: el personaje en el MIRADOR (c8_mirador.js), un paisaje aparte del mundo del juego,
    con su propia cámara corrida para dejar lugar al panel. Mientras está abierta, el mundo no se dibuja.
    ========================================================= */
@@ -81,7 +81,7 @@ $('cDado').onclick=()=>{const az=n=>Math.floor(Math.random()*n),a=CR.ap;if(!CR.e
   a.b=CR.gen==='m'&&az(3)===0?1+az(2):0;tone(700,.06);setTimeout(()=>tone(930,.08),70);drawCreate();if(CR.editar)vestirVista();else ponerVista(crDef());};
 $('cBack').onclick=()=>{$('create').classList.add('hide');if(CR.editar){VISTA.cerca=0;vestirVista(aspectoYo());drawPerfil();$('perfP').classList.remove('hide');VISTA.panel=$('perfB');VISTA.abajo=null;return;}cerrarVista();$('title').classList.remove('hide');showNew(true);};
 $('cGo').onclick=()=>{if(CR.editar){S.ap=limpiaAp(CR.ap);save();buildHero();tone(880,.1);$('cBack').onclick();return;}
-  let n=$('cName').value.trim().slice(0,18);if(!n)n=CLASSES[CR.cls].n[CR.fac][CR.gen==='f'?1:0];tone(659,.12);const o={name:n,gen:CR.gen,cls:CR.cls,ap:limpiaAp(CR.ap),eq:{w:CR.w,a:'ropa'},inv:[...new Set([CR.w,'ropa'])]};cerrarVista();startGame(CR.fac,false,o);};
+  let n=$('cName').value.trim().slice(0,18);if(!n)n=CLASSES[CR.cls].n[CR.fac][CR.gen==='f'?1:0];tone(659,.12);const o={name:n,gen:CR.gen,cls:CR.cls,ap:limpiaAp(CR.ap),eq:{w:CR.w,a:'ropa'},inv:[...new Set([CR.w,'ropa'])]};cerrarVista();modo(PV_INVITA,PV_MODO.sala);startGame(CR.fac,false,o);};
 $('cName').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.target.blur();if(!isTouch)$('cGo').click();}});
 girable($('create'));
 
@@ -137,19 +137,3 @@ function drawPerfil(){const m0=S.party.find(m=>m.id==='yo')||S.party[0],w=wpn(),
       const mv=ev=>{if(!g&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>8){g=document.createElement('div');g.className='ghost';g.innerHTML=`<img src="${foto(k,id)}" width="72" alt="">`;document.body.append(g);cs.classList.add('drop');}if(g){g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';}};
       const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(!g)return;g.remove();cs.classList.remove('drop');const r=cs.getBoundingClientRect();if(Math.hypot(ev.clientX-(r.left+r.right)/2,ev.clientY-(r.top+r.bottom)/2)<90)poner(k,id);};addEventListener('pointermove',mv);addEventListener('pointerup',up);};});}
 $('pfX').onclick=closePerfil;$('pfA').onclick=()=>openAspecto();girable($('perfP'));
-
-/* ---------- Menú de inicio: eliges tu partida y ves a tu personaje ---------- */
-let ELEGIDA=0;
-function showContinue(){const el=$('cont'),slots=[1,2,3].map(loadSlot);
-  if(!slots.some(Boolean)){SLOT=1;el.classList.add('hide');if(VISTA.on)cerrarVista();showNew(true);return;}
-  if(!slots[ELEGIDA-1])ELEGIDA=slots[SLOT-1]?SLOT:slots.findIndex(Boolean)+1;showNew(false);
-  const d=slots[ELEGIDA-1],cl=x=>CLASSES[x.cls].n[x.fac][x.gen==='f'?1:0];
-  el.innerHTML=`<div class="par">${slots.map((x,i)=>x?`<button class="pa${i+1===ELEGIDA?' on':''}" data-s="${i+1}" style="--c:${FAC[x.fac].color}"><b>${esc(x.name||'Tu personaje')}</b><span>${esc(cl(x))} · Nivel ${x.party[0].lvl}</span><small>${esc(FAC[x.fac].name)}</small></button>`:`<button class="pa nu" data-n="${i+1}"><b>+ Nueva partida</b></button>`).join('')}</div>
-    <button class="jugar" id="tJugar">Jugar</button><button class="borra" id="tBorra">Borrar a ${esc(d.name||'tu personaje')}</button>`;
-  if(VISTA.on!=='titulo'){VISTA.giro=.12;VISTA.cerca=VISTA.k=0;}else VISTA.ch.dispose(),VISTA.ch=null;verVista('titulo',d.fac,aspectoDe(d),$('cont'));
-  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(+b.dataset.s===ELEGIDA)return;ELEGIDA=+b.dataset.s;tone(620,.05,'triangle',.04);showContinue();});
-  el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{SLOT=+b.dataset.n;tone(523,.1);showNew(true);});
-  $('tJugar').onclick=()=>{const d=loadSlot(ELEGIDA);if(!d)return;SLOT=ELEGIDA;tone(659,.1);cerrarVista();S=Object.assign(fresh(d.fac),d);startGame(d.fac,true);};
-  $('tBorra').onclick=e=>{const x=e.target;if(!x.dataset.arm){x.dataset.arm=1;x.textContent='¿Seguro? Toca otra vez para borrar';return;}try{localStorage.removeItem('pv3d-save-'+ELEGIDA);}catch(er){}ELEGIDA=0;showContinue();};}
-function showNew(v){$('title').classList.toggle('choosing',v);$('title').classList.toggle('heroe',!v);$('newWrap').classList.toggle('hide',!v);$('newNote').classList.add('hide');$('newBack').classList.toggle('hide',!v||!anySlot());$('cont').classList.toggle('hide',v);if(v&&VISTA.on==='titulo')cerrarVista();}
-$('newBack').onclick=()=>showContinue();girable($('title'));

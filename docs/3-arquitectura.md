@@ -80,7 +80,8 @@
 | `e2_movimiento.js` | Movimiento libre: doble salto, trepar, techos (`cajaT`), planear, viento (`VIENTOS`) y vuelos de aros (`VUELOS`, uno por zona). |
 | `e3_habilidades.js` | Efectos de habilidades y ataques en movimiento. |
 | `f_ui.js` | HUD, menús, guardado y ranuras. |
-| `f2_creador.js` | Menú de inicio, creación de personaje e inventario con el personaje en grande. |
+| `f2_creador.js` | Creación de personaje e inventario con el personaje en grande. |
+| `f3_inicio.js` | Menú de inicio, ficha del jugador con medallas, personajes guardados y «Con amigos». |
 | `g_multi.js` | Multijugador (salas). |
 | `h_jefes.js` | Ajustes de jefes y mitos (más desafiantes). |
 | `i_teclado.js` | Menús sin mouse (flechas, Enter, números). |

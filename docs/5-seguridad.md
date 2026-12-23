@@ -7,7 +7,7 @@ Los jugadores son **niños**. La regla de oro: **no pedir, no guardar y no mostr
 | Quién | Cómo entra | Qué puede hacer |
 |---|---|---|
 | **Cualquier jugador** | Abre el link. Sin cuenta, sin contraseña, sin correo. | Jugar solo, o entrar a una sala en línea. |
-| **Jugador en sala pública** (`santiago`) | Elige «Jugar en línea» sin código. | Ver a otros jugadores de esa sala y mandar frases rápidas. |
+| **Jugador en sala pública** (`santiago`) | Elige «Con amigos» y «Ir a la sala pública». | Ver a otros jugadores de esa sala y mandar frases rápidas. |
 | **Jugador en sala privada** | Usa un código (o un link `?sala=codigo`). | Lo mismo, pero solo con quienes tengan el mismo código. |
 | **Josi (dueño)** | GitHub (`Cr4nck`) y su cuenta de Cloudflare. | Cambiar el código, publicar, administrar el servidor. |
 | **IA (Claude u otra)** | Solo por el repositorio, en una rama, con pull request. | Proponer cambios. **No publica en `main` sin permiso de Josi.** |

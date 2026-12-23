@@ -43,7 +43,7 @@ cd web && python3 -m http.server 8000
 ```
 
 - Probar también con la vista de celular del navegador (acostado, 854×480 aprox.).
-- Para probar en línea, abrir dos pestañas con `?sala=prueba` (necesita la dirección del servidor; en local no está, así que el botón «Jugar en línea» no aparece).
+- Para probar en línea, abrir dos pestañas con `?sala=prueba` (necesita la dirección del servidor; en local no está, así que el botón «Con amigos» no aparece).
 - Con Playwright (ya instalado en el entorno de Claude) se puede abrir la página sin ventana, sacar captura y leer los errores de la consola.
 
 ## Pruebas que ya existen
@@ -55,6 +55,8 @@ cd web && python3 -m http.server 8000
 - **Fluidez:** `bash pruebas/fluidez/build.sh` arma en `pruebas/fluidez/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`). Muestra los cuadros por segundo; el botón «Medir» recorre 5 lugares y compara los dos. No guarda partidas.
 
 - **Pantalla en celular:** `bash pruebas/pantalla/build.sh` arma en `pruebas/pantalla/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`), con una partida recién empezada y otra avanzada. No guarda partidas.
+
+- **Inicio y ficha:** `bash pruebas/interfaz/build.sh` arma en `pruebas/interfaz/sale/` el juego de esta rama con dos personajes de ejemplo para mirar el inicio, la ficha, los personajes y «Con amigos». No guarda partidas.
 
 - **Edificios:** `bash pruebas/edificios/build.sh` arma en `pruebas/edificios/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`), con un botón para ir a 13 lugares de Santiago. No guarda partidas.
 
@@ -79,7 +81,7 @@ Revisar: sala llena a los 40, mensajes de más de 2 KB ignorados, nombres de sal
 
 - Revisar que la acción **Publicar juego** terminó en verde (pestaña *Actions* en GitHub).
 - Abrir https://cr4nck.github.io/patria-vieja/ y `/godot/` en un celular real.
-- Probar «Jugar en línea» con dos aparatos en la misma sala.
+- Probar «Con amigos» con dos aparatos en la misma sala.
 
 ## Pruebas automáticas que convendría agregar
 

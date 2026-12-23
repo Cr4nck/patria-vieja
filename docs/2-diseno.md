@@ -65,6 +65,10 @@ Las dos versiones usan las mismas piezas, en el mismo lugar:
 - **Tarjetas:** fondo oscuro semitransparente, esquinas redondeadas (10 a 14 px) y una franja de color arriba (`--c`) con el color del bando.
 - **Marcas sobre personajes:** «!» dorado = tiene misión; estrella = encargo «Se busca».
 
+- **Inicio:** el personaje al centro y pocas cosas: su nombre con la barra de nivel (abre la ficha), **Jugar** (dorado, con la misión que sigue), **Con amigos** (verde) y cuatro accesos con dibujo: Álbum, Personajes, Ajustes y Ayuda. Botones con volumen (luz arriba y borde grueso abajo), un color por cosa.
+- **Hoja** (`#hojaP`): panel al lado del personaje con encabezado de color y un alero de tejas. La usan la ficha, los personajes guardados y jugar con amigos.
+- **Ficha del jugador:** nivel, medallas con forma de escarapela, números de la aventura, mitos, lo que lleva puesto y su equipo. Se calcula de la partida guardada; no se comparte ni sale del aparato.
+- **Dibujos de los botones:** hechos en el código (`DIB` en `f3_inicio.js`), no emojis.
 - **Inicio, creación e inventario:** el personaje en grande sobre un paisaje propio del sur (araucarias, volcán, salto de agua) y el panel al lado.
 - **Pie de la portada:** enlaces a Privacidad y Reglas del juego.
 
