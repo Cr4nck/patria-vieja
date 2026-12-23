@@ -101,10 +101,11 @@ function setActive(i,fx){if(!S.party[i]||S.party[i].hp<=0)return false;const old
   if(fx){burst(pl.x,pl.y+1,pl.z,0xfff0b0,14,3,.5);tone(740,.1,'triangle',.05);}refreshParty();refreshSkills();return true;}
 function spawnNPCs(){npcs.forEach(n=>n.c.dispose());npcs=[];
   for(const d of NPCS){if(d.only&&d.only!==S.fac)continue;if(d.join&&S.party.some(m=>m.id===d.id))continue;
-    const c=new Char(d.look);const [x,z]=d.pos;c.g.position.set(x,H(x,z),z);c.play(d.id==='vendedora'||d.id==='lavandera'?'Unarmed_Idle':'Idle');c.mixer.update(rnd()*3);
+    if(d.si&&!d.si())continue;ponNPC(d);}}
+function ponNPC(d){const c=new Char(d.look);const [x,z]=d.pos;c.g.position.set(x,H(x,z),z);c.play(d.id==='vendedora'||d.id==='lavandera'?'Unarmed_Idle':'Idle');c.mixer.update(rnd()*3);
     const el=document.createElement('div');el.className='lbl';el.innerHTML=`<span class="mk"></span>${esc(d.name)}<em>${esc(d.role)}</em>`;$('labels').append(el);
     const n={d,c,x,z,el,mk:el.querySelector('.mk')};n.face=Math.atan2(-x*.0001+(d.id==='mapuche'?1:0),1);npcs.push(n);
-    c.g.rotation.y=d.face??faceToStreet(x,z);CIRC.push([x,z,.5]);n.circ=CIRC[CIRC.length-1];}}
+    c.g.rotation.y=d.face??faceToStreet(x,z);CIRC.push([x,z,.5]);n.circ=CIRC[CIRC.length-1];}
 function faceToStreet(x,z){if(Math.abs(x)<HB&&Math.abs(z)<HB)return Math.atan2(-x,-z);const sx=Math.round((x-30)/P)*P+30,sz=Math.round((z-30)/P)*P+30;if(Math.abs(x-sx)<Math.abs(z-sz))return x<sx?Math.PI/2:-Math.PI/2;return z<sz?0:Math.PI;}
 function removeNPC(id){const k=npcs.findIndex(n=>n.d.id===id);if(k<0)return;const n=npcs[k];n.c.dispose();n.el.remove();const ci=CIRC.indexOf(n.circ);if(ci>=0)CIRC.splice(ci,1);npcs.splice(k,1);}
 function spawnWalkers(){walkers.forEach(w=>w.c.dispose());walkers=WALKERS.map((p,i)=>{const c=new Char(Object.assign({h:1.62+rnd()*.2},p[2]||WALK_LOOKS[i%WALK_LOOKS.length]));const t=rnd();const w={c,a:p[0],b:p[1],t,dir:rnd()>.5?1:-1,sp:1.3+rnd()*.4};c.play('Walking_A');return w;});}
@@ -211,6 +212,7 @@ function foeDown(f){f.state='down';f.t=0;f.c.play('Sit_Floor_Down',{once:true});
   if(f.camp)f.camp.alive--;
   if(f.world)wbDown(f);
   if(f.talca)talcaCae(f);
+  if(f.pa)paCae(f);
   if(f.spar){gainXP(f.lvl*30);setTimeout(()=>flashBanner('¡Buen entrenamiento!','Ganaste experiencia extra'),600);}
   if(f.elite&&!f.elite.world&&!S.bounties.includes(f.elite.id)){const b=f.elite;S.bounties.push(b.id);setTimeout(()=>{S.reales+=b.r;gainXP(b.lvl*40);flashBanner('¡Encargo cumplido!',`${b.name} se rindió · +${b.r} reales`);SFX.lvl();refreshParty();save();},900);}
   if(f.boss&&S.stage===6){$('bossbar').classList.add('hide');setTimeout(()=>{S.stage=7;flashBanner('¡Victoria!',f.name+' se rindió');SFX.lvl();gainXP(300);S.reales+=150;toast('Vuelve con '+FAC[S.fac].giverName);refreshQuest();save();},1800);}
@@ -289,6 +291,7 @@ function interact(){if(paused)return;const t=interactTarget();if(!t)return;
     S.party.forEach(m=>m.hp=maxHp(m));refreshParty();SFX.heal();S.pos=[pl.x,pl.z+1.5,pl.face];save(true);toast('Partida guardada. Tu equipo recuperó toda la vida');}}
 function openLid(c){let t=0;const iv=setInterval(()=>{t+=.05;c.lid.rotation.x=-1.9*Math.min(1,t);if(t>=1)clearInterval(iv);},16);}
 function talk(n){const d=n.d,F=FAC[S.fac];const c=n.c;c.g.rotation.y=Math.atan2(pl.x-n.x,pl.z-n.z);c.play('Interact',{once:true});
+  if(hablaPa(d))return;
   if(d.id===F.giver){
     if(S.stage===0)return openDlg(d,F.lines[0],()=>{S.stage=1;refreshQuest();save();});
     if(S.stage===1)return openDlg(d,['Todavía faltan entregas. Revisa tu misión, arriba a la izquierda.']);
@@ -323,7 +326,7 @@ function travelTo(dest,desde){paused=true;fade(()=>{const p=dest==='talca'?[0,TZ
 function addMember(id,npc){if(S.party.some(m=>m.id===id))return;const lvl=Math.max(2,...S.party.map(m=>m.lvl));S.party.push(newMember(id,lvl));ensurePartyChars();
   if(npc)removeNPC(id);else removeNPC(id);burst(pl.x,pl.y+1,pl.z,0xffe08a,20,3,.9);SFX.lvl();
   toast(`${nm(id)} se une a tu equipo. Cámbialo con la tecla ${S.party.length} o tocando su retrato`);refreshParty();}
-function questTarget(){if(ZONE==='talca'){const m=talcaMeta();if(m){m.tal=1;return m;}}const F=FAC[S.fac];const g=NPCS.find(n=>n.id===F.giver);
+function questTarget(){if(ZONE==='talca'){const m=talcaMeta();if(m)return m;}const pm=paMeta();if(pm)return pm;const F=FAC[S.fac];const g=NPCS.find(n=>n.id===F.giver);
   if(S.stage===0||S.stage===2||S.stage===4)return{x:g.pos[0],z:g.pos[1],name:g.name};
   if(S.stage===1){let best=null,bd=1e9;for(const id of F.helpers){if(S.deliv.includes(id))continue;const n=NPCS.find(q=>q.id===id);const d=Math.hypot(n.pos[0]-pl.x,n.pos[1]-pl.z);if(d<bd){bd=d;best={x:n.pos[0],z:n.pos[1],name:n.name};}}return best;}
   if(S.stage===3)return{x:F.fight[0],z:F.fight[1],name:F.foe+'es'};

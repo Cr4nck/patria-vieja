@@ -50,6 +50,14 @@ cd web && python3 -m http.server 8000
 
 - **Movimiento:** `bash pruebas/movimiento/build.sh` arma una copia del juego en `pruebas/movimiento/sale/` que parte al pie del cerro Santa Lucía con una lista de cosas para probar. No guarda partidas.
 
+- **Parlamento de Arauco:** `bash pruebas/parlamento/build.sh` arma una copia en `pruebas/parlamento/sale/` que parte en el lof, con la historia principal terminada. Guarda aparte.
+
+- **Fluidez:** `bash pruebas/fluidez/build.sh` arma en `pruebas/fluidez/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`). Muestra los cuadros por segundo; el botón «Medir» recorre 5 lugares y compara los dos. No guarda partidas.
+
+- **Pantalla en celular:** `bash pruebas/pantalla/build.sh` arma en `pruebas/pantalla/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`), con una partida recién empezada y otra avanzada. No guarda partidas.
+
+- **Edificios:** `bash pruebas/edificios/build.sh` arma en `pruebas/edificios/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`), con un botón para ir a 13 lugares de Santiago. No guarda partidas.
+
 ## Probar Godot
 
 - Abrir `godot/project.godot` con Godot 4.8 y apretar *Play*.

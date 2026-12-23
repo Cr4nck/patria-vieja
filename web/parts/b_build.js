@@ -60,7 +60,10 @@ const waterMat=new THREE.ShaderMaterial({uniforms:{t:WIND,sunDir:{value:SUN}},tr
     vec3 c=mix(vec3(.05,.34,.42),vec3(.32,.66,.80),fr*.8+.05);
     float sp=pow(max(dot(reflect(-sunDir,n),v),0.),90.);c+=vec3(1.,.95,.8)*sp*2.2;
     c+=vec3(.9)*smoothstep(.93,1.,w)*.25;
-    gl_FragColor=vec4(c,.93);}`});
+    gl_FragColor=vec4(c,.93);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`});
 {const r=new THREE.Mesh(new THREE.PlaneGeometry(1200,RIVER.z1-RIVER.z0+4),waterMat);r.rotation.x=-Math.PI/2;r.position.set(0,-.7,(RIVER.z0+RIVER.z1)/2);scene.add(r);
  const ac=new THREE.Mesh(new THREE.PlaneGeometry(460,1.6),waterMat);ac.rotation.x=-Math.PI/2;ac.position.set(-30,.04,225.1);scene.add(ac);}
 
@@ -101,10 +104,12 @@ for(const i of BI)for(const j of BJ){const k=i+','+j,sp=SPECIAL[k];if(sp==='plaz
 // casas del lado sur de La Cañada y de La Chimba
 for(let x=-230;x<170;x+=11){if(Math.abs(x-30)<26)continue;   /* termina antes del cofre de (180,250) */ HOUSES.push({x,z:CANADA.z1+6,w:10,d:9,h:4.6,ry:0,c:PAL[(rnd()*8)|0]});RECTS.push([x-5,CANADA.z1+1.5,x+5,CANADA.z1+10.5]);}
 for(const [x,z] of [[-60,-300],[-48,-312],[10,-296],[25,-320],[-110,-292],[70,-305]]){HOUSES.push({x,z,w:10,d:8,h:4.4,ry:rnd()*.3,c:0xeadbbd});CIRC.push([x,z,5.5]);}
-/* las casas se dibujan en b4_entorno.js, según el barrio */
+/* lado sur de la Plaza y calle Compañía: en vez de casas, el Portal de Sierra Bella y la Casa Colorada (b7_edificios.js) */
+for(const h of HOUSES)if(Math.abs(h.z-41.5)<.1){if(Math.abs(h.x)<HB)h.esp={h:5.4,th:2.3};else if(Math.abs(h.x-60)<10)h.esp={h:8.6,th:2.4};}
+/* cada casa recibe su barrio en b4_entorno.js y se dibuja en b7_edificios.js */
 
 /* ---------- Árboles ---------- */
-const TREES=[];
+const TREES=[],NARANJAS=[];
 function addTree(x,z,kind,s=1){TREES.push({x,z,kind,s});}
 for(const i of BI)for(const j of BJ){const sp=SPECIAL[i+','+j];if(sp==='plaza')continue;const n=sp?1:2+((rnd()*3)|0);for(let k=0;k<n;k++)addTree(i*P+(rnd()-.5)*20,j*P+(rnd()-.5)*20,'naranjo',1+rnd()*.5);}
 for(let x=-250;x<200;x+=9){addTree(x,CANADA.z0+4,'alamo',1+rnd()*.25);addTree(x+4,CANADA.z1-4,'alamo',1+rnd()*.25);}
@@ -113,9 +118,9 @@ for(let k=0;k<26;k++){const a=rnd()*6.28,d=10+rnd()*50;let x=HILL.x+Math.cos(a)*
 for(let k=0;k<160;k++){const x=-320+rnd()*680,z=-370+rnd()*700;if(x>-250&&x<200&&z>-228&&z<255)continue;if(z>RIVER.z0-10&&z<RIVER.z1+10)continue;if(Math.hypot(x-HILL.x,z-HILL.z)<HILL.r+4)continue;addTree(x,z,rnd()>.3?'quillay':'alamo',1+rnd()*.7);}
 for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.25);
 (function buildTrees(){   // los árboles se dibujan en b4_entorno.js; aquí van los choques y las naranjas
-  const o=new THREE.Object3D();for(const t of TREES)if(t.kind!=='naranjo'||Math.abs(t.x)>200)CIRC.push([t.x,t.z,.6*t.s]);
-  const nar=TREES.filter(t=>t.kind==='naranjo');const fm=new THREE.InstancedMesh(new THREE.SphereGeometry(.16,6,4),new THREE.MeshStandardMaterial({color:0xf08a1a,roughness:.5,emissive:0x401800}),nar.length*6);let fi=0;
-  nar.forEach(t=>{for(let q=0;q<6;q++){const a=rnd()*6.28,b=rnd()*1.2;o.position.set(t.x+Math.cos(a)*1.75*t.s*Math.cos(b),H(t.x,t.z)+2.9*t.s+Math.sin(b)*1.5*t.s,t.z+Math.sin(a)*1.75*t.s*Math.cos(b));o.scale.set(1,1,1);o.updateMatrix();fm.setMatrixAt(fi++,o.matrix);}});scene.add(fm);
+  for(const t of TREES)if(t.kind!=='naranjo'||Math.abs(t.x)>200)CIRC.push([t.x,t.z,.6*t.s]);
+  const nar=TREES.filter(t=>t.kind==='naranjo');
+  nar.forEach(t=>{for(let q=0;q<6;q++){const a=rnd()*6.28,b=rnd()*1.2;NARANJAS.push([t.x+Math.cos(a)*1.75*t.s*Math.cos(b),H(t.x,t.z)+2.9*t.s+Math.sin(b)*1.5*t.s,t.z+Math.sin(a)*1.75*t.s*Math.cos(b)]);}});
 })();
 
 /* ---------- Cordillera ---------- */
@@ -133,50 +138,11 @@ const CORDILLERA=[];                   // en Talca se corre para que también qu
 
 /* ---------- Edificios importantes ---------- */
 const LANDMARKS=[];
-function church(x,z,ry,name,col=0xf1eadb){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
-  const wm=new THREE.MeshStandardMaterial({color:col,roughness:.85});
-  box(14,12,30,wm,0,0,0,g);gable(31,5,14.8,M.roof,0,12,0,g,Math.PI/2);
-  box(16,15,2,wm,0,0,15.5,g);gable(16,4,2,wm,0,15,15.5,g);box(4,7,.4,M.wood,0,0,16.6,g);
-  box(6.5,24,6.5,wm,-9,0,13,g);box(7,1,7,M.stoneP,-9,24,13,g);box(5,5,5,wm,-9,25,13,g);pyramid(5.6,5,M.roof,-9,30,13,g);
-  const bell=new THREE.Mesh(new THREE.SphereGeometry(.9,10,8,0,6.3,0,1.7),M.gold);bell.position.set(-9,26.6,15.6);g.add(bell);
-  const cr=box(.25,2.2,.25,M.iron,-9,35,13,g);box(1.4,.25,.25,M.iron,-9,36.2,13,g);
-  LANDMARKS.push({x,z,name});return g;}
 (function landmarks(){
-  // Catedral (en construcción, mira a la Plaza)
-  {const g=new THREE.Group();g.position.set(-61,0,0);scene.add(g);const sm=M.stone;
-    box(34,15,40,sm,4,0,0,g);gable(40.5,6,35,M.roof,4,15,0,g,Math.PI/2);
-    box(3,22,44,sm,22,0,0,g);for(const zz of [-14,14]){box(8,26,8,sm,19,0,zz,g);}
-    box(7.6,4,7.6,M.stoneP,19,26,-14,g);pyramid(7,6,M.roof,19,30,-14,g);
-    for(let k=0;k<5;k++){box(.25,30,.25,M.wood,15+k*2,0,10,g);box(.25,30,.25,M.wood,15+k*2,0,18,g);}
-    for(let y=4;y<30;y+=5){box(9,.2,.25,M.wood,19,y,10,g);box(9,.2,.25,M.wood,19,y,18,g);box(.25,.2,8,M.wood,15,y,14,g);box(.25,.2,8,M.wood,23,y,14,g);}
-    box(2,10,7,M.dark,23.2,0,0,g);const arch=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,2,16,1,false,0,Math.PI),M.dark);arch.rotation.z=Math.PI/2;arch.rotation.y=Math.PI/2;arch.position.set(23.2,10,0);g.add(arch);
-    for(const zz of [-7,-4.5,4.5,7])cyl(.7,.7,12,M.stoneP,23.6,0,zz,g);
-    box(1,4,3,M.stoneP,24,15,0,g);
-    LANDMARKS.push({x:-40,z:0,name:'Catedral (en construcción)'});}
-  // Real Audiencia, Cabildo y Palacio (lado norte de la Plaza)
-  {const g=new THREE.Group();g.position.set(0,0,-60);scene.add(g);
-    box(46,11,30,M.white,0,0,-4,g);gable(46.6,4,31,M.roof,0,11,-4,g);
-    for(let k=0;k<12;k++){cyl(.55,.55,5,M.stoneP,-20.6+k*3.75,0,19.2,g);}box(46,.8,4,M.white,0,5,19.2,g);
-    for(let k=0;k<11;k++){box(1.6,2.4,.3,M.dark,-18.8+k*3.75,6.8,11.2,g);box(2.4,.3,1,M.wood,-18.8+k*3.75,6.6,11.6,g);}
-    box(7,8,7,M.white,0,11,6,g);box(7.6,.8,7.6,M.stoneP,0,19,6,g);pyramid(6.6,4,M.roof,0,19.8,6,g);
-    const clk=new THREE.Mesh(new THREE.CircleGeometry(1.6,24),new THREE.MeshStandardMaterial({color:0xf8f2e0,emissive:0x302818}));clk.position.set(0,15.5,9.55);g.add(clk);
-    const hand=box(.18,1.3,.05,M.iron,0,14.9,9.6,g);
-    const flag=new THREE.Mesh(new THREE.PlaneGeometry(3,2),new THREE.MeshStandardMaterial({color:0xc8262f,side:THREE.DoubleSide}));flag.position.set(1.6,26,6);g.add(flag);cyl(.08,.08,6,M.iron,0,23.6,6,g);
-    LANDMARKS.push({x:-14,z:-42,name:'Real Audiencia'},{x:14,z:-42,name:'Cabildo'});}
-  // Consulado (calle Compañía)
-  {const g=new THREE.Group();g.position.set(-120,0,48);scene.add(g);box(30,12,22,M.white,0,0,0,g);gable(30.6,4,23,M.roof,0,12,0,g);
-    for(let k=0;k<6;k++)box(1.2,12,1,M.stoneP,-12.5+k*5,0,-11.3,g);gable(14,3.5,1.4,M.stoneP,0,12,-11.4,g);box(3,6,.4,M.wood,0,0,-11.4,g);
-    for(let k=0;k<5;k++)box(1.6,2.6,.3,M.dark,-10+k*5,7,-11.2,g);
-    LANDMARKS.push({x:-120,z:38,name:'Real Tribunal del Consulado'});}
-  // La Moneda (Toesca, 1805)
-  {const g=new THREE.Group();g.position.set(-180,0,180);scene.add(g);box(44,13,44,M.white,0,0,0,g);box(45,1.2,45,M.stoneP,0,13,0,g);
-    box(14,15.5,2,M.white,0,0,22.6,g);gable(15,3.5,2,M.white,0,15.5,22.6,g);for(let k=0;k<4;k++)cyl(.6,.6,13,M.stoneP,-4.5+k*3,0,24,g);
-    for(let k=0;k<12;k++){if(Math.abs(-20+k*3.6)<8)continue;box(1.4,2.4,.3,M.dark,-20+k*3.6,3,22.1,g);box(1.4,2.4,.3,M.dark,-20+k*3.6,8.5,22.1,g);}
-    box(3.4,5,.4,M.wood,0,0,23.4,g);
-    const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.7),new THREE.MeshStandardMaterial({color:0xf3f0e6,side:THREE.DoubleSide}));flag.position.set(1.4,22,22.6);g.add(flag);cyl(.08,.08,4.5,M.iron,0,18.5,22.6,g);
-    LANDMARKS.push({x:-180,z:205,name:'Real Casa de Moneda'});}
-  church(60,-113.5,0,'Iglesia de Santo Domingo');church(60,66.5,0,'Iglesia de La Merced',0xf0e2c8);church(60,126.5,0,'Iglesia de San Agustín',0xe8dcc8);
-  church(30,272,Math.PI,'Iglesia de San Francisco',0xd8a07a);RECTS.push([20,254,40,290]);
+  // La Catedral, la Real Audiencia, el Cabildo, el Portal de Sierra Bella, la Casa Colorada, las iglesias, el Consulado y La Moneda se dibujan en b7_edificios.js
+  LANDMARKS.push({x:-40,z:0,name:'Catedral (en construcción)'},{x:-3,z:-42,name:'Real Audiencia'},{x:14.5,z:-42,name:'Cabildo'},{x:0,z:41,name:'Portal de Sierra Bella'},{x:60,z:41,name:'Casa Colorada'});
+  LANDMARKS.push({x:-120,z:38,name:'Real Tribunal del Consulado'},{x:-180,z:205,name:'Real Casa de Moneda'},{x:60,z:-113.5,name:'Iglesia de Santo Domingo'},{x:60,z:66.5,name:'Iglesia de La Merced'},{x:60,z:126.5,name:'Iglesia de San Agustín'},{x:30,z:272,name:'Iglesia de San Francisco'});
+  RECTS.push([17,254,44,290]);   // San Francisco no está dentro de una manzana
   // Puente de Cal y Canto (11 arcos)
   {const zm=(RIVER.z0+RIVER.z1)/2,len=RIVER.z1-RIVER.z0+16;const geo=new THREE.BoxGeometry(10,1,1,1,1,60);const p=geo.attributes.position;
     for(let i=0;i<p.count;i++){const z=p.getZ(i)*len+zm;p.setZ(i,z);p.setY(i,p.getY(i)*1.2+bridgeH(-30,z)-.6);}geo.computeVertexNormals();

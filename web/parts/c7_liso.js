@@ -17,7 +17,7 @@ const bolaL=(x,y,z,a,b,c)=>new THREE.SphereGeometry(1,Math.max(8,18*CAL|0),Math.
 /* dos tonos lisos, luz y sombra, con el corte apenas suavizado */
 const GRAD_LISO=(()=>{const n=128,d=new Uint8Array(n);for(let i=0;i<n;i++){const t=clamp((i/(n-1)-.55)/.035,0,1);d[i]=70+185*t*t*(3-2*t);}const t=new THREE.DataTexture(d,n,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;})();
 const LISO_MAT=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD_LISO,side:THREE.DoubleSide}),LISO_M={},LISO_G={};
-const matLiso=(k,f)=>LISO_M[k]??(LISO_M[k]=f()),geoLiso=(k,f)=>LISO_G[k+'|'+CAL]??(LISO_G[k+'|'+CAL]=f());
+const matLiso=(k,f)=>LISO_M[k]??(LISO_M[k]=f()),geoLiso=(k,f)=>LISO_G[k+'|'+CAL]??(LISO_G[k+'|'+CAL]=indexar(f()));
 
 /* ---------- Cabeza ---------- */
 const CAB={cy:.29,arriba:.3,abajo:.312,x:.25,z:.238,zb:.262,ojo:[.094,.232],ceja:[.097,.302],nariz:.158,boca:.09};
@@ -63,9 +63,9 @@ function dibujarCabeza(C,tam=1024){const {piel,pelo,ojos}=C,S=tam,c=document.cre
     if(C.mujer)for(const [x,y,l] of [[.042,.022,.017],[.028,.036,.013]])linea('#1c100d',.005,()=>{g.moveTo(x,y);g.lineTo(x+l,y+l*.8);});
     linea(som,.0035,()=>{g.moveTo(-.03,-.0265);g.quadraticCurveTo(.006,-.036,.037,-.016);});if(viejo)for(const d of [0,1])linea(som,.0035,()=>{g.moveTo(.06,-.002-d*.014);g.lineTo(.078,.004-d*.022);});
     g.restore();
-    g.save();g.translate(s*CAB.ceja[0],CAB.ceja[1]+(C.j===1?.01:0));g.scale(s*E[0],1);g.rotate(E[2]);const t=E[1]*(C.mujer?C.v?.74:.62:1),u=E[3];g.fillStyle=mez(pelo,0x000000,.15);g.beginPath();g.moveTo(-.055,-.004*t);g.bezierCurveTo(-.05,.02*t+u*.5,-.01,.028*t+u,.03,.021*t+u);g.quadraticCurveTo(.054,.014*t+u*.6,.068,-.01);g.quadraticCurveTo(.042,-.003*t+u,.016,-.006*t+u);g.bezierCurveTo(-.012,-.006*t+u,-.034,-.01*t+u*.5,-.047,-.016*t);g.quadraticCurveTo(-.057,-.015*t,-.055,-.004*t);g.fill();if(C.v)for(let i=0;i<7;i++){const x=-.04+i*.014;linea(mez(pelo,0xc09070,.13),.0022,()=>{g.moveTo(x,-.006*t+u*.6);g.lineTo(x+.013,.013*t+u*.8-i*.0008);});}g.restore();}
+    g.save();g.translate(s*CAB.ceja[0],CAB.ceja[1]+(C.j===1?.01:0));g.scale(s*E[0],1);g.rotate(E[2]);const t=E[1]*(C.mujer?C.v?.74:.62:1),u=E[3];g.fillStyle=mez(pelo,0x000000,.15);g.beginPath();g.moveTo(-.055,-.004*t);g.bezierCurveTo(-.05,.02*t+u*.5,-.01,.028*t+u,.03,.021*t+u);g.quadraticCurveTo(.054,.014*t+u*.6,.068,-.01);g.quadraticCurveTo(.042,-.003*t+u,.016,-.006*t+u);g.bezierCurveTo(-.012,-.006*t+u,-.034,-.01*t+u*.5,-.047,-.016*t);g.quadraticCurveTo(-.057,-.015*t,-.055,-.004*t);g.fill();if(C.v)for(let i=0;i<7;i++){const x=-.04+i*.014;linea(mez(pelo,0xc09070,.07),.0022,()=>{g.moveTo(x,-.006*t+u*.6);g.lineTo(x+.013,.013*t+u*.8-i*.0008);});}g.restore();}
   /* boca */
-  g.save();g.translate(0,CAB.boca-.002);const m=C.m||0;mancha(0,-.05,.04,.011,som,.45);
+  g.save();g.translate(0,CAB.boca-.002);if(C.ms)g.scale(C.ms,C.ms);const m=C.m||0;mancha(0,-.05,.04,.011,som,.45);
   if(m===5||m===1&&0){const B=()=>{g.beginPath();g.moveTo(-.07,.016);g.bezierCurveTo(-.04,.004,.04,.004,.07,.016);g.bezierCurveTo(.056,-.03,.026,-.039,0,-.039);g.bezierCurveTo(-.026,-.039,-.056,-.03,-.07,.016);g.closePath();};
     B();g.fillStyle='#7a2a2c';g.fill();g.save();g.clip();g.fillStyle='#fffaf0';g.beginPath();g.moveTo(-.08,.03);g.lineTo(.08,.03);g.lineTo(.066,.002);g.bezierCurveTo(.04,-.027,-.04,-.027,-.066,.002);g.fill();g.fillStyle='#d9686a';g.beginPath();g.ellipse(0,-.043,.03,.012,0,0,7);g.fill();for(let i=-3;i<=3;i++)linea('rgba(150,120,110,.3)',.0016,()=>{g.moveTo(i*.0155,.02);g.lineTo(i*.0148,-.02);});g.restore();B();g.strokeStyle=lab;g.lineWidth=C.mujer?.0075:.0055;g.stroke();}
   else{const [w,cu,gr]=[[.04,-.011,.006],[.056,-.022,.0065],[.042,.007,.006],[.026,-.006,.006],[.042,-.01,.006]][m];if(m===4||C.mujer){const G=m===4?1.25:.9;g.fillStyle=m===4&&!C.mujer?mez(piel,0xa8483c,.55):lab;g.beginPath();g.moveTo(-w,0);g.bezierCurveTo(-w*.5,cu*.3+.011*G,-w*.15,cu+.018*G,0,cu*.7+.011*G);g.bezierCurveTo(w*.15,cu+.018*G,w*.5,cu*.3+.011*G,w,0);g.bezierCurveTo(w*.5,cu*1.6-.016*G,-w*.5,cu*1.6-.016*G,-w,0);g.fill();}
@@ -125,7 +125,7 @@ const PELOS_LISOS={
 const EDAD_L={nino:1.2,joven:1.1,adulto:1.02,viejo:1.02};
 function cabezaLisa(root,D){const hb=root.getObjectByName('head'),B=D.cuerpo||{},ed=B.edad||'joven',F={...D.cara,edad:ed,mujer:B.mujer?1:0},pel=D.pelo||{},col=pel.color??0x3a2e30,g=D.gorro,k=EDAD_L[ed];F.pelo=col;
   const cab=new THREE.Group();cab.name='cabeza';cab.scale.setScalar(k);cab.position.set(0,-.045*(k/1.1),.012);hb.add(cab);const pon=(geo,mat,en=cab,n='')=>{const m=new THREE.Mesh(geo,mat);m.userData.sinBorde=true;m.castShadow=true;m.name=n;en.add(m);return m;};
-  const tx=JSON.stringify([F.piel,F.ojos,col,F.j,F.q,F.n,F.m,F.d,ed,F.mujer,F.v]);
+  const tx=JSON.stringify([F.piel,F.ojos,col,F.j,F.q,F.n,F.m,F.d,ed,F.mujer,F.v,F.ms]);
   pon(geoLiso('cab'+[F.r||0,F.n||0,ed==='adulto'||ed==='viejo',F.mujer],()=>geoCabeza(F)),matLiso('cara'+tx,()=>new THREE.MeshToonMaterial({map:dibujarCabeza(F,CAL<.8?512:1024),gradientMap:GRAD_LISO})),cab,'cara');
   pon(geoLiso('orejas',()=>{const P=[];for(const s of [-1,1]){P.push(rp_pinta(bolaL(0,0,0,.022,.05,.036).rotateY(s*.45).rotateZ(-s*.12).translate(s*.262,.205,-.02),0xffffff));P.push(rp_pinta(bolaL(0,0,0,.012,.031,.021).rotateY(s*.45).rotateZ(-s*.12).translate(s*.272,.207,-.002),0xd9a08c));}return rp_junta(P);}),matLiso('piel'+F.piel,()=>new THREE.MeshToonMaterial({color:F.piel,vertexColors:true,gradientMap:GRAD_LISO})));
   const mp=matLiso('pelo'+col,()=>new THREE.MeshToonMaterial({color:col,vertexColors:true,gradientMap:GRAD_LISO,side:THREE.DoubleSide})),bajo=!!g&&!/trarilonko/.test(g.gorro),est=pel.estilo||'parado',po={mujer:F.mujer,bajo,largo:pel.largo,cinta:pel.cinta};

@@ -8,6 +8,7 @@ Es un juego para niños: **vivo, alegre y fácil de leer**. Cuando haya que eleg
 - **Estilo liso:** los personajes se arman por código con formas limpias y dos tonos (luz y sombra, `MeshToonMaterial`), sin texturas de foto. Usan los huesos y animaciones de KayKit Adventurers (CC0). Cómo se arma uno: [PERSONAJES.md](PERSONAJES.md).
 - Los personajes históricos y los iniciales siguen **los dibujos aprobados por Josi**. Si no hay dibujo, se pregunta antes de inventar el aspecto.
 - Nada de sangre. Los golpes se muestran con destellos, números y animación, no con heridas.
+- **Edificios:** forma, proporciones y detalles de los verdaderos (teja con alero, muros gruesos, rejas, balcones, arcos), con colores lisos, sin texturas de foto. Los históricos se revisan con fuentes: en 1810 la Catedral no tenía sus dos torres (1897-1906) y la torre de la Real Audiencia no tenía reloj (1868). Las torres de La Merced (1859 y 1885) y el aspecto actual de San Agustín y de la torre de San Francisco (1857) tampoco existían.
 - Ambientación de época: adobe, tejas, faroles, ponchos, rukas, carretas. Nada moderno a la vista.
 
 ## Colores
@@ -48,12 +49,17 @@ Regla: el texto siempre debe leerse bien sobre su fondo. Texto blanco con sombra
 
 Las dos versiones usan las mismas piezas, en el mismo lugar:
 
-- **Arriba:** botones Solo tú / en línea, Frases, Menú, Reales, Fichas, Mapa y «?».
+- **Arriba (PC):** botones Solo tú / en línea, Frases, Menú, Reales, Fichas, Mapa y «?».
 - **Arriba a la izquierda:** minimapa redondo con el nombre de la calle y la lupa.
 - **Misión activa** con distancia, y rayo de luz dorada hacia el objetivo.
 - **Derecha:** retratos del equipo (hasta 4).
 - **Abajo:** vida y experiencia; casillas de habilidades 1-4 y de mitos Z y X (con candado si no se han ganado).
-- **Celular:** joystick a la izquierda; botones redondos Atacar, Bloquear, Saltar, Correr y Hablar a la derecha.
+- **Celular (web):** a la vista solo lo que se usa al jugar. Lo demás (reales, fichas, mapa grande, ayuda, ajustes) va en el Menú.
+  - Arriba a la izquierda, minimapa (al tocarlo se abre el mapa) y la misión al lado. Arriba a la derecha, los compañeros de equipo, la mochila y el Menú; en línea, también cuántos jugadores hay y Frases.
+  - Joystick abajo a la izquierda. A la derecha, Atacar y a su alrededor, en dos arcos, Saltar, Correr, Bloquear y las habilidades. Los poderes de mito aparecen al ganarlos.
+  - «Hablar» o «Abrir» sale al centro solo cuando se puede.
+  - Nada se puede tapar entre sí con 262 px de alto (navegador dentro de otra app).
+- **Celular (Godot):** todavía con la distribución anterior: joystick a la izquierda; botones redondos Atacar, Bloquear, Saltar, Correr y Hablar a la derecha.
 - **Inventario:** una sola mochila; se arrastra el arma o la armadura a su casilla.
 - **Ajustes:** engranaje con música, sonidos, vibración, calidad, dificultad y teclas.
 - **Tarjetas:** fondo oscuro semitransparente, esquinas redondeadas (10 a 14 px) y una franja de color arriba (`--c`) con el color del bando.

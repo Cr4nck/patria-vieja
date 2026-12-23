@@ -155,8 +155,8 @@
     "c2": 15251002,
     "esc": [
      16042298,
-     16184042,
-     3105480
+     3105480,
+     16184042
     ],
     "pluma": 4884202
    }
@@ -2225,6 +2225,104 @@
     "Porque vendían turrones"
    ],
    "d": "Era la parte plana del oriente de Valparaíso, llena de huertos y almendros. Con los años se llenó de casas y calles, pero el barrio todavía se llama El Almendral."
+  },
+  {
+   "pos": [
+    -97,
+    2584
+   ],
+   "t": "El parlamento de Arauco, 1814",
+   "q": [
+    "¿Qué general del rey se reunió con lonkos en Arauco en febrero de 1814?",
+    "Gabino Gaínza",
+    "José Miguel Carrera",
+    "Pedro de Valdivia"
+   ],
+   "d": "En febrero de 1814 el general realista Gabino Gaínza hizo un parlamento con lonkos en el fuerte de Arauco. Ahí se confirmaron los acuerdos anteriores entre españoles y mapuche. Otros lonkos, como Venancio Coñoepán, prefirieron a los patriotas."
+  },
+  {
+   "pos": [
+    -76,
+    2597.5
+   ],
+   "t": "El bastón y la medalla",
+   "q": [
+    "¿Qué regalos recibieron los lonkos en el parlamento de 1814?",
+    "Un bastón de mando y una medalla del rey",
+    "Una corona y una espada",
+    "Un barco y un mapa"
+   ],
+   "d": "En el parlamento de 1814 los lonkos recibieron dos regalos enviados por el virrey del Perú: un bastón de mando y una medalla con la imagen del rey Fernando VII."
+  },
+  {
+   "pos": [
+    -57,
+    2558
+   ],
+   "t": "Los parlamentos con los patriotas",
+   "q": [
+    "¿Quiénes hicieron un parlamento con 13 lonkos en octubre de 1811?",
+    "Los patriotas de Concepción",
+    "Los piratas ingleses",
+    "Los soldados del virrey"
+   ],
+   "d": "Los patriotas también buscaron la alianza mapuche. En octubre de 1811 la Junta de Concepción se reunió con 13 lonkos. Después hubo otros dos parlamentos: en Arauco, en diciembre de 1812, y en Los Ángeles, en enero de 1813."
+  },
+  {
+   "pos": [
+    30,
+    -14
+   ],
+   "t": "El primer escudo de Chile",
+   "q": [
+    "¿Quiénes estaban a los lados de la columna en el escudo de 1812?",
+    "Un hombre y una mujer indígenas",
+    "Un huemul y un cóndor",
+    "Dos soldados españoles"
+   ],
+   "d": "El primer escudo de Chile, de 1812, tenía una columna que representaba la libertad, con un hombre y una mujer indígenas a los lados. Arriba decía en latín «Después de las tinieblas, la luz»."
+  },
+  {
+   "pos": [
+    -90,
+    -14
+   ],
+   "t": "Fray Camilo Henríquez",
+   "q": [
+    "¿Qué periódico reemplazó a la Aurora de Chile en 1813?",
+    "El Monitor Araucano",
+    "El Diario del Rey",
+    "La Gaceta de Lima"
+   ],
+   "d": "Fray Camilo Henríquez escribía la Aurora de Chile. En abril de 1813 la reemplazó El Monitor Araucano. El nombre recordaba a los mapuche, porque los patriotas admiraban cómo habían defendido su libertad."
+  },
+  {
+   "pos": [
+    -30,
+    -74
+   ],
+   "t": "El Instituto Nacional",
+   "q": [
+    "¿En qué año se fundó el Instituto Nacional?",
+    "En 1813",
+    "En 1541",
+    "En 1910"
+   ],
+   "d": "Se fundó el 10 de agosto de 1813 y reunió a varios colegios en uno solo. La idea fue de Manuel de Salas. En 1811 el Congreso ya había acordado que los estudiantes indígenas entraran a los colegios con los mismos derechos que los demás."
+  },
+  {
+   "pos": [
+    90,
+    46
+   ],
+   "t": "Iguales en el papel",
+   "q": [
+    "¿Qué declaró la Junta de Gobierno en febrero de 1811?",
+    "La igualdad entre indígenas y españoles",
+    "Que todos hablaran latín",
+    "Que Santiago cambiara de nombre"
+   ],
+   "d": "En febrero de 1811 la Junta declaró la igualdad entre indígenas y españoles. Juan Egaña la puso también en su proyecto de constitución. Pero en 1813 un reglamento ordenó juntar los pueblos de indios en villas y rematar las tierras que tenían en común."
   }
  ],
  "SIDE": {

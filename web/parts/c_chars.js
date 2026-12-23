@@ -4,10 +4,10 @@ const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const MODELS={};let CLIPS={};
 const GRAD=(()=>{const d=new Uint8Array([70,150,215,255]);const t=new THREE.DataTexture(d,4,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
 function toon(map){const m=new THREE.MeshToonMaterial({map,gradientMap:GRAD});
-  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>',`
+  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 vdir=normalize(vViewPosition);float rim=pow(1.0-clamp(dot(normal,vdir),0.,1.),3.0);
-    gl_FragColor.rgb+=rim*vec3(1.,.93,.8)*.32;
-    #include <dithering_fragment>`);};return m;}
+    outgoingLight+=rim*vec3(1.,.93,.8)*.32;
+    #include <opaque_fragment>`);};return m;}
 const OUTLINE=new THREE.MeshBasicMaterial({color:0x24181a,side:THREE.BackSide});
 OUTLINE.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
   #ifdef USE_SKINNING
@@ -38,6 +38,7 @@ function stickFrom(len=1.05,col=0x7a5232){const sw=weaponFrom('Knight','1H_Sword
   if(ax==='x')geo.rotateZ(Math.PI/2);if(ax==='z')geo.rotateX(Math.PI/2);
   const mid=bb.getCenter(new THREE.Vector3());const m=new THREE.Mesh(geo,new THREE.MeshToonMaterial({color:col,gradientMap:GRAD}));
   sw.updateMatrix();const inv=new THREE.Matrix4().copy(sw.matrix).invert();m.position.copy(mid.applyMatrix4(inv));m.castShadow=true;g.add(m);return g;}
+const ce_v=new THREE.Vector3(),aEspaldas=p=>{const e=camera.matrixWorld.elements;return ce_v.set(p.x-e[12],p.y+1-e[13],p.z-e[14]).dot(ce_v2.set(e[8],e[9],e[10]))>2;},ce_v2=new THREE.Vector3();
 const masGrande=(o,k)=>{o.scale.multiplyScalar(k);o.position.multiplyScalar(k);return o;};
 class Char{
   constructor(def){this.def=def;const src=MODELS[def.model].scene;const root=SkeletonUtils.clone(src);this.root=root;
@@ -66,6 +67,7 @@ class Char{
     this.g=new THREE.Group();this.g.add(root);scene.add(this.g);
     if(def.liso)prepararBrazos(this);this.mixer=new THREE.AnimationMixer(root);this.acts={};this.cur=null;this.curName='';this.lock=0;this.base=def.idle||'Idle';this.play(this.base);
     this.g.traverse(o=>{if(o.isMesh)o.userData.char=this;});
+    this.pares=[];this.finas=[];this.salta=1;this.nT=0;this.dT=0;if(def.liso){prepararLigero(this);for(const m of this.finas)m.castShadow=false;this.som=this.som.filter(m=>!this.finas.includes(m));CON_SOMBRA.add(this);}
   }
   act(n){return this.acts[n]||(this.acts[n]=this.mixer.clipAction(POSES[n]?clipDe(this.def.model,'Idle').clone():clipDe(this.def.model,n)));}
   play(n,{once=false,fade=.15,speed=1,lock=0}={}){const a=this.act(n);if(this.cur===a&&!once)return;
@@ -73,12 +75,16 @@ class Char{
     if(this.cur&&this.cur!==a)this.cur.crossFadeTo(a,fade,false);this.cur=a;this.curName=n;
     if(this.hu&&POSES[n])this.pose={n,t:0,v:speed,w0:this.pw||0};
     if(once)this.lock=lock||((POSES[n]?.d||CLIPS[n]?.duration||1)/speed);}
-  update(dt){if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);if(this.rel)tensar(this);this.mixer.update(dt);if(this.br)moverBrazos(this,dt);if(this.hu)posar(this,dt);if(this.mito)this.mito.tick(dt);
+  /* los que están lejos o a tu espalda mueven los huesos menos veces por segundo; el tiempo se acumula, así que van a la misma velocidad */
+  update(dt){if(this.salta>1){this.dT+=dt;if(++this.nT%this.salta)return;dt=this.dT;}else dt+=this.dT;this.dT=0;
+    if(this.lock>0){this.lock-=dt;}if(this.guard)soltarPose(this);if(this.rel)tensar(this);this.mixer.update(dt);if(this.br)moverBrazos(this,dt);if(this.hu)posar(this,dt);if(this.mito)this.mito.tick(dt);
     if(this.filo)this.filo.tick(dt,this.lock>0&&/Melee/.test(this.curName));}
   conEstela(col){const s=this.root.getObjectByName('handslotr');if(s&&!this.filo&&!this.hu)this.filo=new Estela(s,col);}
   set visible(v){this.g.visible=v;}
-  lod(d){const sh=d<(LOW?22:38),ol=d<(LOW?35:60);if(sh!==this._sh){this._sh=sh;for(const m of this.som)m.castShadow=sh;}if(ol!==this._ol){this._ol=ol;for(const m of this.outs)m.visible=ol;}}
-  dispose(){this.g.removeFromParent();if(this.filo)this.filo.quitar();this.mixer.stopAllAction();}
+  lod(d){const sh=d<(LOW?22:38),ol=d<(LOW?35:60);if(sh!==this._sh){this._sh=sh;for(const m of this.som)m.castShadow=sh;}if(ol!==this._ol){this._ol=ol;for(const m of this.outs)m.visible=ol;}
+    const lj=d>(this._lj?1:1.12)*(LOW?12:17);if(lj!==this._lj){this._lj=lj;for(const [m,a,b] of this.pares)m.geometry=lj?b:a;for(const m of this.finas)m.visible=!lj;}
+    this.salta=d<(LOW?14:24)?1:(d<(LOW?30:50)?2:3)*(aEspaldas(this.g.position)?2:1);}
+  dispose(){CON_SOMBRA.delete(this);this.g.removeFromParent();if(this.filo)this.filo.quitar();this.mixer.stopAllAction();}
 }
 /* Retratos para la barra del equipo */
 function portraits(defs,cuerpo){const out={};try{const r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(cuerpo?220:128,cuerpo?280:128);r.setPixelRatio(1);r.toneMapping=THREE.ACESFilmicToneMapping;

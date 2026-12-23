@@ -20,10 +20,12 @@ function talcaLlano(x,z){const lx=x,lz=z-TZ;const m=Math.abs(z-mauleZ(lx));if(m<
   const dp=Math.max(0,Math.max(Math.abs(lx)-112,-216-lz,lz+44));h*=clamp(dp/70,0,1);           // el pueblo es plano
   h=Math.max(h,-.3)*clamp((m-30)/26,0,1)*clamp((c-9)/16,0,1);
   if(lz>-60&&lz<125)h*=clamp((Math.abs(lx-caminoX(lz))-5)/22,0,1);                              // y el camino real también
+  for(const [a,b] of TSOLAS)h*=suav(10,28,Math.hypot(lx-a,lz-b));                               // y donde hay una casa sola
   const loma=(v,a)=>Math.sin(clamp(v/82,0,1)*Math.PI)*a;                                         // lomas que cierran el valle y bajan por detrás
   h+=Math.max(loma(lx-264,30),loma(-lz-258,24),loma(-lx-250,26))*(.75+.5*vnoise(x*.02,z*.02))*suav(30,95,m)*suav(9,45,c);
   return h;}
 const caminoX=lz=>lz<-44?0:22*suav(-30,96,lz)+7*Math.sin(clamp((lz+44)/150,0,1)*Math.PI*2);
+const TSOLAS=[[TPOSTA.x-14,TPOSTA.z-8-TZ],[TBALSA.x-20,TBALSA.z-14-TZ],[-178,-104]];   // posta, balseadero y la casa del río Claro
 const enMuelleT=(x,z)=>Math.abs(x-TBALSA.x)<3&&z>TBALSA.z-1&&z<TBALSA.z+18;
 function talcaH(x,z){if(enMuelleT(x,z))return .55;return Math.max(talcaLlano(x,z),cerroH(x,z));}
 
@@ -103,21 +105,13 @@ const TIGLESIA={x:0,z:TPLAZA.z-TP},TCABILDO={x:TP,z:TPLAZA.z},TCONVENTO={x:-TP,z
 const TTECHOS=[];                      // [x,z,w,d,h,th,eje]: se pasan a cajaT en e2_movimiento.js
 const tEdificio=(x,z,w,d,h,th=0,eje='x')=>{TTECHOS.push([x,z,w,d,h,th,eje]);TRECT.push([x-w/2,z-d/2,x+w/2,z+d/2]);};
 
-/* ---------- Iglesia, cabildo, convento de San Agustín y balseadero ---------- */
+/* ---------- Iglesia, cabildo, convento de San Agustín (choques) y balseadero ---------- */
 const TAL={balsa:null,llamas:[]};
-(function(){const adobe=new THREE.MeshStandardMaterial({color:0xfaf0dc,roughness:.9}),zoc=new THREE.MeshStandardMaterial({color:0xa8482e,roughness:.9});
-  /* iglesia parroquial, mirando a la plaza */
-  {const g=new THREE.Group();g.position.set(TIGLESIA.x,0,TIGLESIA.z);scene.add(g);box(13,9,27,adobe,0,0,-2,g);box(13.3,1,27.3,zoc,0,0,-2,g);gable(28,4,14.4,M.roof,0,9,-2,g,Math.PI/2);
-    box(15,11,2,adobe,0,0,12,g);gable(15,3.4,2,adobe,0,11,12,g);box(3.6,5.6,.4,M.wood,0,0,13,g);box(5.6,17,5.6,adobe,-9.6,0,10.6,g);box(6.2,.8,6.2,zoc,-9.6,17,10.6,g);for(const s of [-1,1])for(const t of [-1,1])box(1,3,1,adobe,-9.6+s*2,17.8,10.6+t*2,g);pyramid(5.4,4,M.roof,-9.6,20.8,10.6,g);
-    const c=new THREE.Mesh(new THREE.SphereGeometry(.8,10,8,0,6.3,0,1.7),M.gold);c.position.set(-9.6,19,10.6);g.add(c);box(.24,2,.24,M.wood,-9.6,24.6,10.6,g);box(1.2,.24,.24,M.wood,-9.6,25.7,10.6,g);
-    tEdificio(TIGLESIA.x,TIGLESIA.z-2,13,27,9,4,'z');tEdificio(TIGLESIA.x,TIGLESIA.z+12,15,2,11.5);tEdificio(TIGLESIA.x-9.6,TIGLESIA.z+10.6,5.8,5.8,21);LANDMARKS.push({x:TIGLESIA.x,z:TIGLESIA.z,name:'Iglesia'});}
-  /* cabildo con corredor de arcos y bandera */
-  {const x=TCABILDO.x-THB+4.5,z=TCABILDO.z,g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(7,5.4,17,adobe,1,0,0,g);box(7.2,.9,17.2,zoc,1,0,0,g);gable(18,2.4,10.6,M.roof,-.2,5.4,0,g,Math.PI/2);
-    for(let k=0;k<6;k++)box(.45,5.2,.45,M.wood,-4.6,0,-7.8+k*3.12,g);box(.3,3.4,2.2,M.wood,-2.6,0,0,g);for(const s of [-5,5])box(.2,1.7,1.4,M.dark,-2.55,1.5,s,g);
-    const f=makeFlag('patriotas');f.position.set(-4.4,6.4,0);g.add(f);tEdificio(x+1,z,7,17,5.4,2.4,'z');for(let k=0;k<6;k++)tAdd(x-4.6,z-7.8+k*3.12,.3);LANDMARKS.push({x,z,name:'Cabildo'});}
-  /* convento de San Agustín */
-  {const x=TCONVENTO.x,z=TCONVENTO.z+THB-4,g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(34,6,8,adobe,0,0,0,g);box(34.2,.9,8.2,zoc,0,0,0,g);gable(35,2.6,9.6,M.roof,0,6,0,g);box(2.8,4.2,.3,M.wood,0,0,4.05,g);
-    box(5,3.6,1.2,adobe,0,7.4,3.4,g);const c=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8,0,6.3,0,1.7),M.gold);c.position.set(0,9,4.1);g.add(c);box(.2,1.8,.2,M.wood,0,11,3.4,g);box(1,.2,.2,M.wood,0,12,3.4,g);tEdificio(x,z,34,8,6,2.6);LANDMARKS.push({x,z,name:'San Agustín'});}
+(function(){
+  /* aquí van los choques y la bandera; las formas las hace edificiosTalca(), más abajo */
+  tEdificio(TIGLESIA.x,TIGLESIA.z-2.6,13,29.8,9.4,4,'z');tEdificio(TIGLESIA.x,TIGLESIA.z+13.2,15,1.6,9.4);tEdificio(TIGLESIA.x-9.7,TIGLESIA.z+11.7,5,5,14.6);LANDMARKS.push({x:TIGLESIA.x,z:TIGLESIA.z,name:'Iglesia'});
+  {const x=TCABILDO.x-THB+4.5,z=TCABILDO.z,f=makeFlag('patriotas');f.position.set(x-2.2,5.6,z);scene.add(f);tEdificio(x+1,z,7,17,5.4,2.4,'z');for(let k=0;k<6;k++)tAdd(x-4.6,z-7.8+k*3.12,.3);LANDMARKS.push({x,z,name:'Cabildo'});}
+  {const x=TCONVENTO.x,z=TCONVENTO.z+THB-4;tEdificio(x,z,34,8,6,2.6);LANDMARKS.push({x,z,name:'San Agustín'});}
   /* balseadero: muelle corto y balsa de troncos amarrada a una cuerda */
   {const {x,z}=TBALSA;box(6,.3,19,M.wood,x,.25,z+8.5);for(let k=0;k<4;k++)for(const s of [-1,1])cyl(.2,.2,3.6,M.wood,x+s*2.7,-2.4,z+3+k*4.6,null,6);
     const b=new THREE.Group();b.position.set(x,-.45,z+22.6);scene.add(b);for(let k=0;k<9;k++){const t=cyl(.36,.36,8,MS.log,-3.2+k*.8,0,0,b,7);t.rotation.x=Math.PI/2;t.position.y=.1;}for(const s of [-3,0,3])box(7.4,.14,.5,M.wood,0,.4,s,b);
@@ -175,4 +169,27 @@ function cosasTalca(){
   for(let k=0;k<(LOW?120:220);k++){const x=-190+erng()*470,z=mauleZ(x)-27-erng()*9,s=.5+erng()*1.7;if(Math.abs(x-TBALSA.x)<7)continue;chico.pon(G.bola,x,H(x,z)<-1?-1:H(x,z),z,s*1.3,s*.7,s,de([0xd8d0c0,0xb8b2a6,0xe4dccc]),erng()*3);}
   for(let k=0;k<(LOW?220:420);k++){const x=-200+erng()*485,z=TZ-280+erng()*390;if(Math.abs(x)<116&&z<TZ-40&&z>TZ-220||blockedTalca(x,z,.6)||!libre(x,z,1)||Math.abs(x-caminoX(z-TZ))<7||enRisco(x,z)||[...TVINAS,...TTRIGO].some(v=>x>v[0]&&x<v[2]&&z-TZ>v[1]&&z-TZ<v[3]))continue;const y=H(x,z),s=.7+erng();
     if(erng()<.25)chicoS.pon(G.bola,x,y+s*.2,z,s*1.4,s,s*1.1,de([0xc8b8a0,0xb0a08a]),erng()*3);else{chicoS.pon(G.mata,x,y+s*.36,z,s*1.4,s,s*1.3,de([0xa8a040,0x8a9a40,0xc0a848]));chicoS.pon(G.mata,x+s*.6,y+s*.24,z+s*.3,s*.9,s*.7,s*.9,0x9a9c42);}}
+}
+
+/* ---------- Iglesia, cabildo y convento, con las piezas de b7_edificios.js, que llama a esto ----------
+   Son una interpretación: adobe encalado, tejas y madera, como los pueblos del valle central. No copian los edificios de 1813. */
+function edificiosTalca(){const C=0xf7efdd,cl=0xe8d6b0,AL=0xa8482e;
+  /* iglesia parroquial, mirando a la plaza */
+  {const F=new Obra(TIGLESIA.x,TIGLESIA.z+14,0),h=9.4,D={a:0,w:2.7,y0:0,y1:3.5,f:1.35,rel:0x3a3028,pr:.9,jam:cl},U={a:0,w:1.7,y0:6.5,y1:7.7,f:.85,rel:VIDRIO,pr:.6};
+    nave(F,{w:13,h,th:4,col:C,cl});F.muro('liso',-7.5,7.5,0,h,0,[D,U],C);for(const s of [-1,1])F.caja('liso',s<0?-7.5:7.45,s<0?-7.45:7.5,0,h,-1.7,-.01,tinte(C,.95));F.caja('liso',-7.5,7.5,h-3,h,-1.7,-.95,tinte(C,.92));F.caja('liso',-7.5,7.5,h-.12,h,-1.7,-.05,tinte(C,.92));
+    zocalo(F,15,[{a:0,w:3.8,y0:0}],AL,.9);puertaIg(F,D,0,cl);F.marco(U,0,.22,.12,cl);for(const a of [2.7,6.9].flatMap(a=>[-a,a]))pilastra(F,a,.9,h-.7,0,.8,cl,.26);cornisa(F,-7.5,7.5,h,0,cl,.8);
+    F.perfil('liso',[[-7.5,h],[7.5,h],[0,h+4.4]],-1.4,.02,tinte(C,1));for(const s of [-1,1]){F.poli('liso',[[s*7.8,h,.3],[0,h+4.4,.3],[0,h+4.7,.3],[s*7.8,h+.3,.3]],[0,0,1],tinte(AL,1));F.poli('liso',[[s*7.8,h+.3,.3],[0,h+4.7,.3],[0,h+4.7,-1.5],[s*7.8,h+.3,-1.5]],[s*.5,1,0],tinte(AL,1.1));}
+    oculo(F,0,h+1.7,.6,.02,cl);F.cruz(0,h+4.6,-.6,1);sube(F,0,-.7,15,1.5,h,4.2);
+    torre(F,-9.7,.2,2.5,[{y0:0,y1:h+.6,col:C,cl,ojo:1},{y0:h+.6,y1:h+5.2,q:2.2,col:C,cl,arco:1.7,pil:1}],{teja:1,alto:2.8});}
+  /* cabildo, con corredor de pilares de madera hacia la plaza */
+  {const x=TCABILDO.x-THB+4.5,z=TCABILDO.z,w=17,h=5.4,D={a:0,w:2.1,y0:0,y1:2.5,f:.5,rel:0x4a3424},V=[-6.4,-3.4,3.4,6.4].map(a=>({a,w:1.2,y0:1.1,y1:2.7})),L=()=>[{a:0,w:1.2,y0:1.2,y1:2.8}];
+    const F=cuerpo(x+1,z,-Math.PI/2,w,7,h,2.4,{col:C,frente:[D,...V],izq:L(),der:L(),atras:[{a:0,w:1.4,y0:0,y1:2.4,rel:0x5a3e2a}]});zocalo(F,w,[D],AL,.8);F.marco(D,0,.22,.1,cl);F.hojas(0,2,0,2.5,-.36,0x7a5232,1);for(const v of V)F.reja(v.a,v.w,v.y0,v.y1,0,.2);
+    const y1=4.35,y0=3.45,b=2.9,n=Math.hypot(b,y1-y0)/2.4;F.poli('teja',[[-w/2-.3,y0,b],[w/2+.3,y0,b],[w/2+.3,y1,0],[-w/2-.3,y1,0]],[0,1,.3],tinte(0xffffff,1),[[0,0],[w/2.4,0],[w/2.4,n],[0,n]]);F.poli('liso',[[-w/2-.3,y0-.1,b],[w/2+.3,y0-.1,b],[w/2+.3,y1-.1,0],[-w/2-.3,y1-.1,0]],[0,-1,0],tinte(MADERA,.8));
+    F.caja('liso',-w/2-.3,w/2+.3,y0-.3,y0-.02,1.98,2.24,tinte(MADERA,1));for(let k=0;k<6;k++){const a=-7.8+k*3.12;F.caja('sillar',a-.28,a+.28,0,.45,1.83,2.38,tinte(0xcdbd9c,1));F.caja('liso',a-.15,a+.15,.45,y0-.25,1.96,2.26,tinte(MADERA,1.1));F.caja('liso',a-.5,a+.5,y0-.52,y0-.28,2,2.22,tinte(MADERA,1));}
+    F.poli('sillar',[[-w/2,.05,0],[w/2,.05,0],[w/2,.05,b],[-w/2,.05,b]],[0,1,0],tinte(0xd6cab2,1));F.canes(-w/2,w/2,h,.75);F.tejitas(-w/2,w/2,h,.75,Math.atan2(2.4,4.25));}
+  /* convento de San Agustín: muro largo, portón y espadaña con dos campanas */
+  {const x=TCONVENTO.x,z=TCONVENTO.z+THB-4,h=6,D={a:0,w:2.4,y0:0,y1:2.9,f:1.2,rel:0x3a3028,pr:.8,jam:cl},V=[-14.5,-11,-7.5,-4,4,7.5,11,14.5].map(a=>({a,w:1,y0:2.2,y1:3.8})),F=cuerpo(x,z,0,34,8,h,2.6,{col:C,frente:[D,...V],atras:V.map(v=>({...v}))});
+    zocalo(F,34,[{a:0,w:3.4,y0:0}],AL,.8);puertaIg(F,D,0,cl);for(const v of V)F.reja(v.a,v.w,v.y0,v.y1,0,.08);F.tejitas(-17,17,h,.75,Math.atan2(2.6,4.75));F.canes(-17,17,h,.75);
+    const A=()=>[-1.15,1.15].map(a=>({a,w:1.2,y0:h+1.2,y1:h+2.4,f:.6,rel:0x8a7a68,pr:.6,jam:cl}));for(const O of [F.gira(0,.05,0),F.gira(0,-.95,Math.PI)]){O.muro('liso',-2.4,2.4,h-.1,h+3.8,0,A(),C);cornisa(O,-2.4,2.4,h+3.8,0,cl,.6);for(const v of A()){O.marco(v,0,.15,.08,cl);O.pon(ed1,G_camp,v.a,v.y1-.3,-.1,.7,.75,.7,0xb8893a);}}
+    for(const s of [-1,1])F.caja('liso',s<0?-2.4:2.38,s<0?-2.38:2.4,h-.1,h+3.8,-.95,.05,tinte(C,.95));F.caja('liso',-2.4,2.4,h+3.7,h+3.8,-.95,.05,tinte(cl,1));F.perfil('liso',[[-2.6,h+3.8],[2.6,h+3.8],[0,h+5]],-1.1,.2,tinte(cl,1));F.cruz(0,h+4.9,-.45,.9);sube(F,0,-.45,4.8,1,h+3.8,1.1);}
 }

@@ -48,17 +48,18 @@ function openCreate(fac){Object.assign(CR,{fac,w:startW(CR.cls,fac)[0],ap:limpia
   $('create').classList.remove('hide','editar');$('title').classList.add('hide');$('cGo').textContent='Comenzar';drawCreate();verVista('crear',fac,crDef(),$('cBox'),$('cPie'));}
 /* desde el inventario: cambiar cara, pelo y ropa sin tocar la clase */
 function openAspecto(){Object.assign(CR,{fac:S.fac,cls:S.cls,gen:S.gen,w:S.eq.w,ap:limpiaAp(S.ap),tab:'cara',editar:true});$('perfP').classList.add('hide');$('create').classList.remove('hide');$('create').classList.add('editar');$('cGo').textContent='Guardar';VISTA.cerca=1;VISTA.panel=$('cBox');VISTA.abajo=$('cPie');const c=VISTA.ch;c.lock=0;c.play(c.base,{fade:.2});drawCreate();}
-function drawCreate(){const F=FAC[CR.fac],nat=natL(CR.fac,CR.gen),ap=CR.ap,md=CR.fac==='mapuche',hex=n=>'#'+n.toString(16).padStart(6,'0'),f=CR.gen==='f';
+function drawCreate(){const F=FAC[CR.fac],nat=natL(CR.fac,CR.gen,CR.ap.x),ap=CR.ap,md=CR.fac==='mapuche',hex=n=>'#'+n.toString(16).padStart(6,'0'),f=CR.gen==='f';
   if(!startW(CR.cls,CR.fac).includes(CR.w)&&!CR.editar)CR.w=startW(CR.cls,CR.fac)[0];MINI_Q.length=0;
   $('cSub').textContent=CR.editar?S.name:F.name;$('cT').textContent=CR.editar?'Tu aspecto':'Crea tu personaje';
   $('cTabs').innerHTML=CR_TABS.filter(t=>!CR.editar||t[0]!=='clase').map(([k,t])=>`<button role="tab" aria-selected="${CR.tab===k}" class="${CR.tab===k?'on':''}" data-tab="${k}">${t}</button>`).join('');
   /* foto de cómo quedaría con otra opción: sin gorro, y solo con los colores elegidos */
-  const foto=(zona,x)=>imgMini(lisoDe(CR.fac,CR.cls,CR.gen,'ropa',{p:ap.p,c:ap.c,o:ap.o,h:zona==='todo'?0:ap.h,g:md?0:1,...x}),zona);
+  const foto=(zona,x)=>imgMini(lisoDe(CR.fac,CR.cls,CR.gen,'ropa',{x:ap.x,p:ap.p,c:ap.c,o:ap.o,h:zona==='todo'?0:ap.h,g:md?0:1,...x}),zona);
   const ops=(k,L)=>`<div class="ops">${L.map((t,i)=>`<button class="op${ap[k]===i?' on':''}" data-ap="${k}:${i}" aria-pressed="${ap[k]===i}">${t}</button>`).join('')}</div>`;
   const cols=(k,L,n0,n)=>`<div class="cols">${L.map((c,i)=>`<button class="co${ap[k]===i?' on':''}${i?'':' nat'}" data-ap="${k}:${i}" aria-pressed="${ap[k]===i}" aria-label="${n} ${i||'natural'}" style="--c:${hex(i?c:n0)}"></button>`).join('')}</div>`;
   const ras=(t,k,L,zona=k)=>lab(t)+`<div class="pei">${L.map((n,i)=>`<button class="cl${ap[k]===i?' on':''}" data-ap="${k}:${i}" aria-pressed="${ap[k]===i}">${foto(zona,{[k]:i})}<b>${n}</b></button>`).join('')}</div>`;
   const lab=t=>`<div class="lab">${t}</div>`;let h='';
   if(CR.tab==='clase'){h=`<div class="ops dos">${[['m','Hombre'],['f','Mujer']].map(([k,t])=>`<button class="op${CR.gen===k?' on':''}" data-g="${k}">${t}</button>`).join('')}</div>`
+    +lab('Personaje listo')+LISTOS.map((L,i)=>i?`<button class="cla listo${ap.x===i?' on':''}" data-listo="${i}" aria-pressed="${ap.x===i}"><span class="ci">${imgMini(lisoDe(CR.fac,L.cls,L.gen,'ropa',{x:i,g:md?0:1}),'cara')}</span><span><b>${esc(L.n)}</b><small>${esc(L.d)}</small></span></button>`:'').join('')
     +lab('Clase')+Object.entries(CLASSES).map(([k,c])=>{const on=CR.cls===k,K=on&&heroKit(CR.fac,k,CR.gen);return `<button class="cla${on?' on':''}" data-c="${k}" aria-pressed="${on}"><span class="ci">${c.ic}</span><span><b>${esc(c.n[CR.fac][f?1:0])}</b>${on?`<small>${esc(md&&c.dm?c.dm:c.d)}</small><small class="hab"><i>${esc(K.skill.n)}</i><i>${esc(K.burst.n)}</i></small>`:''}</span></button>`;}).join('')
     +lab('Arma')+`<div class="pei">${startW(CR.cls,CR.fac).map(k=>`<button class="cl${CR.w===k?' on':''}" data-w="${k}"><img src="${fotoArma(k)}" alt=""><b>${esc(wName(k,CR.fac))}</b></button>`).join('')}</div><p class="ex">${esc(WEAPONS[CR.w].d)}</p>`;}
   else if(CR.tab==='pelo')h=ras('Peinado','h',PEINADOS.map(p=>p[1]),'todo')+lab('Color del pelo')+cols('c',PELOS,nat.pelo,'Pelo')+(f?'':ras('Barba','b',BARBAS.map(b=>b[1]),'cara'));
@@ -70,11 +71,13 @@ function drawCreate(){const F=FAC[CR.fac],nat=natL(CR.fac,CR.gen),ap=CR.ap,md=CR
   const cambio=()=>{drawCreate();if(CR.editar)vestirVista();else ponerVista(crDef());};
   $('cTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{CR.tab=b.dataset.tab;VISTA.cerca=/pelo|cara/.test(CR.tab)?1:0;tone(620,.05,'triangle',.03);drawCreate();});
   B.querySelectorAll('[data-cara]').forEach(b=>b.onclick=()=>{const F=CARAS[+b.dataset.cara][1];for(const k of RASGOS)CR.ap[k]=F[k]||0;tone(700,.06,'triangle',.03);cambio();});
-  B.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{CR.gen=b.dataset.g;if(CR.gen==='f')CR.ap.b=0;cambio();});
-  B.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CR.cls=b.dataset.c;cambio();});
+  B.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{CR.gen=b.dataset.g;CR.ap.x=0;if(CR.gen==='f')CR.ap.b=0;cambio();});
+  B.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CR.cls=b.dataset.c;CR.ap.x=0;cambio();});
+  /* un toque deja listo al personaje; otro toque lo quita */
+  B.querySelectorAll('[data-listo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.listo,L=LISTOS[i];if(CR.ap.x===i)CR.ap.x=0;else{CR.ap=limpiaAp({x:i});CR.gen=L.gen;CR.cls=L.cls;CR.w=startW(L.cls,CR.fac)[0];}tone(760,.07,'triangle',.04);cambio();});
   B.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{CR.w=b.dataset.w;cambio();});
   B.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.ap.split(':');CR.ap[k]=+i;tone(560+i*30,.05,'triangle',.03);cambio();});}
-$('cDado').onclick=()=>{const az=n=>Math.floor(Math.random()*n),a=CR.ap;a.h=az(PEINADOS.length);a.c=az(PELOS.length);a.p=az(PIELES.length);a.o=az(OJOS.length);a.t=az(TELAS.length);a.g=az(4);a.e=az(3);a.w=az(3);for(const k of RASGOS)a[k]=az(AP_MAX[k]);if(az(2))a.d=0;
+$('cDado').onclick=()=>{const az=n=>Math.floor(Math.random()*n),a=CR.ap;if(!CR.editar)a.x=0;a.h=az(PEINADOS.length);a.c=az(PELOS.length);a.p=az(PIELES.length);a.o=az(OJOS.length);a.t=az(TELAS.length);a.g=az(4);a.e=az(3);a.w=az(3);for(const k of RASGOS)a[k]=az(AP_MAX[k]);if(az(2))a.d=0;
   a.b=CR.gen==='m'&&az(3)===0?1+az(2):0;tone(700,.06);setTimeout(()=>tone(930,.08),70);drawCreate();if(CR.editar)vestirVista();else ponerVista(crDef());};
 $('cBack').onclick=()=>{$('create').classList.add('hide');if(CR.editar){VISTA.cerca=0;vestirVista(aspectoYo());drawPerfil();$('perfP').classList.remove('hide');VISTA.panel=$('perfB');VISTA.abajo=null;return;}cerrarVista();$('title').classList.remove('hide');showNew(true);};
 $('cGo').onclick=()=>{if(CR.editar){S.ap=limpiaAp(CR.ap);save();buildHero();tone(880,.1);$('cBack').onclick();return;}

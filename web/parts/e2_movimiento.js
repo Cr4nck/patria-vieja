@@ -1,37 +1,69 @@
 /* =========================================================
    MOVIMIENTO LIBRE: impulso, doble salto, trepar rocas y casas,
    caminar por los techos, planear con el poncho y corrientes de viento.
-   En Santiago el jugador choca con la altura real de cada casa; en las otras zonas, con blocked().
+   El jugador choca con la altura real de cada casa, muro y barco; los rivales usan blocked().
+   Las rukas y el rewe no se trepan, por respeto.
    ========================================================= */
 
 /* ---------- Altura de techos ---------- */
 const TECHO=new Map();
 function techoAdd(b){for(let i=Math.floor((b.x0-1)/20);i<=Math.floor((b.x1+1)/20);i++)for(let j=Math.floor((b.z0-1)/20);j<=Math.floor((b.z1+1)/20);j++){const k=i+','+j;if(!TECHO.has(k))TECHO.set(k,[]);TECHO.get(k).push(b);}}
 /* caja con techo a dos aguas: h = alto del muro, th = alto del techo, eje = hacia dónde corre la cumbrera */
-const cajaT=(x,z,w,d,h,th=0,eje='x')=>techoAdd({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,x,z,h,th,eje});
+const cajaT=(x,z,w,d,h,th=0,eje='x',ry=0)=>{const c=Math.cos(ry),s=Math.sin(ry),X=(Math.abs(c)*w+Math.abs(s)*d)/2,Z=(Math.abs(s)*w+Math.abs(c)*d)/2,b={x0:x-X,x1:x+X,z0:z-Z,z1:z+Z,x,z,w,d,h,th,eje,c,s};techoAdd(b);return b;};
 for(const h of HOUSES){const g=Math.abs(Math.sin(h.ry));if(g>.01&&g<.99)continue;/* las casas giradas de La Chimba siguen como obstáculo redondo */const v=g>.5;cajaT(h.x,h.z,v?h.d:h.w,v?h.w:h.d,h.h,h.th,v?'z':'x');}
-cajaT(-57,0,34,40,15,6,'z');cajaT(-39,0,3,44,22);cajaT(-42,-14,8,8,30);cajaT(-42,14,8,8,26);                    // Catedral
-cajaT(0,-64,46,30,11,4);cajaT(0,-40.8,46,4,5.8);cajaT(0,-54,7.6,7.6,19.8);                                     // Real Audiencia y Cabildo
-cajaT(-120,48,30,22,12,4);cajaT(-180,180,45,45,14.2);cajaT(-180,202.6,14,2,15.5,3.5);                          // Consulado y Moneda
-for(const [x,z,s] of [[60,-113.5,1],[60,66.5,1],[60,126.5,1],[30,272,-1]]){cajaT(x,z,14,30,12,5,'z');cajaT(x,z+15.5*s,16,2,15,4);cajaT(x-9*s,z+13*s,7,7,25);}   // iglesias
-function techo(x,z){const c=TECHO.get(Math.floor(x/20)+','+Math.floor(z/20));let m=-99;if(c)for(const b of c){if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)continue;
-  const y=b.h+(b.th?b.th*(1-(b.eje==='x'?Math.abs(z-b.z)/(b.z1-b.z0+1.5):Math.abs(x-b.x)/(b.x1-b.x0+1.5))*2):0);if(y>m)m=y;}return m;}
-for(const t of TTECHOS)cajaT(...t);
+for(const h of HOUSES)if(h.moj!==undefined){const c=Math.cos(h.ry),s=Math.sin(h.ry),b=h.d/2-1.4;cajaT(h.x+c*h.moj+s*b,h.z-s*h.moj+c*b,Math.abs(c)>.5?3.9:2.8,Math.abs(c)>.5?2.8:3.9,h.h+.22,1.05,Math.abs(c)>.5?'z':'x');}   // mojinetes de los portones
+cajaT(-39.6,0,3,44,14.4);cajaT(-39.4,0,2.8,13.6,17,2.5,'x');cajaT(-43.3,-14.5,6.2,6.2,20,3);cajaT(-61.2,0,39.5,16,16.2,4);cajaT(-61.2,-14.6,39.5,13.2,10.4,2.3);cajaT(-61.2,14.6,39.5,13.2,10.4,2.3);   // Catedral
+cajaT(-17.5,-43.7,11,11,8.2,2.4);cajaT(-3,-43.7,18,11,10.7);cajaT(-3,-43.9,17.4,8.6,10.7,2.1);cajaT(-3,-38.1,18,.6,11.8);cajaT(-3,-40.9,4.8,4.8,18);cajaT(14.5,-43.7,17,11,9.4,2.4);   // palacio, Real Audiencia y Cabildo
+cajaT(-18.75,-60.1,8.5,21.8,5.6,2,'z');cajaT(18.75,-60.1,8.5,21.8,5.6,2,'z');cajaT(0,-77,46,12,5.6,2.4);cajaT(60,39.3,5,5.4,8.4,2.4,'z');   // patios de atrás y portada de la Casa Colorada
+for(const q of ALTOS)cajaT(...q);   // iglesias, Consulado y La Moneda: los techos salen de b7_edificios.js
+/* Valparaíso: casas de los cerros (giradas y con base en la ladera), bodegas, La Matriz, castillo y barcos */
+for(const h of VHOUSES)cajaT(h.x,h.z,h.w,h.d,h.base+h.alto,h.th,'x',h.ry);
+{const y=H(ADUANA.x,ADUANA.z);cajaT(ADUANA.x,ADUANA.z,31,13,y+6,3);}
+{const y=H(MATRIZ.x,MATRIZ.z);cajaT(MATRIZ.x,MATRIZ.z,10,18,y+7,3.4,'z');cajaT(MATRIZ.x,MATRIZ.z-10,4.6,4.6,y+14.5);}
+{const y=CASTILLO.h-.3,x=CASTILLO.x,z=CASTILLO.z,h=11;cajaT(x,z-h,23,1.2,y+3);cajaT(x-h,z,1.2,22,y+3);cajaT(x+h,z,1.2,22,y+3);cajaT(x-7,z+h,8,1.2,y+3);cajaT(x+7,z+h,8,1.2,y+3);for(const a of [-h,h])for(const b of [-h,h])cajaT(x+a,z+b,3.6,3.6,y+5);cajaT(x-3,z+3,8,6,y+4,2);}
+for(const s of SHIPS){const k=s.g.scale.x,ry=s.g.rotation.y,px=s.g.position.x,pz=s.g.position.z;s.cajas=[cajaT(px,pz,4.6*k,16.2*k,2*k+s.y,0,'x',ry),cajaT(px+Math.sin(ry)*6.4*k,pz+Math.cos(ry)*6.4*k,4*k,3.6*k,3.2*k+s.y,0,'x',ry)];for(const c of s.cajas)c.h0=c.h-s.y;}
+/* Wallmapu: empalizada, torre y casa del fuerte de la frontera */
+{const x=FUERTE.x,z=FUERTE.z,y=H(x,z),h=18;cajaT(x,z-h,37,1,y+4.7);cajaT(x-h,z,1,36,y+4.7);cajaT(x+h,z,1,36,y+4.7);cajaT(x-10.5,z+h,15,1,y+4.7);cajaT(x+10.5,z+h,15,1,y+4.7);cajaT(x+h-3,z+h-3,5.4,5.4,y+8.4,2.2);cajaT(x-6,z-6,14,9,y+4,2.4);}
+/* Fuerte de Arauco: muro, torres y casa */
+{const x=ARAUCO.x,z=ARAUCO.z,y=H(x,z);cajaT(x,z+19,30,1.2,y+4.4);cajaT(x,z+37,30,1.2,y+4.2);for(const s of [-15,15]){cajaT(x+s,z+28,1.2,18,y+4.2);cajaT(x+s,z+19,5,5,y+6,2);}cajaT(x,z+31,18,7,y+3.6,2.6);}
+for(const t of TTECHOS)cajaT(...t);   // Talca: iglesia, cabildo y convento
+function techo(x,z){const c=TECHO.get(Math.floor(x/20)+','+Math.floor(z/20));let m=-99;if(c)for(const b of c){if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)continue;let u=x-b.x,v=z-b.z;
+  if(b.s){const q=u*b.c-v*b.s;v=u*b.s+v*b.c;u=q;if(Math.abs(u)>b.w/2||Math.abs(v)>b.d/2)continue;}
+  const y=b.h+(b.th?b.th*(1-(b.eje==='x'?Math.abs(v)/(b.d+1.5):Math.abs(u)/(b.w+1.5))*2):0);if(y>m)m=y;}return m;}
 /* donde pisa el jugador */
-const suelo=(x,z)=>x<-1500||z>1500?H(x,z):Math.max(H(x,z),techo(x,z));
+const suelo=(x,z)=>Math.max(H(x,z),techo(x,z));
 
 /* ---------- Obstáculos que no son casas ---------- */
 let OTROS=null;const NCUADRAS=BI.length*BJ.length-1;
-function choque(x,z,y,r){if(x<-1500||z>1500)return y<=H(x,z)+12&&blocked(x,z,r);if(z<-1500)return choqueTalca(x,z,y,r);
+/* alto de cada obstáculo redondo fuera de Santiago: las casas las resuelve techo(); árboles, rukas y rewe no se saltan */
+{const ALTO=new Map(),pon=(x,z,h)=>ALTO.set(x+','+z,h);for(const h of VHOUSES)pon(h.x,h.z,-99);for(const t of STREES)pon(t.x,t.z,5);for(const k of RUKAS)for(const d of [0,.45,-.45])pon(k.x,k.z+k.r*d,k.r*1.3);pon(REWE.x,REWE.z,5);for(const h of HORSES)pon(h.g.position.x,h.g.position.z,2.4);
+  for(const G of [VGRID,SGRID])for(const L of G.values())for(const c of L)c[3]=ALTO.get(c[0]+','+c[1])??(c[2]<.8?1.3:2.6);
+  for(const q of SRECT)if(Math.hypot((q[0]+q[2])/2-CORRAL.x,(q[1]+q[3])/2-CORRAL.z)<16)q[4]=1.4;}
+const enAgua=(x,z,r)=>x<-1500?z<shoreZ(x-VX)-1.5&&!(Math.abs(x-MUELLE.x)<MUELLE.w/2-r&&z>MUELLE.z0+r):z>SRIVER.z0-r&&z<SRIVER.z1+r&&!(x>FORD.x0+r&&x<FORD.x1-r)||Math.hypot(x-LAGUNA.x,z-LAGUNA.z)<LAGUNA.r+r;
+function choqueZona(x,z,y,r){const v=x<-1500;if(v?Math.abs(x-VX)>320||z<-240||z>270:x<SUR.x0||x>SUR.x1||z<SUR.z0||z>SUR.z1)return true;
+  /* caminando no se entra al agua; por el aire sí, y al caer se vuelve a la orilla */
+  if(pl.ground&&y<1.7&&enAgua(x,z,r)&&techo(pl.x,pl.z)<-50)return true;
+  for(const q of v?VRECT:SRECT){if(q[4]===undefined)q[4]=techo((q[0]+q[2])/2,(q[1]+q[3])/2)>-50?-99:12;if(x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r&&y<H((q[0]+q[2])/2,(q[1]+q[3])/2)+q[4])return true;}
+  const L=(v?VGRID:SGRID).get(Math.floor(x/20)+','+Math.floor(z/20));if(L)for(const c of L)if(Math.hypot(x-c[0],z-c[1])<c[2]+r&&y<H(c[0],c[1])+c[3])return true;
+  for(const c of CIRC)if((v?c[0]<-1500:c[1]>1500)&&Math.hypot(x-c[0],z-c[1])<c[2]+r&&y<H(c[0],c[1])+2.9)return true;
+  return false;}
+/* si cae al agua: chapuzón y de vuelta a la última orilla que pisó */
+function aguaTick(){const h=H(pl.x,pl.z);if(pl.ground&&h>-.7&&pl.y<h+.5&&!blocked(pl.x,pl.z,.45)){pl.seco=[pl.x,pl.z];return;}
+  if(h>-1||pl.y>-.5||!pl.seco||Math.hypot(pl.seco[0]-pl.x,pl.seco[1]-pl.z)>500)return;
+  chispas(pl.x,0,pl.z,{n:26,col:0xbfe8ff,v:5,up:5,g:-12,life:.7,size:.4,kind:1});vfxSuelo(pl.x,pl.z,0xbfe8ff,2.6,.6,0,-.1);tone(180,.3,'sine',.06,-90);if(pl.glide)cerrarPoncho();
+  pl.trepa=pl.sube=null;pl.x=pl.seco[0];pl.z=pl.seco[1];pl.y=H(pl.x,pl.z);pl.mx=pl.mz=pl.vy=0;pl.dash=0;pl.ground=true;pl.saltos=0;pl.pica=null;toast('¡Al agua! Volviste a la orilla');}
+/* los barcos suben y bajan con el mar, y su cubierta también */
+function barcosTick(){for(const s of SHIPS)for(const c of s.cajas)c.h=c.h0+s.g.position.y;}
+function choque(x,z,y,r){if(x<-1500||z>1500)return choqueZona(x,z,y,r);if(z<-1500)return choqueTalca(x,z,y,r);
   if(x<-330||x>360||z<-380||z>330)return true;
   if(!OTROS)OTROS=RECTS.slice(NCUADRAS).map(q=>[...q,Math.abs(q[2]-q[0])>200?4:techo((q[0]+q[2])/2,(q[1]+q[3])/2)>1?-9:2.7]);
-  for(const q of OTROS)if(y<q[4]&&x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
+  for(const q of OTROS)if(y<(q[4]===4&&!pl.ground?-9:q[4])&&x>q[0]-r&&x<q[2]+r&&z>q[1]-r&&z<q[3]+r)return true;
   const c1=c=>Math.hypot(x-c[0],z-c[1])<c[2]+r;
   for(const c of CIRC)if(c1(c)&&y<H(c[0],c[1])+(c[2]>4?5:2.9))return true;
   const e=EGRID.get(Math.floor(x/20)+','+Math.floor(z/20));if(e)for(const c of e)if(c1(c)&&y<H(c[0],c[1])+(c[2]<.8?1.3:2.4))return true;
   return y<6&&x>BRIDGE.x0-r&&x<BRIDGE.x1+r&&z>RIVER.z0-1&&z<RIVER.z1+1.2&&(x<BRIDGE.x0+r||x>BRIDGE.x1-r);}
 /* los rivales no suben paredes de roca */
-const empinado=(x,z,f)=>(z<-1500?enRisco(x,z):enPenon(x,z))>0&&H(x+(x-f.x)*4,z+(z-f.z)*4)-H(f.x,f.z)>1.4*Math.max(.05,Math.hypot(x-f.x,z-f.z)*5);
+const empinado=(x,z,f)=>enRoca(x,z)>0&&H(x+(x-f.x)*4,z+(z-f.z)*4)-H(f.x,f.z)>1.4*Math.max(.05,Math.hypot(x-f.x,z-f.z)*5);
 
 /* ---------- Entrada ---------- */
 const _v=new THREE.Vector3();
@@ -93,34 +125,40 @@ function updSube(dt,c){const s=pl.sube;s.t+=dt/.34;const k=Math.min(1,s.t),a=sua
   if(k>=1){pl.sube=null;pl.y=suelo(pl.x,pl.z);pl.ground=true;pl.vy=0;pl.saltos=0;c.play('Jump_Land',{once:true,speed:1.8,lock:.08});polvo(pl.x,pl.y,pl.z,6);}}
 
 /* ---------- Corrientes de viento ---------- */
-const VIENTOS=[{x:166,z:22,r:5,top:40},{x:182,z:64,r:5,top:46},{x:30,z:30,r:4.5,top:34},{x:-30,z:216,r:5,top:36},{x:-30,z:-206,r:5,top:36}];
+const VIENTOS=[{x:VX+62,z:44,r:5,top:46},{x:VX-58,z:-38,r:5,top:40},{x:VX+24,z:-104,r:5,top:34},{x:-250,z:SZ-30,r:5,top:50},{x:-118,z:SZ+34,r:5,top:42},{x:58,z:SZ+92,r:5,top:36},
+  {x:166,z:22,r:5,top:40},{x:182,z:64,r:5,top:46},{x:30,z:30,r:4.5,top:34},{x:-30,z:216,r:5,top:36},{x:-30,z:-206,r:5,top:36}];
 const enViento=()=>VIENTOS.find(v=>Math.hypot(pl.x-v.x,pl.z-v.z)<v.r&&pl.y<v.top);
-let vientoObj=null;
-function hacerViento(){vientoObj=new THREE.Group();const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:WIND},
+function hacerViento(){const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:WIND},
     vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec2 u;uniform float t;float h(float n){return fract(sin(n*91.7)*4375.5);}
       void main(){float a=0.;for(int i=0;i<2;i++){float n=i==0?18.:11.;float x=u.x*n+u.y*(i==0?3.:-2.);float c=floor(x),s=h(c+float(i)*37.);float y=fract(u.y*1.6-t*(.35+s*.45)+s);float l=smoothstep(.5,.16,abs(fract(x)-.5)*2.2);a+=l*smoothstep(0.,.25,y)*smoothstep(.42,.3,y)*step(.35,s);}
-      gl_FragColor=vec4(vec3(1.),a*.5*smoothstep(0.,.06,u.y)*smoothstep(1.,.7,u.y));}`});
-  for(const v of VIENTOS){const y=H(v.x,v.z);for(const k of [1,.55]){const m=new THREE.Mesh(new THREE.CylinderGeometry(v.r*k,v.r*k*.8,v.top-y,24,1,true),mat);m.position.set(v.x,(v.top+y)/2,v.z);vientoObj.add(m);}}
-  scene.add(vientoObj);ZOBJ.stgo.push(vientoObj);}
+      gl_FragColor=vec4(vec3(1.),a*.5*smoothstep(0.,.06,u.y)*smoothstep(1.,.7,u.y));
+    #include <colorspace_fragment>
+  }`});
+  for(const v of VIENTOS){const y=Math.max(-.3,H(v.x,v.z)),z=zoneOf(v.x,v.z);for(const k of [1,.55]){const m=new THREE.Mesh(new THREE.CylinderGeometry(v.r*k,v.r*k*.8,v.top-y,24,1,true),mat);m.position.set(v.x,(v.top+y)/2,v.z);m.visible=z==='stgo';scene.add(m);ZOBJ[z].push(m);}}}
 hacerViento();
 
-/* ---------- El vuelo del Huelén: aros desde la cumbre hasta la Plaza ---------- */
-const AROS=[[190,43,86],[166,39.5,68],[142,36,50],[117,32.5,37],[92,29,31],[67,25.5,29],[44,22,26],[24,18.5,18],[8,15,9]];
-const VU={g:null,o:[],t:-1,n:0};
-function hacerVuelo(){if(VU.g)return;VU.g=new THREE.Group();VU.g.visible=false;scene.add(VU.g);const geo=new THREE.TorusGeometry(3.1,.17,8,36),gb=new THREE.TorusGeometry(3.1,.42,6,36);
-  AROS.forEach((p,i)=>{const q=AROS[i+1]||[-8,11,4],m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffc93a})),b=new THREE.Mesh(gb,new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.28,depthWrite:false}));m.add(b);m.position.set(...p);m.lookAt(q[0],q[1],q[2]);VU.g.add(m);VU.o.push({m,b,p,ok:false});});}
+/* ---------- Vuelos de aros: uno por zona, desde una cumbre hasta un lugar conocido ---------- */
+const VUELOS=[
+  {id:'huelen',zona:'stgo',nombre:'¡Vuelo del Huelén!',llega:'¡Llegaste a la Plaza!',alto:20,fin:[-8,11,4],aros:[[190,43,86],[166,39.5,68],[142,36,50],[117,32.5,37],[92,29,31],[67,25.5,29],[44,22,26],[24,18.5,18],[8,15,9]]},
+  {id:'bahia',zona:'valpo',nombre:'¡Vuelo de la bahía!',llega:'¡Llegaste al muelle!',alto:28,fin:[VX+10,4,-140],aros:[[VX+12,58,170],[VX+10,53.5,138],[VX+4,49,106],[VX-4,44.5,74],[VX-8,40,42],[VX-6,35.5,10],[VX,31,-22],[VX+8,26,-54],[VX+12,20.5,-84],[VX+10,14,-112]]},
+  {id:'mirador',zona:'sur',nombre:'¡Vuelo del mirador!',llega:'¡Llegaste al lof!',alto:24,fin:[-10,3,SZ+66],aros:[[-292,54,SZ-104],[-262,50,SZ-88],[-232,46,SZ-70],[-200,42,SZ-54],[-168,37.5,SZ-38],[-137,33,SZ-22],[-107,28.5,SZ-4],[-79,23.5,SZ+17],[-54,18,SZ+37],[-32,12.5,SZ+54]]}];
+const VU={v:null,g:null,o:[],t:-1,n:0};
+function hacerVuelo(){if(VUELOS[0].g)return;const geo=new THREE.TorusGeometry(3.1,.17,8,36),gb=new THREE.TorusGeometry(3.1,.42,6,36);
+  for(const V of VUELOS){V.g=new THREE.Group();V.g.visible=false;scene.add(V.g);V.o=V.aros.map((p,i)=>{const q=V.aros[i+1]||V.fin,m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffc93a})),b=new THREE.Mesh(gb,new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.28,depthWrite:false}));m.add(b);m.position.set(...p);m.lookAt(q[0],q[1],q[2]);V.g.add(m);return{m,b,p,ok:false};});}}
 /* al acercarse de frente a un aro, el poncho sube o baja solo un poco para pasar por el medio */
 function aroCerca(){if(!VU.g||!VU.g.visible)return null;for(const o of VU.o){if(o.ok)continue;const dx=o.p[0]-pl.x,dz=o.p[2]-pl.z,d=Math.hypot(dx,dz);if(d<2||d>32||(dx*Math.sin(pl.face)+dz*Math.cos(pl.face))/d<.8)continue;return clamp((o.p[1]-1-pl.y)/(d/Math.max(6,Math.hypot(pl.mx,pl.mz))),-7,2.2);}return null;}
-function vueloTick(dt){if(!VU.g)return;const ver=zoneOf(pl.x,pl.z)==='stgo'&&(pl.y>20||VU.t>=0||pl.glide);VU.g.visible=ver;if(!ver)return;
+function vueloTick(dt){const V=VUELOS.find(v=>v.zona===zoneOf(pl.x,pl.z))||null;if(V!==VU.v){if(VU.g)VU.g.visible=false;for(const o of VU.o)o.ok=false;Object.assign(VU,{v:V,g:V&&V.g||null,o:V&&V.o||[],t:-1,n:0});}
+  if(!VU.g)return;const ver=pl.y>V.alto||VU.t>=0||pl.glide;VU.g.visible=ver;if(!ver)return;
   if(VU.t>=0){VU.t+=dt;if((pl.ground&&VU.t>1)||VU.t>90)finVuelo(false);}
   for(let i=0;i<VU.o.length;i++){const o=VU.o[i];const s=1+Math.sin(T*3+i)*.04;o.m.scale.setScalar(o.ok?Math.max(.01,o.m.scale.x-dt*4):s);if(o.ok)continue;
     if(!pl.glide&&pl.ground)continue;if(Math.hypot(pl.x-o.p[0],pl.y+1-o.p[1],pl.z-o.p[2])<3.4){o.ok=true;if(VU.t<0){VU.t=0;VU.n=0;}VU.n++;pl.impulso=1.1;pl.vy=Math.max(pl.vy,.6);pl.stam=Math.min(100,pl.stam+14);tone(523*Math.pow(1.122,i),.16,'triangle',.07);tone(784*Math.pow(1.122,i),.2,'sine',.04);
-      chispas(o.p[0],o.p[1],o.p[2],{n:20,col:0xffd84a,v:7,g:-4,life:.7,size:.4});popNum(pl.x,pl.y+2.6,pl.z,`${VU.n} de ${AROS.length}`,'c');if(i===VU.o.length-1)finVuelo(true);}}}
-function finVuelo(meta){const n=VU.n,t=VU.t;VU.t=-1;VU.n=0;setTimeout(()=>VU.o.forEach(o=>{o.ok=false;}),1500);if(!meta||n<1)return;VU.meta=true;
-  let rec=0;try{rec=+localStorage.getItem('pv3d-vuelo')||0;}catch(e){}const todos=n===AROS.length,mejor=todos&&(!rec||t<rec);if(mejor)try{localStorage.setItem('pv3d-vuelo',t.toFixed(2));}catch(e){}
-  flashBanner(todos?'¡Vuelo del Huelén!':'¡Llegaste a la Plaza!',`${n} de ${AROS.length} aros · ${t.toFixed(1)} s${mejor?' · ¡tu mejor tiempo!':todos&&rec?` · tu mejor: ${rec.toFixed(1)} s`:''}`);SFX.lvl();
-  if(todos&&!S.vuelo){S.vuelo=1;S.reales+=60;gainXP(120);setTimeout(()=>toast('Primera vez con todos los aros: +60 reales y experiencia'),1200);save();}}
+      chispas(o.p[0],o.p[1],o.p[2],{n:20,col:0xffd84a,v:7,g:-4,life:.7,size:.4});popNum(pl.x,pl.y+2.6,pl.z,`${VU.n} de ${VU.o.length}`,'c');if(i===VU.o.length-1)finVuelo(true);}}}
+/* el del Santa Lucía guarda su premio en S.vuelo; los demás, en la lista S.vuelos */
+function finVuelo(meta){const V=VU.v,n=VU.n,t=VU.t;VU.t=-1;VU.n=0;setTimeout(()=>V.o.forEach(o=>{o.ok=false;}),1500);if(!meta||n<1)return;VU.meta=true;const hu=V.id==='huelen',k='pv3d-vuelo'+(hu?'':'-'+V.id),total=V.o.length;
+  let rec=0;try{rec=+localStorage.getItem(k)||0;}catch(e){}const todos=n===total,mejor=todos&&(!rec||t<rec);if(mejor)try{localStorage.setItem(k,t.toFixed(2));}catch(e){}
+  flashBanner(todos?V.nombre:V.llega,`${n} de ${total} aros · ${t.toFixed(1)} s${mejor?' · ¡tu mejor tiempo!':todos&&rec?` · tu mejor: ${rec.toFixed(1)} s`:''}`);SFX.lvl();
+  if(todos&&!(hu?S.vuelo:(S.vuelos||[]).includes(V.id))){if(hu)S.vuelo=1;else S.vuelos=[...(S.vuelos||[]),V.id];S.reales+=60;gainXP(120);setTimeout(()=>toast('Primera vez con todos los aros: +60 reales y experiencia'),1200);save();}}
 
 /* ---------- Poncho para planear ---------- */
 function armarPoncho(g){const palo=new THREE.MeshStandardMaterial({color:0x7a5232,roughness:.8});g.scale.set(1.2,1.2,1.4);
@@ -135,7 +173,7 @@ function updPlayer(dt){const c=activeC();const v=moveVec();let mag=Math.min(1,v.
   if(pl.sube)updSube(dt,c);
   else if(pl.trepa)updTrepa(dt,c);
   else andar(dt,c,v,mag);
-  posturaJugador(dt,c);vueloTick(dt);comboTick(dt,c);
+  aguaTick();if(pl.x<-1500)barcosTick();posturaJugador(dt,c);vueloTick(dt);comboTick(dt,c);
   $('bJump').lastElementChild.textContent=pl.trepa?'Brinco':pl.glide?'Soltar':!pl.ground&&(pl.saltos||0)>=2?'Planear':'Saltar';}
 function andar(dt,c,v,mag){
   const golpe=c.lock>0&&/Attack|Spell|Throw|Tiro|Block|Cheer|Spin/.test(c.curName);
@@ -158,7 +196,7 @@ function andar(dt,c,v,mag){
   if(run&&pl.ground)pl.stam-=dt*9;else if(pl.glide)pl.stam-=dt*3.8;else if(pl.dash<=0&&!blk.on&&pl.ground)pl.stam=Math.min(100,pl.stam+dt*30*(1+TS('stam')));
   if(pl.stam<=0&&pl.glide)cerrarPoncho();
   /* agarrarse: saltando contra el muro, o caminando un momento contra la roca */
-  if(!(pl.sinMuro>0)&&!pl.pica&&pl.dash<=0&&pl.x>-1500&&pl.z<1500){const aire=!pl.ground&&pl.vy<7&&(muro||pl.quiereMuro>0),roca=pl.ground&&muro&&mag>.6&&(pl.z<-1500?enRisco(pl.x,pl.z):enPenon(pl.x,pl.z))>0;pl.empuja=roca?(pl.empuja||0)+dt:0;
+  if(!(pl.sinMuro>0)&&!pl.pica&&pl.dash<=0){const aire=!pl.ground&&pl.vy<7&&(muro||pl.quiereMuro>0),roca=pl.ground&&muro&&mag>.6&&enRoca(pl.x,pl.z)>0;pl.empuja=roca?(pl.empuja||0)+dt:0;
     if(aire||pl.empuja>.22){const n=normalMuro(pl.x,pl.z,pl.y);const ux=mag>.3?v.x:Math.sin(pl.face),uz=mag>.3?v.z:Math.cos(pl.face);if(n&&-(n[0]*ux+n[1]*uz)>.55&&agarrar(n))return;}}
   /* vertical */
   if(!pl.glide){pl.vy-=(pl.pica?20:pl.vy>0?24:31)*dt;if(pl.flota>0)pl.vy=Math.max(pl.vy,-1.2);pl.vy=Math.max(pl.vy,pl.pica?-34:-26);}

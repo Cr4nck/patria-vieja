@@ -17,12 +17,16 @@ Viven en `web/parts/d_data.js` (y algunos en `d2_gear.js`, `d3_extra.js`, `b3_va
 | `LOOK` | Cómo se ve cada personaje (modelo, colores). | `KIT`, `NPCS`. |
 | `KIT` | Personajes que pueden unirse al equipo y sus habilidades. | `S.party[].id`. |
 | `NPCS` | Personajes del mundo: dónde están, qué dicen, a qué bando hablan. | `FAC`, misiones. |
-| `FICHAS` | Las 20 fichas de historia (texto real) y su trivia. | `S.fichas`. |
+| `FICHAS` | Las 27 fichas de historia (texto real) y su trivia. | `S.fichas`. |
 | `SIDE` | Misiones secundarias por bando. | `S.side`, `S.sc`. |
 | `CAMPS` | Campamentos de rivales (posición, nivel, cuántos). | Combate. |
 | `CHESTS`, `FAROLES` | Cofres y faroles del mapa. | `S.chests`, `S.faroles`. |
 | `WEAPONS`, `ARMORS` | Armas y armaduras. | `S.inv`, `S.eq`. |
 | `WBOSS` | Mitos como jefes de mundo. | Poderes Z y X. |
+
+Ojo: `S.fichas` guarda la **posición** de cada ficha en la lista. Las fichas nuevas van **siempre al final** y nunca se cambia el orden.
+
+Un personaje de `NPCS` puede llevar `si: () => …`: solo aparece cuando esa función dice que sí.
 
 Regla: **los datos se identifican por un `id` de texto** (por ejemplo `patriotas`, `rodriguez`, `plaza`). Ese `id` es lo que se guarda en la partida. **No cambies un `id` que ya existe**: las partidas guardadas lo dejarían de encontrar.
 
@@ -38,7 +42,7 @@ Regla: **los datos se identifican por un `id` de texto** (por ejemplo `patriotas
 | `pv3d-q` | Calidad de imagen. |
 | `pv3d-keys` | Teclas configuradas. |
 | `pv_modo` | Jugar solo o en línea, y código de sala. |
-| `pv3d-vuelo` | Mejor tiempo en el recorrido de aros planeando. |
+| `pv3d-vuelo`, `pv3d-vuelo-bahia`, `pv3d-vuelo-mirador` | Mejor tiempo en el vuelo de aros de Santiago, Valparaíso y el Wallmapu. |
 
 La partida `S` (ver `fresh()` en `e_game.js`):
 
@@ -56,6 +60,7 @@ La partida `S` (ver `fresh()` en `e_game.js`):
   eq: {}, inv: [],         // equipo puesto y mochila → WEAPONS, ARMORS
   bounties: [],            // encargos «Se busca» cumplidos
   reales: 0,               // dinero del juego
+  // vuelo: 1, vuelos: [...]  // vuelos de aros ya premiados (Santiago; otras zonas). Aparecen al ganarlos
   party: [],               // equipo: [{id, lvl, xp, hp, energy, cd}] → KIT ('yo' = tú)
   active: 0, pos: null,    // quién se controla y dónde guardó
   ta: { m: 0, v: [] },      // misión de Talca: etapa (0 a 6) y vecinos ya consultados
@@ -65,8 +70,9 @@ La partida `S` (ver `fresh()` en `e_game.js`):
 
 Campos que se agregan después, cuando hacen falta (por eso el código los lee con `|| valor`):
 
-- `ap`: aspecto elegido en la creación (`p` piel, `h` peinado, `c` color de pelo, `o` ojos, `b` barba, `g`, `t` tela, `e`, `w`). Cada uno es un número; **0 es el aspecto inicial**, así las partidas viejas siguen sirviendo. Se limpia con `limpiaAp()` (`c5_aspecto.js`).
+- `ap`: aspecto elegido en la creación (`p` piel, `h` peinado, `c` color de pelo, `o` ojos, `b` barba, `g`, `t` tela, `e`, `w`, y `x` personaje listo: 1 es GerD). Cada uno es un número; **0 es el aspecto inicial**, así las partidas viejas siguen sirviendo. Se limpia con `limpiaAp()` (`c5_aspecto.js`).
 - `tree`: habilidades aprendidas del árbol.
+- `pa`: misión del parlamento de Arauco. `m` etapa (0 a 5), `v` voces ya escuchadas, `voto` lo que dijo el lof (`rey`, `patria` o `aparte`). Se lee con `pa()` (`d4_parlamento.js`).
 - `myths`, `mslot`: mitos vencidos y poderes puestos en Z y X.
 - `wb`: estado de cada mito como jefe de mundo (vida, cuándo vuelve, victorias).
 

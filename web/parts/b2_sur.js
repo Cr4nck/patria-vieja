@@ -3,19 +3,19 @@
    ========================================================= */
 const _zs1=scene.children.length;
 const LOF={x:0,z:SZ+60}, REWE={x:-64,z:SZ+20}, PALIN={x:110,z:SZ+125,w:96,d:28}, CORRAL={x:165,z:SZ-60};
-const MIRA={x:-205,z:SZ-120,r:72,h:28}, FUERTE={x:-60,z:SZ-312}, LAGUNA={x:190,z:SZ+205,r:34}, TELAR={x:24,z:SZ+30};
+const MIRA={x:-205,z:SZ-120,r:72,h:28}, FUERTE={x:-60,z:SZ-312}, LAGUNA={x:190,z:SZ+205,r:34}, TELAR={x:24,z:SZ+30}, ARAUCO={x:-85,z:SZ+186,r:27};
 const SRIVER={z0:SZ-252,z1:SZ-203};
 function surH(x,z){const lz=z-SZ;
   if(z>SRIVER.z0&&z<SRIVER.z1)return (x>FORD.x0&&x<FORD.x1)?-.55:-2.6;
   const dl=Math.hypot(x-LAGUNA.x,z-LAGUNA.z);if(dl<LAGUNA.r)return -2.2;
   let h=(fbm(x*.007+3,z*.007+1)-.42)*12;
   const f=Math.min(clamp((Math.hypot(x-LOF.x,z-LOF.z)-70)/80,0,1),clamp((Math.abs(lz+228)-28)/45,0,1),clamp((Math.hypot(x-PALIN.x,z-PALIN.z)-62)/40,0,1),
-    clamp((Math.hypot(x-CORRAL.x,z-CORRAL.z)-26)/30,0,1),clamp((dl-LAGUNA.r)/30,0,1),clamp((Math.hypot(x-FUERTE.x,z-FUERTE.z)-34)/30,0,1));
+    clamp((Math.hypot(x-CORRAL.x,z-CORRAL.z)-26)/30,0,1),clamp((dl-LAGUNA.r)/30,0,1),clamp((Math.hypot(x-FUERTE.x,z-FUERTE.z)-34)/30,0,1),clamp((Math.hypot(x-ARAUCO.x,z-ARAUCO.z-8)-34)/26,0,1));
   h*=f;
   const w=clamp((-x-140)/170,0,1);h+=w*w*(46+22*fbm(x*.01,z*.01));
   const dm=Math.hypot(x-MIRA.x,z-MIRA.z)/MIRA.r;if(dm<1){const t=1-dm;h=Math.max(h,MIRA.h*t*t*(3-2*t)+w*w*10);}
   h+=Math.pow(clamp((-lz-322)/60,0,1),2)*60+Math.pow(clamp((lz-235)/70,0,1),2)*55+Math.pow(clamp((x-245)/80,0,1),2)*50;
-  return Math.max(h,-.3);}
+  return conRoca(x,z,Math.max(h,-.3));}
 /* colisiones de la zona sur, en grilla para que sea rápido */
 const SGRID=new Map(),SRECT=[];
 function sAdd(x,z,r){const k0=Math.floor((x-r)/20),k1=Math.floor((x+r)/20),j0=Math.floor((z-r)/20),j1=Math.floor((z+r)/20);for(let i=k0;i<=k1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;if(!SGRID.has(k))SGRID.set(k,[]);SGRID.get(k).push([x,z,r]);}}
@@ -35,6 +35,7 @@ function placeSur(x,z){
   if(Math.hypot(x-CORRAL.x,z-CORRAL.z)<26)return 'Corral del lof';
   if(Math.hypot(x-MIRA.x,z-MIRA.z)<MIRA.r)return 'Cerro mirador';
   if(Math.hypot(x-LAGUNA.x,z-LAGUNA.z)<LAGUNA.r+18)return 'Laguna';
+  if(Math.hypot(x-ARAUCO.x,z-ARAUCO.z-6)<36)return 'Fuerte de Arauco';
   if(x<-150)return 'Bosques de la cordillera de la costa';
   return 'Wallmapu';}
 
@@ -42,10 +43,11 @@ function placeSur(x,z){
 const SG=720,SGC={x:0,z:SZ-40},STX=LOW?768:1280;
 const surCanvas=document.createElement('canvas');surCanvas.width=surCanvas.height=STX;
 const SPATHS=[[[40,SZ-300],[77,SZ-262],[77,SZ-195],[50,SZ-120],[22,SZ+30]],[[0,SZ+60],[-64,SZ+20]],[[30,SZ+80],[110,SZ+125]],[[40,SZ+20],[165,SZ-60]],[[-30,SZ+40],[-120,SZ-40],[-200,SZ-118]],[[20,SZ+90],[-30,SZ+150],[150,SZ+205]]];
+const SENDA=[[-30,SZ+150],[-50,SZ+160],[ARAUCO.x+18,ARAUCO.z-13]];   // camino a Arauco (aparte de SPATHS, para no mover los árboles que ya existen)
 (function paintSur(){const g=surCanvas.getContext('2d');const s=STX/SG;const X=x=>(x-SGC.x+SG/2)*s,Z=z=>(z-SGC.z+SG/2)*s;
   const im=g.createImageData(STX,STX);const d=im.data;
   for(let py=0;py<STX;py++)for(let px=0;px<STX;px++){const x=px/s-SG/2+SGC.x,z=py/s-SG/2+SGC.z;const n=fbm(x*.02,z*.02),m=vnoise(x*.15,z*.15);const h=surH(x,z);
-    let r=70+n*50+m*12,gg=128+n*50+m*14,b=56+n*22;
+    const q=suav(.42,.62,vnoise(x*.035+40,z*.035));let r=84+n*58+m*14+q*26,gg=124+n*46+m*14+q*12,b=58+n*24;
     if(h>8){const k=clamp((h-8)/20,0,1);r=lerp(r,58,k);gg=lerp(gg,92,k);b=lerp(b,50,k);}
     if(h<-.4){r=140;gg=128;b=104;}
     const i=(py*STX+px)*4;d[i]=r;d[i+1]=gg;d[i+2]=b;d[i+3]=255;}
@@ -56,12 +58,13 @@ const SPATHS=[[[40,SZ-300],[77,SZ-262],[77,SZ-195],[50,SZ-120],[22,SZ+30]],[[0,S
   g.fillStyle='rgba(140,112,78,.7)';g.fillRect(X(CORRAL.x-13),Z(CORRAL.z-9),26*s,18*s);
   g.fillStyle='rgba(150,130,100,.8)';g.fillRect(X(FUERTE.x-20),Z(FUERTE.z-20),40*s,40*s);
   g.lineCap='round';g.lineJoin='round';
-  for(const p of SPATHS){g.strokeStyle='rgba(160,132,96,.85)';g.lineWidth=4.5*s;g.beginPath();p.forEach(([x,z],k)=>k?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();}
+  g.fillStyle='rgba(158,134,98,.75)';g.beginPath();g.arc(X(ARAUCO.x),Z(ARAUCO.z),19*s,0,7);g.fill();g.fillRect(X(ARAUCO.x-17),Z(ARAUCO.z+14),34*s,26*s);
+  for(const p of [...SPATHS,SENDA]){g.strokeStyle='rgba(160,132,96,.85)';g.lineWidth=4.5*s;g.beginPath();p.forEach(([x,z],k)=>k?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();}
   for(let i=0;i<5000;i++){const x=SGC.x+(rnd()-.5)*SG,z=SGC.z+(rnd()-.5)*SG;g.fillStyle=['rgba(240,210,90,.6)','rgba(255,255,255,.5)','rgba(220,90,120,.5)','rgba(150,120,220,.5)'][i%4];g.fillRect(X(x),Z(z),1.6,1.6);}
 })();
 {const tex=new THREE.CanvasTexture(surCanvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
   const geo=new THREE.PlaneGeometry(SG,SG,LOW?140:200,LOW?140:200);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
-  for(let i=0;i<p.count;i++)p.setY(i,surH(p.getX(i)+SGC.x,p.getZ(i)+SGC.z));geo.computeVertexNormals();
+  for(let i=0;i<p.count;i++){const x=p.getX(i)+SGC.x,z=p.getZ(i)+SGC.z;p.setY(i,bajoRoca(x,z,surH(x,z)));}geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,withDetail(new THREE.MeshStandardMaterial({map:tex,roughness:.95}),200));m.position.set(SGC.x,0,SGC.z);m.receiveShadow=true;scene.add(m);
   const r=new THREE.Mesh(new THREE.PlaneGeometry(SG,SRIVER.z1-SRIVER.z0+4),waterMat);r.rotation.x=-Math.PI/2;r.position.set(0,-.25,(SRIVER.z0+SRIVER.z1)/2);scene.add(r);
   const l=new THREE.Mesh(new THREE.CircleGeometry(LAGUNA.r+1,40),waterMat);l.rotation.x=-Math.PI/2;l.position.set(LAGUNA.x,-.25,LAGUNA.z);scene.add(l);}
@@ -125,7 +128,7 @@ function surTick(dt){if(!inSur(pl.z)&&playing)return;for(const p of smokeP){p.t+
     const lm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.34,.36,5,6).translate(0,2.5,0),MS.log,logs.length);const o=new THREE.Object3D();
     logs.forEach(([x,z],i)=>{o.position.set(FUERTE.x+x,y-.2,FUERTE.z+z);o.scale.set(1,.85+rnd()*.3,1);o.updateMatrix();lm.setMatrixAt(i,o.matrix);});lm.castShadow=lm.receiveShadow=true;scene.add(lm);
     const fx=FUERTE.x,fz=FUERTE.z,h=S2/2;SRECT.push([fx-h-.5,fz-h-.5,fx+h+.5,fz-h+.5],[fx-h-.5,fz-h,fx-h+.5,fz+h],[fx+h-.5,fz-h,fx+h+.5,fz+h],[fx-h,fz+h-.5,fx-3,fz+h+.5],[fx+3,fz+h-.5,fx+h,fz+h+.5]);
-    const tw=new THREE.Group();tw.position.set(fx+h-3,y,fz+h-3);scene.add(tw);for(const [a,b] of [[-2,-2],[2,-2],[-2,2],[2,2]])cyl(.25,.25,8,MS.log,a,0,b,tw,6);box(5.4,.4,5.4,MS.darkwood,0,7,0,tw);gable(6,2.2,6,M.roof,0,8.6,0,tw);
+    const tw=new THREE.Group();tw.position.set(fx+h-3,y,fz+h-3);scene.add(tw);for(const [a,b] of [[-2,-2],[2,-2],[-2,2],[2,2]])cyl(.25,.25,8,MS.log,a,0,b,tw,6);box(4.2,7,4.2,MS.log,0,0,0,tw);box(5.4,.4,5.4,MS.darkwood,0,7,0,tw);gable(6,2.2,6,M.roof,0,8.6,0,tw);
     for(const [a,b] of [[-2.6,0],[2.6,0],[0,-2.6],[0,2.6]])box(a?.2:5.2,1,a?5.2:.2,MS.log,a,7.4,b,tw);
     const flag=makeFlag('realistas');flag.position.set(fx+h-3,y+9.6,fz+h-3);scene.add(flag);
     const hut=new THREE.Group();hut.position.set(fx-6,y,fz-6);scene.add(hut);box(14,4,9,M.white,0,0,0,hut);gable(14.6,2.4,9.8,M.roof,0,4,0,hut);box(2,2.6,.3,M.wood,0,0,4.6,hut);
@@ -133,6 +136,29 @@ function surTick(dt){if(!inSur(pl.z)&&playing)return;for(const p of smokeP){p.t+
     const can=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,2.2,10),M.iron);can.rotation.x=Math.PI/2-.1;can.position.set(fx+8,y+.8,fz+h-2.5);scene.add(can);
     for(const xx of [-.6,.6]){const w=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,6,14),MS.darkwood);w.rotation.y=Math.PI/2;w.position.set(fx+8+xx,y+.45,fz+h-2.5);scene.add(w);}
     LANDMARKS.push({x:fx,z:fz,name:'Fuerte de la frontera'});}
+})();
+/* Fuerte de Arauco y el lugar del parlamento: círculo de troncos, ramada y mesa con los regalos */
+(function arauco(){const {x:ax,z:az}=ARAUCO,y=surH(ax,az),g=new THREE.Group();g.position.set(ax,y,az);scene.add(g);
+  const piedra=new THREE.MeshStandardMaterial({color:0xf0e4c8,emissive:0x4a4030,roughness:.95}),hoja=new THREE.MeshStandardMaterial({color:0x5f9a3e,roughness:.8}),plata=new THREE.MeshStandardMaterial({color:0xe4e8ee,roughness:.35,metalness:.4});
+  /* fuerte: muro con puerta, dos torres y almenas */
+  const W=30,z0=19,z1=37,zm=(z0+z1)/2;
+  for(const s of [-1,1]){box(W/2-2.2,4.2,1.2,piedra,s*(W/4+1.1),0,z0,g);box(1.2,4.2,z1-z0,piedra,s*W/2,0,zm,g);box(5,6,5,piedra,s*W/2,0,z0,g);gable(5.8,2,5.8,M.roof,s*W/2,6,z0,g);
+    for(let k=0;k<4;k++)box(1.1,.7,1.2,piedra,s*(3.6+k*2.3),4.2,z0,g);}
+  box(W,4.2,1.2,piedra,0,0,z1,g);box(4.6,.9,1.3,piedra,0,4,z0,g);box(3.9,4,.3,MS.darkwood,0,0,z0+.2,g);for(const k of [1,2.6])box(3.9,.18,.4,MS.log,0,k,z0+.15,g);
+  box(18,3.6,7,M.white,0,0,z1-6,g);gable(18.8,2.6,7.8,M.roof,0,3.6,z1-6,g);
+  const bandera=makeFlag('realistas');bandera.position.set(ax+W/2,y+7.6,az+z0);scene.add(bandera);
+  SRECT.push([ax-W/2-2.5,az+z0-2.5,ax-W/2+2.5,az+z1+.6],[ax+W/2-2.5,az+z0-2.5,ax+W/2+2.5,az+z1+.6],[ax-W/2,az+z0-.7,ax+W/2,az+z1+.6]);
+  /* ramada y mesa con el bastón y la medalla */
+  for(const [a,b] of [[-4.5,10.5],[4.5,10.5],[-4.5,15],[4.5,15]])cyl(.14,.17,3.1,MS.log,a,0,b,g,6);box(10.4,.35,5.8,MS.straw,0,3.1,12.7,g);
+  for(let k=0;k<7;k++){const r=new THREE.Mesh(new THREE.ConeGeometry(.55,1.5,5),hoja);r.position.set(-4.6+k*1.53,3.35,9.9);r.rotation.x=2.5;g.add(r);}
+  for(const [a,b] of [[-4.5,10.5],[4.5,10.5],[-4.5,15],[4.5,15]])sAdd(ax+a,az+b,.25);
+  box(2.6,.14,1.1,MS.darkwood,3.4,.85,8.4,g);for(const a of [2.3,4.5])box(.14,.85,.9,MS.darkwood,a,0,8.4,g);sAdd(ax+3.4,az+8.4,1.2);
+  const vara=new THREE.Mesh(new THREE.CylinderGeometry(.045,.035,1.7,7),MS.log);vara.rotation.z=Math.PI/2;vara.position.set(3.3,1.05,8.2);g.add(vara);const pomo=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),plata);pomo.position.set(2.42,1.05,8.2);g.add(pomo);
+  const med=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.04,18),plata);med.position.set(4.1,1.02,8.6);g.add(med);
+  /* troncos para sentarse, en medio círculo */
+  for(let k=0;k<5;k++){const a=-1.4+k*.7,t=new THREE.Mesh(new THREE.CylinderGeometry(.32,.34,2.8,8),MS.log);t.rotation.set(0,-a,Math.PI/2,'YXZ');t.position.set(Math.sin(a)*8.6,.3,-Math.cos(a)*8.6);t.castShadow=true;g.add(t);sAdd(ax+Math.sin(a)*8.6,az-Math.cos(a)*8.6,.9);}
+  LANDMARKS.push({x:ax,z:az,name:'Fuerte de Arauco'});
+  makeHorse(ax-19,az-9,.6,0x6a3e22,5);makeHorse(ax-21,az-4,1.1,0xe8e0d0,6);
 })();
 /* caballos sencillos */
 function makeHorse(x,z,ry,col,k){const g=new THREE.Group();const y=surH(x,z);g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
@@ -157,11 +183,14 @@ const STREES=[];
     const forest=clamp((-x-120)/80,0,1)+clamp((Math.abs(z-SZ+40)-250)/40,0,1)+clamp((x-230)/40,0,1)+(Math.hypot(x-MIRA.x,z-MIRA.z)<MIRA.r?.6:0)+.08;
     if(rnd()>forest)continue;if(!ok(x,z))continue;
     const kind=h>16||Math.hypot(x-MIRA.x,z-MIRA.z)<MIRA.r?(rnd()<.65?'araucaria':'coigue'):(rnd()<.6?'coigue':rnd()<.6?'canelo':'maqui');
-    STREES.push({x,z,kind,s:.85+rnd()*.5});k++;}
+    const t={x,z,kind,s:.85+rnd()*.5};k++;if(!enRoca(x,z))STREES.push(t);}
   for(let i=0;i<12;i++){const a=rnd()*6.28,d=5+rnd()*6;STREES.push({x:REWE.x+Math.cos(a)*d,z:REWE.z+Math.sin(a)*d,kind:'canelo',s:.8+rnd()*.3});}
   for(let i=0;i<10;i++){const a=rnd()*6.28;STREES.push({x:LAGUNA.x+Math.cos(a)*(LAGUNA.r+7),z:LAGUNA.z+Math.sin(a)*(LAGUNA.r+7),kind:rnd()<.5?'canelo':'coigue',s:1+rnd()*.3});}
   for(let i=0;i<8;i++){const a=i/8*6.28;STREES.push({x:MIRA.x+Math.cos(a)*14,z:MIRA.z+Math.sin(a)*14,kind:'araucaria',s:1.1+rnd()*.3});}
 })();
+{const enSenda=(x,z)=>SENDA.some((p,i)=>{if(!i)return false;const [ax,az]=SENDA[i-1],dx=p[0]-ax,dz=p[1]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)<5;});
+  for(let i=STREES.length-1;i>=0;i--){const t=STREES[i];if(Math.hypot(t.x-ARAUCO.x,t.z-ARAUCO.z)<ARAUCO.r||Math.abs(t.x-ARAUCO.x)<21&&t.z>ARAUCO.z&&t.z<ARAUCO.z+43||enSenda(t.x,t.z))STREES.splice(i,1);}}
+for(const x of [-8,8.5])STREES.push({x:ARAUCO.x+x,z:ARAUCO.z+4.5,kind:'canelo',s:.8});   // canelos del parlamento: sus ramas son señal de paz
 for(const t of STREES)if(t.kind!=='maqui')sAdd(t.x,t.z,{araucaria:.45,coigue:.5,canelo:.3}[t.kind]*t.s*1.1);   // se dibujan en b4_entorno.js
 /* carretas para viajar entre Santiago y el sur */
 function carreta(x,z,ry){const g=new THREE.Group();g.position.set(x,H(x,z),z);g.rotation.y=ry;scene.add(g);
@@ -170,6 +199,7 @@ function carreta(x,z,ry){const g=new THREE.Group();g.position.set(x,H(x,z),z);g.
   const pole=box(.15,.15,3,M.wood,0,1,-3.2,g);
   if(z>1500)sAdd(x,z,2.6);else if(z<-1500)tAdd(x,z,2.6);else CIRC.push([x,z,2.6]);return g;}
 carreta(32,SZ-304,.3);
+for(const q of ROCAS)if(q.z>1500)mallaRoca(q);
 for(const o of scene.children.slice(_zs1))ZOBJ.sur.push(o);
 ZOBJ.stgo.push(carreta(-108,233,Math.PI/2));
 showZone('stgo');

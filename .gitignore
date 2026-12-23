@@ -2,4 +2,8 @@ build/
 godot/.godot/
 .DS_Store
 pruebas/movimiento/sale/
+pruebas/parlamento/sale/
+pruebas/fluidez/sale/
+pruebas/pantalla/sale/
+pruebas/edificios/sale/
 pruebas/talca/sale/

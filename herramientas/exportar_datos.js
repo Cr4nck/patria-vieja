@@ -6,7 +6,7 @@ const raiz=path.join(__dirname,'..');
 const src=fs.readFileSync(path.join(raiz,'web/parts/d_data.js'),'utf8');
 const pre=`const HILL={x:228,z:92,r:64,h:44};const SZ=2400;
 const LOF={x:0,z:SZ+60}, REWE={x:-64,z:SZ+20}, PALIN={x:110,z:SZ+125,w:96,d:28}, CORRAL={x:165,z:SZ-60};
-const MIRA={x:-205,z:SZ-120,r:72,h:28}, FUERTE={x:-60,z:SZ-312}, LAGUNA={x:190,z:SZ+205,r:34}, TELAR={x:24,z:SZ+30};\n`;
+const MIRA={x:-205,z:SZ-120,r:72,h:28}, FUERTE={x:-60,z:SZ-312}, LAGUNA={x:190,z:SZ+205,r:34}, TELAR={x:24,z:SZ+30}, ARAUCO={x:-85,z:SZ+186,r:27};\n`;
 // constantes de Valparaíso, copiadas tal cual de b3_valpo.js
 const vsrc=fs.readFileSync(path.join(raiz,'web/parts/b3_valpo.js'),'utf8').split('\n');
 const vconst=vsrc.filter(l=>/^const (VBAY|shoreZ)/.test(l)||/^  ADUANA=/.test(l)).join('\n');

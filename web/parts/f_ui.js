@@ -7,10 +7,9 @@ function refreshParty(){const el=$('party');el.innerHTML=S.party.map((m,i)=>{con
   const m=activeM();if(!m)return;const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;
   $('lv').innerHTML=`${esc(nm(m.id))} · <b>Nv. ${m.lvl}</b>`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;}
 function refreshSkills(){const m=activeM();if(!m)return;const k=KIT[m.id];$('sNm').textContent=k.skill.n;$('qNm').textContent=k.burst.n;}
-function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;$('qo').textContent=o;
-  const sd=SIDE[S.fac];const V=S.vp||{};const tq=ZONE==='talca'&&talcaObj();if(tq){$('qt').textContent='La señal del Maule';$('qo').textContent=tq;}
-  $('qs').textContent=tq?'':V.imp===1?`La imprenta del Galloway: ${(V.cajas||[]).length}/5 cajas`:S.side===1?`${sd.title}: ${S.sc.length}/5 ${sd.item}`:S.side===2?'':'';$('nf').textContent=`${S.fichas.length}/${FICHAS.length}`;
-  for(const n of npcs){const d=n.d;let mk='',q=false;if(d.id===F.giver&&[0,2,4,7].includes(S.stage))mk='!';else if(d.champ&&S.stage===5)mk='!';else if(F.helpers.includes(d.id)&&S.stage===1&&!S.deliv.includes(d.id))mk='!';
+function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;const tq=ZONE==='talca'&&talcaObj();if(tq){$('qt').textContent='La señal del Maule';o=tq;}else if(paOn()){$('qt').textContent='El parlamento de Arauco';o=paObj();}$('qo').textContent=o;
+  const sd=SIDE[S.fac];const V=S.vp||{};$('qs').textContent=tq?'':V.imp===1?`La imprenta del Galloway: ${(V.cajas||[]).length}/5 cajas`:S.side===1?`${sd.title}: ${S.sc.length}/5 ${sd.item}`:S.side===2?'':'';$('nf').textContent=`${S.fichas.length}/${FICHAS.length}`;
+  for(const n of npcs){const d=n.d;let mk='',q=false;if(d.id===F.giver&&[0,2,4,7].includes(S.stage))mk='!';else if(paMarca(d.id))mk='!';else if(d.champ&&S.stage===5)mk='!';else if(F.helpers.includes(d.id)&&S.stage===1&&!S.deliv.includes(d.id))mk='!';
     else if(d.id===sd.giver&&(S.side===0||(S.side===1&&S.sc.length>=5))){mk='!';q=true;}
     else if(d.vimp&&(!V.imp||(V.imp===1&&(V.cajas||[]).length>=5))){mk='!';q=true;}else if(d.tal&&talcaMarca(d)){mk='!';q=true;}n.mk.textContent=mk;n.mk.classList.toggle('q',q);n.hasMk=!!mk;}
   refreshParty();}
@@ -69,9 +68,9 @@ function paintMapSur(){const B=MBS,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBaseS
   g.fillStyle='#5f9aa8';g.beginPath();g.arc(X(LAGUNA.x),Z(LAGUNA.z),LAGUNA.r*B.s,0,7);g.fill();
   for(const t of STREES){g.fillStyle=t.kind==='araucaria'?'#2f5a2a':t.kind==='coigue'?'#2a4a26':'#4e7a3a';g.beginPath();g.arc(X(t.x),Z(t.z),(t.kind==='maqui'?1:2)*B.s,0,7);g.fill();}
   for(const r of RUKAS){g.fillStyle='#c9a45a';g.strokeStyle='#5a4020';g.lineWidth=1.5;g.beginPath();g.ellipse(X(r.x),Z(r.z),r.r*B.s,r.r*1.35*B.s,0,0,7);g.fill();g.stroke();}
-  g.strokeStyle='#5a4020';g.lineWidth=3;g.strokeRect(X(FUERTE.x-18),Z(FUERTE.z-18),36*B.s,36*B.s);g.strokeRect(X(CORRAL.x-13),Z(CORRAL.z-9),26*B.s,18*B.s);
+  g.strokeStyle='#5a4020';g.lineWidth=3;g.strokeRect(X(FUERTE.x-18),Z(FUERTE.z-18),36*B.s,36*B.s);g.strokeRect(X(ARAUCO.x-15),Z(ARAUCO.z+19),30*B.s,18*B.s);g.strokeRect(X(CORRAL.x-13),Z(CORRAL.z-9),26*B.s,18*B.s);
   g.font='700 14px Georgia';g.textAlign='center';g.fillStyle='#24303a';
-  for(const [t,x,z] of [['Río Biobío',-180,SZ-226],['Vado',77,SZ-262],['Fuerte de la frontera',FUERTE.x,FUERTE.z-24],['Lof',LOF.x,LOF.z+64],['Rewe',REWE.x,REWE.z-12],['Cancha de palín',PALIN.x,PALIN.z+26],['Corral',CORRAL.x,CORRAL.z-13],['Cerro mirador',MIRA.x,MIRA.z+MIRA.r-6],['Laguna',LAGUNA.x,LAGUNA.z+LAGUNA.r+14]])g.fillText(t,X(x),Z(z));}
+  for(const [t,x,z] of [['Río Biobío',-180,SZ-226],['Vado',77,SZ-262],['Fuerte de la frontera',FUERTE.x,FUERTE.z-24],['Lof',LOF.x,LOF.z+64],['Rewe',REWE.x,REWE.z-12],['Cancha de palín',PALIN.x,PALIN.z+26],['Corral',CORRAL.x,CORRAL.z-13],['Cerro mirador',MIRA.x,MIRA.z+MIRA.r-6],['Laguna',LAGUNA.x,LAGUNA.z+LAGUNA.r+14],['Fuerte de Arauco',ARAUCO.x,ARAUCO.z+50]])g.fillText(t,X(x),Z(z));}
 function paintMap(){const W=(MB.x1-MB.x0)*MB.s,Hh=(MB.z1-MB.z0)*MB.s;mapBase.width=W;mapBase.height=Hh;const g=mapBase.getContext('2d');
   const X=x=>(x-MB.x0)*MB.s,Z=z=>(z-MB.z0)*MB.s;
   g.drawImage(groundCanvas,(MB.x0+GW/2)/GW*GTX,(MB.z0+GW/2)/GW*GTX,(MB.x1-MB.x0)/GW*GTX,(MB.z1-MB.z0)/GW*GTX,0,0,W,Hh);
@@ -115,9 +114,13 @@ mapc.addEventListener('pointerdown',e=>{const r=mapc.getBoundingClientRect();con
   for(const f of FAROLES){if(!S.faroles.includes(f.id)||fzone(f)!==ZONE)continue;const [a,b]=mapXY(f.pos[0],f.pos[1]);if(Math.hypot(a-px,b-py)<22){toggleMap(false);fade(()=>{pl.x=f.pos[0]+2.2;pl.z=f.pos[1]+1.5;pl.y=H(pl.x,pl.z);pl.vy=0;});toast('Viajaste a '+f.name);return;}}});
 $('mapX').onclick=()=>toggleMap(false);$('pMap').onclick=()=>toggleMap(true);mini.onclick=()=>toggleMap(true);
 $('pHelp').onclick=()=>showHelp();
+/* celular: mochila, equipo y aviso de puntos van en la fila de arriba (ver el bloque «celular» de head.html) */
+if(isTouch)$('topr').prepend($('party'));
+$('pInv').onpointerdown=e=>{e.stopPropagation();if(playing&&!paused)openShop(null);};
+$('mMap').onclick=()=>{$('menuP').classList.add('hide');paused=false;toggleMap(true);};
 /* ---------- Menú de pausa ---------- */
 function openMenu(){if(!playing||paused)return;paused=true;refreshMenuOpts();if(document.pointerLockElement)document.exitPointerLock();
-  const F=FAC[S.fac];$('mSub').textContent=`${S.name||'Tu personaje'} · ${F.name} · ${placeName(pl.x,pl.z)}`;$('menuP').classList.remove('hide');}
+  const F=FAC[S.fac];$('mSub').textContent=`${S.name||'Tu personaje'} · ${F.name} · ${placeName(pl.x,pl.z)}${isTouch?` · ${S.reales} reales · ${S.fichas.length}/${FICHAS.length} fichas`:''}`;$('menuP').classList.remove('hide');}
 function closeMenu(){$('menuP').classList.add('hide');paused=false;if(!isTouch)$('lock').classList.remove('hide');}
 $('pMenu').onpointerdown=e=>{e.stopPropagation();openMenu();};
 $('mResume').onclick=closeMenu;
@@ -148,7 +151,7 @@ function exitToTitle(){playing=false;paused=false;
   beam.visible=false;glider.visible=false;pl.glide=false;pl.trepa=pl.sube=null;$('bossbar').classList.add('hide');$('lock').classList.add('hide');$('hud').classList.add('hide');
   setZone('stgo');
   S=fresh(null);spawnNPCsTitle();showContinue();$('title').classList.remove('hide');}
-function helpHTML(){return (isTouch?`<p><b>Moverse:</b> joystick a la izquierda. <b>Cámara:</b> arrastra el dedo por la pantalla.</p><p><b>⚔</b> atacar · <b>🛡</b> mantén para bloquear · casillas <b>1 2 3 4</b>: habilidad de tu clase, definitiva (se carga golpeando) y poderes de mito · <b>»</b> esquivar y correr · <b>⤒</b> saltar; otra vez en el aire, doble salto; una más, planear con el poncho. Salta contra un muro o una roca para <b>trepar</b>. Atacar en el aire es un golpe en picada.</p><p>Toca un retrato a la derecha para cambiar de personaje. <b>F</b> aparece cuando puedes hablar o abrir algo.</p>`
+function helpHTML(){return (isTouch?`<p><b>Moverse:</b> joystick a la izquierda. <b>Cámara:</b> arrastra el dedo por la pantalla.</p><p><b>⚔</b> atacar · <b>🛡</b> mantén para bloquear · botones redondos con dibujo: habilidad de tu clase, definitiva (se carga golpeando) y poderes de mito · <b>»</b> esquivar y correr · <b>⤒</b> saltar; otra vez en el aire, doble salto; una más, planear con el poncho. Salta contra un muro o una roca para <b>trepar</b>. Atacar en el aire es un golpe en picada.</p><p>Toca un retrato arriba para cambiar de personaje. Cuando puedes hablar o abrir algo, aparece un botón al centro: tócalo. Toca el mapa redondo para verlo en grande. La mochila 🎒 y el <b>☰ Menú</b> tienen todo lo demás: reales, fichas y ajustes.</p>`
   :`<p>${['up','left','down','right'].map(a=>'<kbd>'+esc(keyName(BIND[a]))+'</kbd>').join('')} moverse · <b>Mouse</b> cámara (haz clic para capturarlo) · <b>Rueda</b> acercar</p><p><kbd>${esc(keyName(BIND.atk))}</kbd> atacar · <kbd>${esc(keyName(BIND.block))}</kbd> bloquear (escudo, parada o barrera según tu clase) · <kbd>${esc(keyName(BIND.dodge))}</kbd> esquivar; mantenlo para correr</p><p><b>Habilidades:</b> <kbd>${esc(keyName(BIND.s1))}</kbd> de tu clase · <kbd>${esc(keyName(BIND.s2))}</kbd> definitiva (se carga golpeando) · <kbd>${esc(keyName(BIND.s3))}</kbd> <kbd>${esc(keyName(BIND.s4))}</kbd> poderes de mito</p><p><kbd>${esc(keyName(BIND.jump))}</kbd> saltar; otra vez en el aire, doble salto; una más, planear con el poncho. Contra un muro o una roca, <b>trepar</b>. Atacar en el aire es un golpe en picada · <kbd>${esc(keyName(BIND.talk))}</kbd> hablar y abrir · <kbd>${esc(keyName(BIND.p1))}</kbd><kbd>${esc(keyName(BIND.p2))}</kbd><kbd>${esc(keyName(BIND.p3))}</kbd> cambiar de personaje · <kbd>${esc(keyName(BIND.map))}</kbd> mapa · <kbd>${esc(keyName(BIND.tree))}</kbd> árbol de habilidades</p><p>Todas las teclas se cambian en ☰ Menú → Controles.</p>`)+`<p><b>Mundo libre:</b> el <b>armero</b> de la Plaza (o el rütrafe del lof) vende armas y armaduras. El <b>pregonero</b> tiene encargos de «Se busca»: rivales fuertes marcados con <b style="color:#ffb347">★</b> en el mapa. Mientras más lejos del centro, más fuertes los campamentos. La dificultad se cambia en el ☰ Menú.</p>`;}
 const STORY={
   patriotas:n=>`<p>Estamos en <b>Santiago de Chile, en 1810</b>. Chile todavía es una colonia del rey de España, pero el rey Fernando VII está preso de Napoleón y nadie sabe quién debe gobernar.</p><p>En las calles de tierra, los vecinos discuten: ¿y si los chilenos formamos nuestra propia <b>Junta de Gobierno</b> mientras el rey no vuelva?</p><p>Tú eres <b>${esc(n)}</b>, y te unes a los <b style="color:#f08a6a">patriotas</b>. Tu primera tarea: ayudar a reunir a los vecinos para el cabildo abierto del 18 de septiembre.</p>`,
@@ -181,16 +184,20 @@ function showHelp(){$('helpBox').innerHTML=`<h3>Cómo se juega</h3>${helpHTML()}
 /* ---------- Bucle principal ---------- */
 let curRegion=null,hudT=0,saveT=0;
 const camPos=new THREE.Vector3(),camTgt=new THREE.Vector3();
-function updCamera(dt){const tx=pl.x,ty=pl.y+1.45,tz=pl.z;dt=camFx(dt);camTgt.lerp(_p.set(tx,ty,tz),Math.min(1,dt*12));
+/* La cámara sigue al personaje con un retraso que no depende de cuánto duró el cuadro; si dependiera, al correr con cuadros disparejos el personaje temblaría. */
+const segA=new THREE.Vector3(),segV=new THREE.Vector3();
+function seguir(p,dt){if(dt<=0)return;if(segA.distanceTo(p)>3)segA.copy(p);/* viaje o salto de lugar */
+  segV.subVectors(p,segA).multiplyScalar(1/(12*dt));camTgt.sub(segA).add(segV).multiplyScalar(Math.exp(-12*dt)).sub(segV).add(p);segA.copy(p);}
+function updCamera(dt){const tx=pl.x,ty=pl.y+1.45,tz=pl.z;dt=camFx(dt);seguir(_p.set(tx,ty,tz),dt);
   const cp=Math.cos(camS.pitch);let d=camS.dist;const dir=new THREE.Vector3(Math.sin(camS.yaw)*cp,Math.sin(camS.pitch),Math.cos(camS.yaw)*cp);
-  for(let s=.5;s<=d;s+=.5){const px=camTgt.x+dir.x*s,pz=camTgt.z+dir.z*s,py=camTgt.y+dir.y*s;if((pz<-1500||zoneOf(px,pz)==='stgo')?py<suelo(px,pz)+.2||py<techo(px+dir.x*1.2,pz+dir.z*1.2):py<14&&blocked(px,pz,.1)&&!blocked(pl.x,pl.z,.1)){d=Math.max(1.6,s-.4);break;}}
+  for(let s=.5;s<=d;s+=.5){const px=camTgt.x+dir.x*s,pz=camTgt.z+dir.z*s,py=camTgt.y+dir.y*s;if(py<suelo(px,pz)+.2||py<techo(px+dir.x*1.2,pz+dir.z*1.2)||pz>1500&&RUKAS.some(k=>py<H(k.x,k.z)+k.r&&Math.hypot(px-k.x,(pz-k.z)*.74)<k.r+.2)){d=Math.max(1.6,s-.4);break;}}
   d=camDist(d,dt);  camera.position.copy(camTgt).addScaledVector(dir,d);const gh=H(camera.position.x,camera.position.z)+.5;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(camTgt);camTiembla();}
 let titleA=0;
 function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-(loop.last||now))/1000));loop.last=now;T+=dt;WIND.value=T;
   if(!playing){entornoTick(dt,VISTA.on?VISTA.x:0,VISTA.on?VISTA.z:0);if(ZONE==='sur')surTick(dt);audioTick(dt,ZONE,0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
-    for(const n of npcs)n.c.update(dt);sun.position.set(camera.position.x+SUN.x*120,SUN.y*120,camera.position.z+SUN.z*120);sun.target.position.set(camera.position.x,0,camera.position.z);if(VISTA.on){vistaTick(dt);vistaDibuja();}else composer.render();return;}
+    for(const n of npcs)n.c.update(dt);moverSol(camera.position.x,0,camera.position.z);if(VISTA.on){vistaTick(dt);vistaDibuja();}else dibujar();return;}
   tomarMouse();setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);talcaTick(dt);
-  adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
+  chicosTick(dt,pl.x,pl.z);adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
   if(!paused){updPlayer(dt);mythTick(dt);}updBlock(dt);
   if(!paused){for(const m of S.party){if(m.cd>0)m.cd=Math.max(0,m.cd-dt);}updShots(dt);updFields(dt);}
   activeC().update(dt);updFoes(dt);wbTick(dt);updFoeShots(dt);updFX(dt);
@@ -200,16 +207,16 @@ function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-
     const d=Math.hypot(x-pl.x,z-pl.z);w.c.g.visible=d<(LOW?80:120);w.c.lod(d);if(d<60)w.c.update(dt);}
   for(const f of fichaObjs){f.m.position.y=H(f.x,f.z)+1.4+Math.sin(T*2+f.i)*.18;f.m.rotation.y+=dt*1.5;if(Math.hypot(f.x-pl.x,f.z-pl.z)<1.8&&Math.abs(pl.y+1-f.m.position.y)<2.5){collectFicha(f);break;}}
   for(const it of itemObjs){it.m.rotation.y+=dt*2;it.m.position.y=H(it.x,it.z)+1+Math.sin(T*3+it.i)*.12;if(Math.hypot(it.x-pl.x,it.z-pl.z)<1.6){collectItem(it);break;}}
-  const q=questTarget();if(q&&(S.stage<8||q.tal)){beam.visible=Math.hypot(q.x-pl.x,q.z-pl.z)>12;beam.position.set(q.x,H(q.x,q.z)+30,q.z);beam.material.opacity=.16+Math.sin(T*3)*.05;}else beam.visible=false;
+  const q=questTarget();if(q){beam.visible=Math.hypot(q.x-pl.x,q.z-pl.z)>12;beam.position.set(q.x,H(q.x,q.z)+30,q.z);beam.material.opacity=.16+Math.sin(T*3)*.05;}else beam.visible=false;
   if(VISTA.on)vistaTick(dt);else updCamera(dt);sky.position.copy(camera.position);
-  sun.position.set(pl.x+SUN.x*120,SUN.y*120,pl.z+SUN.z*120);sun.target.position.set(pl.x,pl.y,pl.z);
+  moverSol(pl.x,pl.y,pl.z);
   updLabels(dt);updStam(dt);
   hudT-=dt;if(hudT<=0){hudT=.12;drawMini();updPrompt();updSkillBtns();updSbar();const pn=placeName(pl.x,pl.z);$('place').textContent=pn;
     const rg=regionOf(pl.x,pl.z);if(rg&&rg!==curRegion){flashBanner(rg[0],rg[1]);}curRegion=rg||curRegion&&(placeName(pl.x,pl.z)===curRegion[0]?curRegion:null);
-    const dq=q?Math.round(Math.hypot(q.x-pl.x,q.z-pl.z)):0;$('qd').textContent=q&&(S.stage<8||q.tal)?`${q.name} · ${dq} m`:'';refreshPartyHP();}
+    const dq=q?Math.round(Math.hypot(q.x-pl.x,q.z-pl.z)):0;$('qd').textContent=q?`${q.name} · ${dq} m`:'';refreshPartyHP();}
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('show');}
   saveT-=dt;if(saveT<=0){saveT=4;S.pos=[pl.x,pl.z,pl.face];save();}
-  if(VISTA.on)vistaDibuja();else composer.render();}
+  if(VISTA.on)vistaDibuja();else dibujar();}
 function refreshPartyHP(){const bars=$('party').querySelectorAll('.pm');S.party.forEach((m,i)=>{const b=bars[i];if(!b)return;b.querySelector('.hpb i').style.width=(m.hp/maxHp(m)*100)+'%';b.classList.toggle('ko',m.hp<=0);});
   const m=activeM();const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;
   if(!paused){for(const p of S.party){if(p!==m&&p.hp>0&&p.hp<maxHp(p))p.hp=Math.min(maxHp(p),p.hp+1);}}}
@@ -240,7 +247,7 @@ function startGame(fac,keep,opt){if(!keep){S=fresh(fac);Object.assign(S,opt);}S.
   if(!S.party.length)S.party=[newMember(F.hero,2)];
   $('title').classList.add('hide');$('hud').classList.remove('hide');
   for(const n of npcs){n.c.dispose();n.el.remove();}npcs=[];
-  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();talcaRivales();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
+  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();paRivales();talcaRivales();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
   const st=S.pos||F.start;pl.x=st[0];pl.z=st[1];pl.face=st[2]||0;pl.y=H(pl.x,pl.z);camS.yaw=pl.face+Math.PI;
   for(const m of S.party){const c=partyChars[m.id];c.visible=false;}
   if(!S.party[S.active]||S.party[S.active].hp<=0)S.active=Math.max(0,S.party.findIndex(m=>m.hp>0));
@@ -297,7 +304,7 @@ function drawShop(){const d=shopNPC,m0=S.party[0],lvl=m0?m0.lvl:1;
     else btn=`<button class="ok" data-buy="${kind}:${id}"${S.reales<o.price?' disabled':''}>Comprar · ${o.price}</button>`;
     return `<div class="it${on?' eq':''}"${own&&!on?` data-drag="${kind}:${id}"`:''}><span class="ii">${kind==='w'?(S.cls==='cazador'?'🏹':S.cls==='hierbatero'?'🌿':'⚔'):'🧥'}</span><div class="tx"><b>${esc(name)}${on?' <small style="color:#f6d98a">(puesto)</small>':''}</b><span>${esc(o.d)}</span><div class="st">${stat}</div></div>${btn}</div>`;};
   const ws=Object.entries(WEAPONS).filter(([k,x])=>x.cls===S.cls&&(d||S.inv.includes(k)));
-  const as=Object.entries(ARMORS).filter(([k,x])=>S.inv.includes(k)||d&&!x.premio);
+  const as=Object.entries(ARMORS).filter(([k,a])=>d&&!a.premio||S.inv.includes(k));
   const sg=v=>(v>=0?'+':'')+v,n0=x=>x;
   const list=shopTab==='w'?ws.map(([k,x])=>row('w',k,x,`Ataque ${sg(x.atk)}${df(x.atk-(w.atk||0),n0)} · Velocidad ${pc(x.spd)}${df(x.spd-(w.spd||1),pc)}`+(x.reach?` · Alcance ${x.reach} m${df(x.reach-(w.reach||x.reach),v=>v.toFixed(1)+' m')}`:'')+(x.stun?` · Aturde ${pc(x.stun)}`:'')+(x.heal&&x.heal!==1?` · Curación ${pc(x.heal)}`:''),wName(k,S.fac))).join('')
     :as.map(([k,a])=>row('a',k,a,`Defensa ${pc(a.def)}${df(a.def-def,pc)}`,armorName(k,S.fac))).join('');

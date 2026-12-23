@@ -6,7 +6,7 @@
 const VFX={todos:[]};
 const VERT='varying vec2 u;varying vec3 vN,vV;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}';
 const RUIDO='float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}';
-const vfxMat=frag=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{k:{value:0},c:{value:new THREE.Color()},m:{value:0},q:{value:0},t:{value:0}},vertexShader:VERT,fragmentShader:'varying vec2 u;varying vec3 vN,vV;uniform float k,m,q,t;uniform vec3 c;'+RUIDO+'void main(){'+frag+'}'});
+const vfxMat=frag=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{k:{value:0},c:{value:new THREE.Color()},m:{value:0},q:{value:0},t:{value:0}},vertexShader:VERT,fragmentShader:'varying vec2 u;varying vec3 vN,vV;uniform float k,m,q,t;uniform vec3 c;'+RUIDO+'void main(){'+frag+'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
 function grupo(nombre,cuantos,geo,frag){const mat=vfxMat(frag),L=[];for(let i=0;i<cuantos;i++){const o=new THREE.Mesh(geo,i?mat.clone():mat);o.visible=false;o.frustumCulled=false;o.renderOrder=3;scene.add(o);L.push({o,t:1,life:0,on:false});}VFX[nombre]=L;VFX.todos.push(...L);}
 /* suelo: m=0 onda que se abre · 1 zona que dura · 2 grietas */
 grupo('suelo',LOW?9:14,new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),`vec2 p=u*2.-1.;float r=length(p),a=atan(p.y,p.x),al=0.;vec3 col=c;if(r>1.)discard;
@@ -39,7 +39,10 @@ const NCH=LOW?220:420,CH={i:0,p:new Float32Array(NCH*3),c:new Float32Array(NCH*3
       else if(k<1.5)al=smoothstep(1.,.72,r)*.85;
       else if(k<2.5){vec2 q=vec2(p.x+p.y,p.y-p.x)*.7071;al=smoothstep(.06,0.,abs(q.x)-.42*(1.-q.y*q.y));col*=.8+.45*step(0.,q.x);}
       else{al=smoothstep(1.,.35,r)*.62;col*=.82+.25*smoothstep(.6,-.6,p.y);}
-      gl_FragColor=vec4(col,al*a);}`}));CH.m.frustumCulled=false;CH.m.renderOrder=4;scene.add(CH.m);}
+      gl_FragColor=vec4(col,al*a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`}));CH.m.frustumCulled=false;CH.m.renderOrder=4;scene.add(CH.m);}
 const chC=new THREE.Color();
 function chispas(x,y,z,{n=8,col=0xffe08a,v=3,up=0,g=-6,life=.6,size=.35,kind=0,r=0,cono,fr=1.5}={}){if(LOW&&n>8)n=Math.ceil(n*.65);
   for(let j=0;j<n;j++){const i=CH.i=(CH.i+1)%NCH,d=CH.d[i],a=rnd()*6.28,b=rnd()*1.5-.35,q=v*(.5+rnd()*.7);d.t=0;d.life=life*(.7+rnd()*.5);d.g=g;d.s=size*(.7+rnd()*.6);d.fr=fr;
