@@ -31,6 +31,8 @@ var _t := 0.0
 var _lugar := ""
 var _lugar_t := 0.0
 var _dist := ""
+var _dibuja_t := 0.0
+var _dibujado := []
 
 
 func iniciar(m) -> void:
@@ -130,8 +132,15 @@ func _process(dt: float) -> void:
 		_dist = _distancia_objetivo()
 	if oculto:
 		_apretados.clear()
-	lienzo.queue_redraw()
 	mini.queue_redraw()
+	# En celular los botones se vuelven a dibujar 20 veces por segundo, o al tiro si se aprieta algo: el ojo no lo nota
+	# y armar todas esas figuras en cada cuadro es caro.
+	_dibuja_t -= dt
+	var ahora := [_apretados.values(), lienzo.size, oculto, _frases_abiertas]
+	if not tactil or _dibuja_t <= 0 or ahora != _dibujado:
+		_dibuja_t = 0.05
+		_dibujado = ahora
+		lienzo.queue_redraw()
 
 
 func _distancia_objetivo() -> String:

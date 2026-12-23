@@ -111,6 +111,8 @@ Dónde va algo nuevo:
 | `sonido.gd` | Música y sonidos sintetizados. |
 | `multijugador.gd` | `g_multi.js`. |
 
+**Para que ande fluido en celular:** los rivales lejanos duermen (`_dormido` en `rival.gd`), la sombra de casas y árboles se dibuja solo al avanzar unos metros (la de la gente, siempre) y los botones se dibujan 20 veces por segundo. Lo que se agregue y se repita por todo el mapa debe dormir igual cuando queda lejos.
+
 Regla: **la web manda**. Godot copia el trazado, las fórmulas y los textos de la web. Los datos se comparten con `node herramientas/exportar_datos.js`.
 
 Si en la web cambia algo **que se ve**, hay que volver a copiarlo: `herramientas/hornear/hornear.sh` para edificios, árboles y calles, y `herramientas/hornear/personajes.sh` para personajes y ropa. Abren el juego web sin ventana, sacan sus mallas y las guardan en `godot/mundo/` y `godot/personajes/`. Un archivo nuevo que no sea recurso de Godot (`.json`, `.dat`, `.choque`) tiene que estar en `include_filter` de `export_presets.cfg`, o la versión publicada no lo encuentra.

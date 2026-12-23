@@ -234,6 +234,25 @@ func curar_equipo() -> void:
 	_refrescar_hud()
 
 
+var _cercanos: Array = []
+var _paso_cercanos := -1
+
+
+## Los rivales que están cerca del jugador. La lista se arma una sola vez por paso, no una por rival.
+func cercanos() -> Array:
+	var paso := Engine.get_physics_frames()
+	if paso != _paso_cercanos:
+		_paso_cercanos = paso
+		_cercanos.clear()
+		if main.jugador:
+			var p: Vector3 = main.jugador.global_position
+			var lim: float = main.distancia_personajes + 20.0
+			for r in rivales:
+				if is_instance_valid(r) and r.global_position.distance_squared_to(p) < lim * lim:
+					_cercanos.append(r)
+	return _cercanos
+
+
 ## Hace aparecer un rival de la historia en (x, z). opciones: mision, jefe, vida, escala, nombre.
 func aparecer(x: float, z: float, nivel: int, tipo: String, opciones := {}):
 	var r = RivalScript.new()

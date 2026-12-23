@@ -82,7 +82,7 @@ func _ready() -> void:
 	camara.fov = 55
 	camara.near = 0.2
 	camara.far = 3600
-	camara.cull_mask = 0xFFFFF & ~Mundo.CAPA_SOMBRA
+	camara.cull_mask = 0xFFFFF & ~(Mundo.CAPA_SOMBRA | Mundo.CAPA_GENTE)
 	add_child(camara)
 	camara.make_current()
 	var v := get_viewport().get_visible_rect().size

@@ -123,7 +123,7 @@ func _armar(look: Dictionary) -> void:
 ## y el material que se ve lo lee.
 func _poner_oscura(padre: Node3D, mat: ShaderMaterial) -> void:
 	oscura = MeshInstance3D.new()
-	oscura.layers = Mundo.CAPA_SOMBRA
+	oscura.layers = Mundo.CAPA_GENTE
 	oscura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	oscura.mesh = malla.mesh
 	oscura.skin = malla.skin

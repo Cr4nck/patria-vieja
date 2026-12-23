@@ -67,14 +67,23 @@ func una_vez(n: String, vel := 1.0, bloquea := 0.4) -> void:
 	_bloqueo = bloquea
 
 
+## Lejos y paseando no se ve ni molesta a nadie: se queda quieto. Son 90 en todo el mapa y pensar con todos a la vez
+## era lo que más frenaba el juego en celular.
+func _dormido(dpl: float) -> bool:
+	return estado == "idle" and dpl > combate.main.distancia_personajes + 15.0 and aturdido <= 0 and _bloqueo <= 0 \
+		and _valt == 0 and alt <= 0 and _aplasta <= 0 and empuje.length_squared() < 0.0025
+
+
 func _physics_process(dt: float) -> void:
-	_bloqueo = maxf(0.0, _bloqueo - dt)
-	_levantado(dt)
 	var jugador: Node3D = combate.main.jugador
-	var mover := Vector3.ZERO
 	var dpl := 999.0
 	if jugador:
 		dpl = Vector2(jugador.global_position.x - global_position.x, jugador.global_position.z - global_position.z).length()
+	if _dormido(dpl):
+		return
+	_bloqueo = maxf(0.0, _bloqueo - dt)
+	_levantado(dt)
+	var mover := Vector3.ZERO
 
 	if estado == "down":
 		t += dt
@@ -194,7 +203,7 @@ func _physics_process(dt: float) -> void:
 	_fases()
 
 	# no amontonarse: se separan un poco de los otros rivales
-	for o in combate.rivales:
+	for o in combate.cercanos():
 		if o == self or not is_instance_valid(o) or o.estado == "down":
 			continue
 		var sep: Vector3 = global_position - o.global_position
