@@ -1,7 +1,8 @@
-extends CharacterBody3D
+extends Node3D
 ## Rival (alborotador o salteador). Pasea cerca de su campamento, persigue al jugador,
 ## avisa su golpe con un anillo rojo y, cuando se le acaba la vida, se rinde y se sienta.
 
+var velocity := Vector3.ZERO
 var combate                 # el nodo de combate (para dañar al jugador)
 var nombre := "Rival"
 var nivel := 1
@@ -40,15 +41,7 @@ func preparar(c, n: String, lv: int, look: Dictionary, lib: AnimationLibrary) ->
 	nivel = lv
 	vida_max = roundf((45.0 + lv * 26.0) * Datos.dif().vida)
 	vida = vida_max
-	var forma := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.45
-	cap.height = 1.8
-	forma.shape = cap
-	forma.position.y = 0.9
-	add_child(forma)
-	collision_layer = 2
-	collision_mask = 1
+	add_to_group("cuerpos")
 	cuerpo = Node3D.new()
 	add_child(cuerpo)
 	anim = combate.main.poner_modelo(cuerpo, look, lib)
@@ -74,10 +67,6 @@ func una_vez(n: String, vel := 1.0, bloquea := 0.4) -> void:
 func _physics_process(dt: float) -> void:
 	_bloqueo = maxf(0.0, _bloqueo - dt)
 	var jugador: Node3D = combate.main.jugador
-	if not is_on_floor():
-		velocity.y -= 22.0 * dt
-	else:
-		velocity.y = 0.0
 	var mover := Vector3.ZERO
 	var dpl := 999.0
 	if jugador:
@@ -93,7 +82,7 @@ func _physics_process(dt: float) -> void:
 			queue_free()
 		velocity.x = 0
 		velocity.z = 0
-		move_and_slide()
+		_avanzar(dt)
 		return
 
 	if aturdido > 0:
@@ -214,12 +203,26 @@ func _physics_process(dt: float) -> void:
 		empuje *= maxf(0.0, 1.0 - dt * 8.0)
 	velocity.x = mover.x
 	velocity.z = mover.z
-	move_and_slide()
+	_avanzar(dt)
 	if Vector2(mover.x, mover.z).length() > 0.3 and estado != "wind":
 		_mirar(global_position + mover)
 	if _bloqueo <= 0 and aturdido <= 0 and estado != "charge":
 		var v := Vector2(mover.x, mover.z).length()
 		_tocar("Running_A" if v > 2.5 else ("Walking_A" if v > 0.4 else "Idle"))
+
+
+## Camina pegado al suelo. No atraviesa casas, árboles ni agua, y si topa resbala por el costado.
+func _avanzar(dt: float) -> void:
+	var p := global_position
+	var x := p.x + velocity.x * dt
+	var z := p.z + velocity.z * dt
+	var dentro := Mundo.bloqueado(p.x, p.z)   # si quedó atrapado, que pueda salir
+	if dentro or not (Mundo.bloqueado(x, p.z) or Mundo.empinado(x, p.z, p)):
+		p.x = x
+	if dentro or not (Mundo.bloqueado(p.x, z) or Mundo.empinado(p.x, z, p)):
+		p.z = z
+	p.y = Mundo.altura(p.x, p.z)
+	global_position = p
 
 
 ## Jefes grandes: el jefe final y los mitos (isBoss en la web).
@@ -323,7 +326,6 @@ func recibir(dano: float, desde: Vector3, aturde := 0.0) -> bool:
 		_quitar_anillo()
 		_quitar_carril()
 		una_vez("Sit_Floor_Down", 1.0, 0.9)
-		collision_layer = 0
 		return true
 	if es_grande() and aturde <= 0:
 		empuje *= 0.2

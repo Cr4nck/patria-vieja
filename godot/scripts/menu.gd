@@ -215,7 +215,7 @@ func _mostrar_album() -> void:
 		if Partida.fichas.has(i):
 			t += "[b][color=#f6d98a]%s[/color][/b]\n%s\n\n" % [f.t, f.d]
 		else:
-			t += "[b][color=#7f8796]???[/color][/b]\n[color=#7f8796]Busca esta ficha: brilla celeste en %s.[/color]\n\n" % {"valpo": "Valparaíso", "sur": "el sur, al otro lado del Biobío", "stgo": "Santiago"}[Valpo.zona(float(f.pos[0]), float(f.pos[1]))]
+			t += "[b][color=#7f8796]???[/color][/b]\n[color=#7f8796]Busca esta ficha: brilla celeste en %s.[/color]\n\n" % {"valpo": "Valparaíso", "sur": "el sur, al otro lado del Biobío", "stgo": "Santiago"}[Mundo.zona_de(float(f.pos[0]), float(f.pos[1]))]
 	_album_texto.text = "Encontraste %d de %d fichas.\n\n%s" % [Partida.fichas.size(), W.FICHAS.size(), t]
 	_panel.visible = false
 	_album.visible = true
@@ -233,28 +233,10 @@ func aplicar_calidad() -> void:
 		main.sol.shadow_enabled = Partida.calidad == "alta"
 		main.sol.light_energy = 0.25 if Partida.calidad == "alta" else 0.8
 		# una sola pasada de sombras y solo cerca del jugador (las 4 pasadas triplicaban el trabajo)
-		main.sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-		main.sol.directional_shadow_max_distance = 45.0
-		main.distancia_personajes = {"baja": 45.0, "alta": 85.0}.get(Partida.calidad, 60.0)
-		vp.scaling_3d_scale = clampf(meta / maxf(alto, 1.0), 0.3, 1.0)
-		RenderingServer.directional_shadow_atlas_set_size(2048, true)
-		return
-	main.sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	main.sol.directional_shadow_max_distance = 80.0
+		main.mundo.con_sombra(Partida.calidad != "baja")
+	main.mundo.pasto({"baja": 45.0, "alta": 100.0}.get(Partida.calidad, 75.0))
 	main.distancia_personajes = {"baja": 70.0, "alta": 140.0}.get(Partida.calidad, 100.0)
-	match Partida.calidad:
-		"baja":
-			main.sol.shadow_enabled = false
-			main.sol.light_energy = 0.8
-			vp.scaling_3d_scale = 0.6
-		"alta":
-			main.sol.shadow_enabled = true
-			main.sol.light_energy = 0.25
-			vp.scaling_3d_scale = 1.0
-		_:
-			main.sol.shadow_enabled = true
-			main.sol.light_energy = 0.25
-			vp.scaling_3d_scale = 0.8
+	vp.scaling_3d_scale = {"baja": 0.6, "alta": 1.0}.get(Partida.calidad, 0.85)
 
 
 func _unhandled_input(e: InputEvent) -> void:

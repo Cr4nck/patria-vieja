@@ -3,35 +3,10 @@ extends Node3D
 ## Construye el mundo por código (mismo trazado que la versión web),
 ## pone al jugador, a Javiera Carrera y los lugares para descubrir.
 
-const MUNDO := 1200.0          # lado del mapa en metros (igual que la versión web)
-const PASO := 4.0              # separación de la grilla del terreno
-const CERRO := {"x": 228.0, "z": 92.0, "r": 64.0, "h": 44.0}   # cerro Santa Lucía
-const RIO := {"z0": -266.0, "z1": -222.0}                       # río Mapocho
-const PUENTE := {"x0": -35.0, "x1": -25.0}                      # Puente de Cal y Canto
-
-const LUGARES := [
-	{"nombre": "Plaza de Armas", "x": 0.0, "z": 0.0,
-		"dato": "Corazón de Santiago. Aquí se reunía la gente para enterarse de las noticias."},
-	{"nombre": "Catedral (en construcción)", "x": -40.0, "z": 0.0,
-		"dato": "En 1810 la Catedral llevaba décadas en obras: se terminó recién en el siglo XIX."},
-	{"nombre": "Real Audiencia", "x": -14.0, "z": -42.0,
-		"dato": "El tribunal del rey. Hoy es el Museo Histórico Nacional."},
-	{"nombre": "Cabildo", "x": 14.0, "z": -42.0,
-		"dato": "El 18 de septiembre de 1810 aquí se formó la Primera Junta Nacional de Gobierno."},
-	{"nombre": "Real Tribunal del Consulado", "x": -120.0, "z": 38.0,
-		"dato": "Allí se reunió el Primer Congreso Nacional en 1811."},
-	{"nombre": "Real Casa de Moneda", "x": -180.0, "z": 205.0,
-		"dato": "Se acuñaban monedas. Hoy es La Moneda, el palacio de gobierno."},
-	{"nombre": "Puente de Cal y Canto", "x": -30.0, "z": -244.0,
-		"dato": "El gran puente de piedra sobre el Mapocho. Se dice que su mezcla llevaba huevos."},
-	{"nombre": "Cerro Santa Lucía", "x": 228.0, "z": 92.0,
-		"dato": "Los mapuche lo llamaban Huelén. Pedro de Valdivia fundó Santiago a sus pies."},
-]
-
 ## Faroles para guardar y viajar (FAROLES de la web: Santiago y el Wallmapu).
 var FAROLES: Array = []
 
-var jugador: CharacterBody3D
+var jugador: Node3D
 var ui: CanvasLayer
 var npcs: Array = []           # personajes y faroles con los que se puede interactuar
 var faroles := {}              # id -> {nodo, luz, llama}
@@ -45,23 +20,17 @@ var ajustes
 var trivia
 var arbol
 var sonido
-var sol: DirectionalLight3D
-var sur: Sur
-var valpo: Valpo
+var mundo: Mundo
 var red
 var hud
-var santiago: Santiago
 
 
 func _ready() -> void:
 	randomize()
 	seed(1810)
-	_crear_ambiente()
 	get_tree().root.theme = Tema.crear()
-	santiago = Santiago.new()
-	add_child(santiago)
-	santiago.construir(self)
-	Santiago.montanas(self)
+	mundo = Mundo.new()
+	add_child(mundo)
 	for f in Datos.web().FAROLES:
 		FAROLES.append({"id": f.id, "nombre": f.name, "x": float(f.pos[0]), "z": float(f.pos[1])})
 	_crear_faroles()
@@ -88,14 +57,6 @@ func _ready() -> void:
 ## Se llama al terminar la creación de personaje (o al continuar una partida).
 func _comenzar(continuar: bool) -> void:
 	get_node("CamaraPortada").queue_free()
-	# el Wallmapu, al sur del Biobío (se arma al empezar para no demorar la portada)
-	sur = Sur.new()
-	add_child(sur)
-	sur.construir(self)
-	# Valparaíso, al poniente
-	valpo = Valpo.new()
-	add_child(valpo)
-	valpo.construir(self)
 	var b: Dictionary = Datos.BANDOS[Partida.bando]
 	for id in Partida.faroles:
 		_encender(id, false)
@@ -110,7 +71,7 @@ func _comenzar(continuar: bool) -> void:
 		for f in FAROLES:
 			if f.id == Partida.farol_actual:
 				inicio = Vector3(f.x + 2.5, 0, f.z + 2.5)
-	inicio.y = altura(inicio.x, inicio.z) + 1.0
+	inicio.y = Mundo.suelo(inicio.x, inicio.z)
 	jugador.global_position = inicio
 	jugador.yaw = mira + PI
 	combate = preload("res://scripts/combate.gd").new()
@@ -168,9 +129,8 @@ func _ocultar_lejanos(dt: float) -> void:
 		_modelos.clear()
 		# cada personaje entero (cuerpo, nombre, barra de vida): rivales y vecinos
 		var cuerpos: Array = []
-		for c in find_children("*", "CharacterBody3D", true, false):
-			if c != jugador:
-				cuerpos.append(c)
+		for c in get_tree().get_nodes_in_group("cuerpos"):
+			cuerpos.append(c)
 		for c in get_children():
 			if c is Node3D and String(c.name).begins_with("npc_"):
 				cuerpos.append(c)
@@ -198,15 +158,11 @@ func _ocultar_lejanos(dt: float) -> void:
 
 func _process(_dt: float) -> void:
 	if jugador == null:
+		mundo.actualizar(_dt, Vector3(0, 0, 10))
 		return
+	mundo.actualizar(_dt, jugador.global_position)
 	_ocultar_lejanos(_dt)
 	var p := jugador.global_position
-	# solo se dibuja la zona donde está el jugador (como showZone en la web)
-	var zona := Valpo.zona(p.x, p.z)
-	if sur and valpo and (sur.visible != (zona == "sur") or valpo.visible != (zona == "valpo")):
-		sur.visible = zona == "sur"
-		valpo.visible = zona == "valpo"
-		santiago.visible = zona == "stgo"
 	# personaje o farol más cercano
 	var cerca = null
 	var mejor := 4.5
@@ -243,24 +199,24 @@ func interactuar(n: Node3D) -> void:
 
 ## Viaje en carreta entre Santiago, el Wallmapu y Valparaíso (travelTo en la web).
 func viajar(destino: String) -> void:
-	var desde := Valpo.zona(jugador.global_position.x, jugador.global_position.z)
+	var desde := Mundo.zona_de(jugador.global_position.x, jugador.global_position.z)
 	var p := Vector3(-100, 0, 229)
 	var mira := PI
 	var titulo := "Santiago"
 	var texto := "Llegaste en carreta a La Cañada de Santiago."
 	if destino == "sur":
-		p = Vector3(36, 0, Sur.SZ - 290)
+		p = Vector3(36, 0, Lugares.SZ - 290)
 		mira = 0.0
 		titulo = "Río Biobío"
 		texto = "Llegaste en carreta a la orilla norte del Biobío. Al sur, cruzando el vado, está el Wallmapu."
 	elif destino == "valpo":
-		p = Vector3(Valpo.VX + 244, 0, 12)
+		p = Vector3(Lugares.VX + 244, 0, 12)
 		mira = -PI / 2
 		titulo = "Valparaíso"
 		texto = "El puerto del reino. Por aquí llegan los barcos con telas, herramientas, libros… y noticias del mundo."
 	elif desde == "valpo":
 		p = Vector3(-148, 0, 229)
-	p.y = altura(p.x, p.z) + 1.0
+	p.y = Mundo.suelo(p.x, p.z)
 	jugador.global_position = p
 	jugador.velocity = Vector3.ZERO
 	jugador.modelo.rotation.y = mira
@@ -274,48 +230,7 @@ func viajar(destino: String) -> void:
 
 ## Altura del suelo en (x, z): plano, con el cerro y el cauce del río.
 func altura(x: float, z: float) -> float:
-	if Valpo.en_valpo(x):
-		return Valpo.altura(x, z)
-	if Sur.en_sur(z):
-		return Sur.altura(x, z)
-	return Santiago.altura(x, z)
-
-
-func _crear_ambiente() -> void:
-	var env := Environment.new()
-	var cielo := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.16, 0.5, 0.98)
-	sm.sky_horizon_color = Color(0.72, 0.9, 1.0)
-	sm.ground_horizon_color = Color(0.72, 0.9, 1.0)
-	cielo.sky_material = sm
-	env.background_mode = Environment.BG_SKY
-	env.sky = cielo
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.5
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
-	# colores más vivos, como un dibujo animado
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.35
-	env.adjustment_contrast = 1.06
-	env.adjustment_brightness = 1.04
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.74, 0.83, 0.9)
-	env.fog_density = 0.0005
-	env.fog_sky_affect = 0.25
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-	sol = DirectionalLight3D.new()
-	sol.rotation_degrees = Vector3(-48, -35, 0)
-	sol.light_energy = 0.25   # con sombras en modo Compatibilidad la luz se ve ~3 veces más fuerte
-	sol.light_color = Color(1.0, 0.96, 0.88)
-	sol.shadow_enabled = true
-	sol.directional_shadow_max_distance = 80.0
-	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	add_child(sol)
+	return Mundo.altura(x, z)
 
 
 # ---------------------------------------------------------------- piezas básicas
@@ -325,27 +240,6 @@ func _mat(c: Color, rugosidad := 0.9) -> StandardMaterial3D:
 	m.albedo_color = c
 	m.roughness = rugosidad
 	return m
-
-
-## Caja visible y sólida.
-func caja(pos: Vector3, tam: Vector3, color: Color, solida := true, rot_y := 0.0) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = tam
-	mi.mesh = bm
-	mi.material_override = _mat(color)
-	mi.position = pos
-	mi.rotation.y = rot_y
-	add_child(mi)
-	if solida:
-		var sb := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		var bs := BoxShape3D.new()
-		bs.size = tam
-		cs.shape = bs
-		sb.add_child(cs)
-		mi.add_child(sb)
-	return mi
 
 
 

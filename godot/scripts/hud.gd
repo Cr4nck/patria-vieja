@@ -120,13 +120,7 @@ func _process(dt: float) -> void:
 	if _lugar_t <= 0:
 		_lugar_t = 0.2
 		var p: Vector3 = main.jugador.global_position
-		match Valpo.zona(p.x, p.z):
-			"valpo":
-				_lugar = Valpo.lugar(p.x, p.z)
-			"sur":
-				_lugar = Sur.lugar(p.x, p.z)
-			_:
-				_lugar = Santiago.lugar(p.x, p.z)
+		_lugar = Lugares.nombre(p.x, p.z)
 		_dist = _distancia_objetivo()
 	if oculto:
 		_apretados.clear()

@@ -291,7 +291,7 @@ func _process(dt: float) -> void:
 			_cola.erase(c)
 			_tocar(c.s, c.musica, 0.0, c.db)
 	var p: Vector3 = main.jugador.global_position
-	var estilo := "sur" if Sur.en_sur(p.z) else "stgo"
+	var estilo := "sur" if p.z > 1500 else "stgo"
 	if estilo != _estilo:
 		_estilo = estilo
 		_pulso = 0
@@ -302,7 +302,7 @@ func _process(dt: float) -> void:
 	else:
 		_sig = _ahora + 0.1
 	# río, viento y pájaros
-	var dr := absf(p.z - (Sur.SZ - 228.0)) if estilo == "sur" else absf(p.z + 244.0)
+	var dr := absf(p.z - (Lugares.SZ - 228.0)) if estilo == "sur" else absf(p.z + 244.0)
 	var vr := clampf(1.0 - dr / 70.0, 0, 1) * 0.5 if Partida.sonidos else 0.0
 	var vv := (0.35 if estilo == "sur" else 0.2) if Partida.sonidos else 0.0
 	_rio.volume_db = linear_to_db(maxf(vr, 0.0001))

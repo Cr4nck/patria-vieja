@@ -294,7 +294,7 @@ func aparecer(x: float, z: float, nivel: int, tipo: String, opciones := {}):
 		r.vida = r.vida_max
 		r.mult_dano = Datos.dif().jefe_dano * 1.3
 	var p := Vector3(x, 0, z)
-	p.y = main.altura(x, z) + 0.5
+	p.y = main.altura(x, z)
 	r.global_position = p
 	r.casa = p
 	rivales.append(r)
@@ -705,7 +705,7 @@ func _todos_fuera() -> void:
 			nombre = "el farol de " + f.nombre
 	for m in miembros:
 		m.vida = roundf(m.max * 0.6)
-	destino.y = main.altura(destino.x, destino.z) + 1.0
+	destino.y = Mundo.suelo(destino.x, destino.z)
 	j.global_position = destino
 	j.velocity = Vector3.ZERO
 	cambiar(0, true)
@@ -720,7 +720,7 @@ func _poblar(c: Dictionary) -> void:
 		main.add_child(x)
 		x.preparar(self, c.tipo, c.nivel, Datos.look(c.tipo), main.anim_lib)
 		var p: Vector3 = c.pos + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
-		p.y = main.altura(p.x, p.z) + 0.5
+		p.y = main.altura(p.x, p.z)
 		x.global_position = p
 		x.casa = c.pos
 		c.rivales.append(x)
@@ -745,7 +745,8 @@ func anillo(pos: Vector3, color: Color, radio: float, dura: float) -> MeshInstan
 	mi.material_override = mat
 	mi.scale = Vector3(1, 0.15, 1)
 	main.add_child(mi)
-	mi.global_position = Vector3(pos.x, main.altura(pos.x, pos.z) + 0.08, pos.z)
+	var piso := Mundo.suelo(pos.x, pos.z)
+	mi.global_position = Vector3(pos.x, (piso if piso < pos.y + 1.0 else Mundo.altura(pos.x, pos.z)) + 0.08, pos.z)
 	var t := mi.create_tween()
 	t.tween_property(mat, "albedo_color:a", 0.0, dura).set_ease(Tween.EASE_IN)
 	t.tween_callback(mi.queue_free)
@@ -902,7 +903,7 @@ func _bucle_bloqueo(dt: float) -> void:
 		if j.bloqueo <= 0.05:
 			j.tocar_una_vez("Block", 0.35, 0.4)
 	else:
-		aliento = minf(100.0, aliento + 22.0 * (1.0 + ts("stam")) * dt)
+		aliento = clampf(aliento + j.gasto_aliento(ts("stam")) * dt, 0.0, 100.0)
 	contra = maxf(0.0, contra - dt)
 	if _barra_aliento:
 		_barra_aliento.value = aliento

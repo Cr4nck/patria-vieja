@@ -307,11 +307,11 @@ func crear_cajas() -> void:
 	cajas.clear()
 	if Partida.vp_imp != 1:
 		return
-	for i in Valpo.CAJAS.size():
+	for i in Lugares.CAJAS.size():
 		if Partida.vp_cajas.has(i):
 			continue
-		var x := float(Valpo.CAJAS[i][0])
-		var z := float(Valpo.CAJAS[i][1])
+		var x := float(Lugares.CAJAS[i][0])
+		var z := float(Lugares.CAJAS[i][1])
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.8, 0.6, 0.6)
