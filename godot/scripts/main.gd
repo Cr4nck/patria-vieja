@@ -56,6 +56,13 @@ func _ready() -> void:
 	var creacion := preload("res://scripts/creacion.gd").new()
 	creacion.listo.connect(_comenzar)
 	add_child(creacion)
+	if Medidor.pedido():
+		creacion.queue_free()
+		Medidor.preparar_partida()
+		_comenzar(false)
+		var medidor := Medidor.new()
+		add_child(medidor)
+		medidor.iniciar(self)
 
 
 ## Se llama al terminar la creación de personaje (o al continuar una partida).

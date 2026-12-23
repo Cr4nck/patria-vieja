@@ -93,8 +93,9 @@ func _dibujar() -> void:
 		Partida.vibracion = si
 		if si:
 			Input.vibrate_handheld(80)))
-	g.add_child(_selector("Calidad de imagen", "imagen", ["baja", "media", "alta"], ["Baja", "Media", "Alta"], Partida.calidad, ancho, func(v):
+	g.add_child(_selector("Calidad de imagen", "imagen", ["auto", "baja", "media", "alta"], ["Auto", "Baja", "Media", "Alta"], Partida.calidad, ancho, func(v):
 		Partida.calidad = v
+		main.menu.reiniciar_auto()
 		main.menu.aplicar_calidad()))
 	g.add_child(_selector("Dificultad", "dificultad", ["facil", "normal", "dificil"], ["Fácil", "Normal", "Difícil"], Partida.dificultad, ancho, func(v):
 		Partida.dificultad = v))
@@ -104,7 +105,7 @@ func _dibujar() -> void:
 		g.add_child(_deslizador("Sensibilidad al moverse", "palanca", Partida.sens_mov, 50, 200, ancho, func(v):
 			Partida.sens_mov = v))
 	var nota := Label.new()
-	nota.text = "Si el juego se pega en tu celular, baja la calidad de imagen."
+	nota.text = "En «Auto», la imagen se ajusta sola para que el juego ande fluido en tu equipo."
 	nota.add_theme_font_size_override("font_size", 13)
 	nota.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
