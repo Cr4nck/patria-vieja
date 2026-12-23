@@ -17,12 +17,16 @@ Viven en `web/parts/d_data.js` (y algunos en `d2_gear.js`, `d3_extra.js`, `b3_va
 | `LOOK` | Cómo se ve cada personaje (modelo, colores). | `KIT`, `NPCS`. |
 | `KIT` | Personajes que pueden unirse al equipo y sus habilidades. | `S.party[].id`. |
 | `NPCS` | Personajes del mundo: dónde están, qué dicen, a qué bando hablan. | `FAC`, misiones. |
-| `FICHAS` | Las 20 fichas de historia (texto real) y su trivia. | `S.fichas`. |
+| `FICHAS` | Las 27 fichas de historia (texto real) y su trivia. | `S.fichas`. |
 | `SIDE` | Misiones secundarias por bando. | `S.side`, `S.sc`. |
 | `CAMPS` | Campamentos de rivales (posición, nivel, cuántos). | Combate. |
 | `CHESTS`, `FAROLES` | Cofres y faroles del mapa. | `S.chests`, `S.faroles`. |
 | `WEAPONS`, `ARMORS` | Armas y armaduras. | `S.inv`, `S.eq`. |
 | `WBOSS` | Mitos como jefes de mundo. | Poderes Z y X. |
+
+Ojo: `S.fichas` guarda la **posición** de cada ficha en la lista. Las fichas nuevas van **siempre al final** y nunca se cambia el orden.
+
+Un personaje de `NPCS` puede llevar `si: () => …`: solo aparece cuando esa función dice que sí.
 
 Regla: **los datos se identifican por un `id` de texto** (por ejemplo `patriotas`, `rodriguez`, `plaza`). Ese `id` es lo que se guarda en la partida. **No cambies un `id` que ya existe**: las partidas guardadas lo dejarían de encontrar.
 
@@ -66,6 +70,7 @@ Campos que se agregan después, cuando hacen falta (por eso el código los lee c
 
 - `ap`: aspecto elegido en la creación (`p` piel, `h` peinado, `c` color de pelo, `o` ojos, `b` barba, `g`, `t` tela, `e`, `w`). Cada uno es un número; **0 es el aspecto inicial**, así las partidas viejas siguen sirviendo. Se limpia con `limpiaAp()` (`c5_aspecto.js`).
 - `tree`: habilidades aprendidas del árbol.
+- `pa`: misión del parlamento de Arauco. `m` etapa (0 a 5), `v` voces ya escuchadas, `voto` lo que dijo el lof (`rey`, `patria` o `aparte`). Se lee con `pa()` (`d4_parlamento.js`).
 - `myths`, `mslot`: mitos vencidos y poderes puestos en Z y X.
 - `wb`: estado de cada mito como jefe de mundo (vida, cuándo vuelve, victorias).
 
