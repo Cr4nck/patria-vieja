@@ -12,6 +12,15 @@ PELOS_LISOS.mechones=(P,o)=>{const pt=baseLisa(P,o.mujer?LINEA_M:LINEA_H,(a,v)=>
   /* costados y nuca: puntas cortas que se separan */
   for(const s of [-1,1]){for(let j=0;j<2;j++)for(let i=0;i<5;i++){const a=s*(1.16+i*.42+(j?.2:0)),f=.42-j*.24;mecha(P,[pt(a-s*.06,f+.16,.026),pt(a,f,.036),pt(a+s*.1,f-.13,.03),pt(a+s*.2,f-.2,.052)],.052,.45,[.8,1.4,1][(i+j)%3]);}
     mecha(P,[pt(s*1.1,.16,.02),pt(s*1.14,.02,.016),pt(s*1.16,-.12,.012),pt(s*1.15,-.26,.008)],.028,.4,.9);}};
+/* pelo corto con chasquilla en puntas, que cae hacia un lado y deja ver parte de la frente */
+PELOS_LISOS.chasquilla=(P,o)=>{const pt=baseLisa(P,o.mujer?LINEA_M:LINEA_H,(a,v)=>.014+.026*Math.sin(Math.min(1,v*1.3)*1.57),o.bajo);if(o.bajo)return;const T=[1.6,.8,1.15];
+  /* puntas cortas paradas en la coronilla */
+  for(let j=0;j<3;j++){const N=[11,9,5][j],f=[.4,.6,.82][j];for(let i=0;i<N;i++){const a=(i+(j%2)*.5)/N*6.2832-Math.PI,g=.22+.12*Math.sin(i*2.3+j),b=pt(a,f,.014),m=pt(a+g*.5,f+.1,.05),e=pt(a+g,f+.17,.082+.02*Math.sin(i*4.1+j));mecha(P,[b,m,e,e.clone().add(vec3(.01,.022,.008))],.05,.5,T[(i+j)%3]);}}
+  /* chasquilla: nace arriba y cae en puntas; más larga hacia su izquierda */
+  [[-.86,.1,.05,.038],[-.6,.12,.09,.04],[-.36,.1,.05,.042],[-.12,.16,-.1,.04],[.08,.18,-.2,.036],[.25,.2,-.27,.034],[.42,.2,-.33,.034],[.6,.18,-.27,.034],[.8,.14,-.32,.034]].forEach(([a,g,f1,w],i)=>mecha(P,[pt(a-g*1.5,.5,.03),pt(a-g*.8,.26,.056),pt(a-g*.2,.08,.05),pt(a+g*.25,f1*.6,.03),pt(a+g*.55,f1,.012)],w*1.25,.42,T[i%3]));
+  [[-.02,-.16],[.18,-.28],[.37,-.37],[.55,-.31],[.74,-.4]].forEach(([a,f1],i)=>mecha(P,[pt(a-.2,.3,.05),pt(a-.06,.08,.056),pt(a+.03,f1,.02)],.024,.5,T[(i+1)%3]));
+  for(const s of [-1,1]){for(let j=0;j<2;j++)for(let i=0;i<5;i++){const a=s*(1.14+i*.42+(j?.2:0)),f=.4-j*.22;mecha(P,[pt(a-s*.05,f+.16,.024),pt(a,f,.034),pt(a+s*.06,f-.14,.026),pt(a+s*.12,f-.24,.03)],.052,.42,T[(i+j)%3]);}
+    mecha(P,[pt(s*1.12,.14,.018),pt(s*1.14,.0,.014),pt(s*1.15,-.16,.008)],.026,.4,.9);}};
 /* partido al medio, con ondas hacia atrás y mechones sueltos junto a la cara */
 const partido=(P,o,suelto)=>{const pt=baseLisa(P,LINEA_M,(a,v)=>.012+.028*Math.sin(Math.min(1,v*1.2)*1.57),o.bajo);
   for(const s of [-1,1]){if(!o.bajo){for(let i=0;i<7;i++){const k=i/6;mecha(P,[pt(s*.02,.02+k*.86,.006),pt(s*(.3+k*.25),.1+k*.62,.044),pt(s*(.72+k*.4),.02+k*.4,.046),pt(s*(1.14+k*.5),-.02+k*.26,.038),pt(s*(1.62+k*.5),-.04+k*.14,.022)],.056,.45,[1.4,.82,1.08][i%3]);}
@@ -95,3 +104,5 @@ PRENDAS.makun_gris=(K,{c,c2,c3,largo=1.2})=>{const NU=176,NV=44,co=new THREE.Col
 /* trarilonko tejido: rombos escalonados rojos sobre crema */
 GORROS_DET.trarilonko_tejido=(P,o)=>{const nu=176,nv=13,k0=o.ancho||1,rx=.268*k0,rz=.277*k0;let k=0;P.push(rp_pinta(sup(nu,nv,(u,v,w)=>{const a=u*6.2832;w.set(Math.sin(a)*rx*(1-.05*v),.41+(v-.5)*.108,.004+Math.cos(a)*rz*(1-.05*v));}),()=>{const t=k++>>1,x=(t%nu+11)%22-10.5,j=(t/nu|0)-6,b=Math.abs(j);if(b>5)return 0xf0e6d2;const d=(Math.abs(x)|0)+b,R=0xb8323a,B=0xf0e6d2;return d<2?R:d<4?B:d<6?R:d<8?B:R;}));
   for(const y of [.355,.465])P.push(rp_pinta(new THREE.TorusGeometry(1,.016,5,60).rotateX(1.5708).scale(rx*(y>.4?.955:1.003),.3,rz*(y>.4?.955:1.003)).translate(0,y,.004),0xe2d4ba));};
+/* muñequera de cuero del arquero, en el brazo que sostiene el arco */
+PRENDAS.munequera=(K,{c,c2})=>{const s=1,W=PESO.brazo('l'),T=(a,b,r,k)=>{const L=t=>[s*(.51+.064*t),.985-.145*t,-.042+.032*t],q=[.0,.12,.88,1].map((u,i)=>({p:L(a+(b-a)*u),r:[r-(i%3?0:.014),r+.002-(i%3?0:.014)]}));K.pon(K.tubo(q,{lado:vec3(0,0,1),nv:7}),k,W);};T(.02,.86,.066,c);for(const t of [.12,.42,.7])T(t,t+.1,.0705,c2);};
