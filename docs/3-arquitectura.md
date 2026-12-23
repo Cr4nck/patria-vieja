@@ -46,6 +46,7 @@
 |---|---|
 | `head.html` | HTML, estilos (CSS) y todas las pantallas: carga, portada, creación, HUD, menús. |
 | `a_world.js` | Escena, cámara, luces, cielo, calidad de imagen, zonas (`zoneOf`: Santiago, sur, Valparaíso). |
+| `a2_rocas.js` | Peñones para trepar de Valparaíso y el Wallmapu (`ROCAS`): su altura y su malla. |
 | `b_build.js` | Santiago 1810: suelo, calles, cuadras, plaza, edificios, río, cerro, cordillera. |
 | `c_chars.js` | Carga modelos y animaciones, clase `Char`. |
 | `c2_armas.js` | Arco, boleadoras y honda en la mano, posturas de tiro, estelas. |
@@ -66,7 +67,7 @@
 | `d4_parlamento.js` | Misión «El parlamento de Arauco» (1814, solo mapuche): personas, voces, decisión y objetivo. El lugar (`ARAUCO`) está en `b2_sur.js`. |
 | `b4_entorno.js` | Barrios de Santiago con sus casas, suelo, cosas y luz; árboles, pasto y luz de las tres zonas. Va después de los datos. |
 | `e_game.js` | Estado de la partida (`S`), bucle del juego, combate, historia, sonido. |
-| `e2_movimiento.js` | Movimiento libre: doble salto, trepar, techos, planear, viento. |
+| `e2_movimiento.js` | Movimiento libre: doble salto, trepar, techos (`cajaT`), planear, viento (`VIENTOS`) y vuelos de aros (`VUELOS`, uno por zona). |
 | `e3_habilidades.js` | Efectos de habilidades y ataques en movimiento. |
 | `f_ui.js` | HUD, menús, guardado y ranuras. |
 | `f2_creador.js` | Menú de inicio, creación de personaje e inventario con el personaje en grande. |

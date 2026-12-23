@@ -42,7 +42,7 @@ Regla: **los datos se identifican por un `id` de texto** (por ejemplo `patriotas
 | `pv3d-q` | Calidad de imagen. |
 | `pv3d-keys` | Teclas configuradas. |
 | `pv_modo` | Jugar solo o en línea, y código de sala. |
-| `pv3d-vuelo` | Mejor tiempo en el recorrido de aros planeando. |
+| `pv3d-vuelo`, `pv3d-vuelo-bahia`, `pv3d-vuelo-mirador` | Mejor tiempo en el vuelo de aros de Santiago, Valparaíso y el Wallmapu. |
 
 La partida `S` (ver `fresh()` en `e_game.js`):
 
@@ -60,6 +60,7 @@ La partida `S` (ver `fresh()` en `e_game.js`):
   eq: {}, inv: [],         // equipo puesto y mochila → WEAPONS, ARMORS
   bounties: [],            // encargos «Se busca» cumplidos
   reales: 0,               // dinero del juego
+  // vuelo: 1, vuelos: [...]  // vuelos de aros ya premiados (Santiago; otras zonas). Aparecen al ganarlos
   party: [],               // equipo: [{id, lvl, xp, hp, energy, cd}] → KIT ('yo' = tú)
   active: 0, pos: null,    // quién se controla y dónde guardó
   vp: { imp: 0, cajas: [] } // misión de la imprenta en Valparaíso

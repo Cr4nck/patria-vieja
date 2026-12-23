@@ -22,7 +22,7 @@ function valpoH(x,z){const lx=x-VX;
   const dc=Math.hypot(x-CASTILLO.x,z-CASTILLO.z)/CASTILLO.r;if(dc<1.6){const k=clamp(1.6-dc,0,1);h=Math.max(h,Math.min(CASTILLO.h,CASTILLO.h*k*1.6));}
   // bordes: acantilados y cerros altos
   h+=Math.pow(clamp((Math.abs(lx)-285)/50,0,1),2)*60;
-  return h;}
+  return conRoca(x,z,h);}
 const VRECT=[],VGRID=new Map();
 function vAdd(x,z,r){const k0=Math.floor((x-r)/20),k1=Math.floor((x+r)/20),j0=Math.floor((z-r)/20),j1=Math.floor((z+r)/20);for(let i=k0;i<=k1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;if(!VGRID.has(k))VGRID.set(k,[]);VGRID.get(k).push([x,z,r]);}}
 function blockedValpo(x,z,r){const lx=x-VX;if(lx<-320||lx>320||z<-240||z>270)return true;
@@ -65,7 +65,7 @@ const seaMat=new THREE.ShaderMaterial({uniforms:waterMat.uniforms,transparent:tr
   fragmentShader:waterMat.fragmentShader.replace('vec3(.05,.34,.42),vec3(.32,.66,.80)','vec3(.08,.38,.66),vec3(.45,.78,.96)')});
 {const tex=new THREE.CanvasTexture(valpoCanvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
   const geo=new THREE.PlaneGeometry(VG,VG,LOW?140:200,LOW?140:200);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
-  for(let i=0;i<p.count;i++)p.setY(i,valpoH(p.getX(i)+VGC.x,p.getZ(i)+VGC.z));geo.computeVertexNormals();
+  for(let i=0;i<p.count;i++){const x=p.getX(i)+VGC.x,z=p.getZ(i)+VGC.z;p.setY(i,bajoRoca(x,z,valpoH(x,z)));}geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,withDetail(new THREE.MeshStandardMaterial({map:tex,roughness:.95}),200));m.position.set(VGC.x,0,VGC.z);m.receiveShadow=true;scene.add(m);
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(2400,1300),seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(VX,-.3,-700);scene.add(sea);}
 
@@ -83,6 +83,8 @@ const VHOUSES=[];
   while(k<N&&tries<N*12){tries++;const lx=-280+rnd()*400,z=55+rnd()*190;const x=VX+lx;const y=valpoH(x,z);if(y<4||y>62)continue;const w=5+rnd()*3;if(!libre(x,z,w/2))continue;
     VHOUSES.push({x,z,w,d:5+rnd()*2,h:3.5+rnd()*3.5,r:w/2,ry:(rnd()-.5)*.5,c:VPAL[(rnd()*VPAL.length)|0]});k++;}
 })();
+/* los peñones quedan libres para trepar */
+for(let i=VHOUSES.length-1;i>=0;i--){const h=VHOUSES[i];if(ROCAS.some(q=>rocaE({...q,rx:q.rx+h.r+1,rz:q.rz+h.r+1},h.x,h.z)<1))VHOUSES.splice(i,1);}
 for(const h of VHOUSES)vAdd(h.x,h.z,h.r*1.05);   // se dibujan en b4_entorno.js
 
 /* ---------- Muelle, bodegas, iglesia La Matriz y Castillo San José ---------- */
@@ -100,7 +102,7 @@ const SHIPS=[],GULLS=[];
     vAdd(ADUANA.x,ADUANA.z-9,1);LANDMARKS.push({x:ADUANA.x,z:ADUANA.z,name:'Bodegas'});}
   // iglesia La Matriz
   {const y=valpoH(MATRIZ.x,MATRIZ.z);const g=new THREE.Group();g.position.set(MATRIZ.x,y,MATRIZ.z);scene.add(g);
-    box(10,7,18,M.white,0,0,0,g);gable(10.6,3.4,18.6,M.roof,0,7,0,g,Math.PI/2*0);box(4.6,13,4.6,M.white,0,0,-10,g);pyramid(4.8,4,M.roof,0,13,-10,g);
+    box(10,7,18,M.white,0,0,0,g);gable(18.6,3.4,10.6,M.roof,0,7,0,g,Math.PI/2);box(4.6,13,4.6,M.white,0,0,-10,g);pyramid(4.8,4,M.roof,0,13,-10,g);
     box(2.4,4,.3,M.wood,0,0,-12.4,g);const cr=box(.25,1.6,.25,M.gold,0,17,-10,g);box(1,.25,.25,M.gold,0,17.9,-10,g);
     VRECT.push([MATRIZ.x-5.5,MATRIZ.z-12.5,MATRIZ.x+5.5,MATRIZ.z+9.5]);LANDMARKS.push({x:MATRIZ.x,z:MATRIZ.z,name:'La Matriz'});}
   // Castillo San José: murallas de piedra con cañones mirando a la bahía
@@ -156,6 +158,7 @@ function vCajasTick(dt){for(const o of vCajaObjs){o.m.rotation.y+=dt*1.5;o.m.pos
     toast(`Cajas de letras de imprenta: ${V.cajas.length}/5`);refreshQuest();save();break;}}}
 /* carretas: Santiago ⇄ Valparaíso */
 carreta(VX+250,6,-Math.PI/2);
+for(const q of ROCAS)if(q.x<-1500)mallaRoca(q);
 for(const o of scene.children.slice(_zv1))ZOBJ.valpo.push(o);
 ZOBJ.stgo.push(carreta(-152,233,Math.PI/2));
 showZone('stgo');
