@@ -19,6 +19,8 @@ var arbol: Array = []          # habilidades aprendidas del árbol
 var puntos_extra := 0          # puntos de árbol ganados con los mitos
 var mitos: Array = []          # mitos vencidos (sus poderes)
 var ranuras_mito := ["", ""]   # poderes de mito puestos en las casillas Z y X
+var vuelos: Array = []         # vuelos de aros completados con todos los aros
+var vuelos_t := {}             # mejor tiempo de cada vuelo
 var farol_actual := ""         # donde reaparece al continuar
 # historia (mismos campos que S en la web: stage, deliv, fichas, side, sc, reales, party)
 var etapa := 0
@@ -86,7 +88,7 @@ func guardar() -> void:
 		"version": 2, "nombre": nombre, "genero": genero, "clase": clase, "bando": bando,
 		"descubiertos": descubiertos, "faroles": faroles, "farol_actual": farol_actual,
 		"etapa": etapa, "entregas": entregas, "fichas": fichas, "lado": lado, "recogidos": recogidos, "vp_imp": vp_imp, "vp_cajas": vp_cajas, "reales": reales, "equipo": equipo, "niveles": niveles,
-		"cofres": cofres, "ap": ap, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
+		"vuelos": vuelos, "vuelos_t": vuelos_t, "cofres": cofres, "ap": ap, "eq": eq, "inv": inv, "encargos": encargos, "arbol": arbol, "puntos_extra": puntos_extra, "mitos": mitos, "ranuras_mito": ranuras_mito,
 	}))
 	guardar_ajustes()
 
@@ -149,6 +151,8 @@ func cargar(r := -1) -> bool:
 	vp_cajas = d.get("vp_cajas", []).map(func(x): return int(x))
 	reales = int(d.get("reales", 0))
 	equipo = d.get("equipo", [])
+	vuelos = d.get("vuelos", [])
+	vuelos_t = d.get("vuelos_t", {})
 	niveles = d.get("niveles", {})
 	cofres = d.get("cofres", []).map(func(x): return int(x))
 	eq = d.get("eq", {})
@@ -208,6 +212,8 @@ func nueva(n: String, g: String, c: String, b: String, aspecto := {}) -> void:
 	equipo = []
 	niveles = {}
 	cofres = []
+	vuelos = []
+	vuelos_t = {}
 	eq = {}
 	inv = []
 	encargos = []

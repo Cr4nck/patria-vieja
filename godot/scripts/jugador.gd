@@ -48,7 +48,6 @@ var _adelanta := 0.0
 var _apretaba_correr := false
 var _seco = null             # última orilla que pisó
 var impulso := 0.0           # empujón de los aros
-var fase := 0.0              # paso de manos y pies al trepar
 var _poncho: Node3D
 var _cam_foco := Vector3.INF
 var _cam_dist := 7.0
@@ -61,6 +60,13 @@ var invulnerable := 0.0
 var turbo := 0.0             # Carrera de la Calchona: corre mucho más rápido
 var carga := 0.0             # tiempo restante de una carga
 var dir_carga := Vector3.ZERO
+var pica := false            # cae pegando (golpe en picada)
+var pica_y := 0.0
+var flota := 0.0             # al atacar en el aire queda un momento suspendido
+var _sombra := 0.0           # sombras que quedan atrás
+var _sombra_t := 0.0
+var _sombra_col := 0xbfe4ff
+var _raya := 0.0
 var atacar_pedido := false
 var bloquear_raton := false  # clic derecho mantenido = bloquear
 
@@ -140,6 +146,32 @@ func mirar_a(p: Vector3) -> void:
 
 func is_on_floor() -> bool:
 	return pisa
+
+
+func persona() -> Persona:
+	return anim.get_parent() as Persona if anim else null
+
+
+## Antes de atacar: guarda el poncho, deja de correr y, en el aire, flota un momento.
+func preparar_ataque(t_flota: float) -> void:
+	if planea:
+		_cerrar_poncho()
+	if not pisa:
+		flota = t_flota
+	corre = false
+	_giro = 0.0
+
+
+## Si puede usar una habilidad ahora (listoPara en la web).
+func listo_para() -> bool:
+	if ui.dialogo_abierto() or trepa != null or sube != null or pica or carga > 0:
+		return false
+	return bloqueo <= 0.15 or anim_actual.contains("Attack") or anim_actual.begins_with("Tiro") or anim_actual.begins_with("Jump") or anim_actual == "Spellcast_Shoot" or anim_actual == "Hit_A"
+
+
+func sombra(t: float, col: int) -> void:
+	_sombra = t
+	_sombra_col = col
 
 
 func velocidad() -> float:
@@ -317,6 +349,7 @@ func esquivar() -> void:
 		return
 	_gastar(14)
 	_esquiva = 0.3 if pisa else 0.24
+	sombra(0.3, 0xbfe4ff)
 	invulnerable = maxf(invulnerable, 0.4)
 	if not pisa:
 		_esquiva_aire = true
@@ -355,10 +388,11 @@ func _agarrar(n: Vector2) -> bool:
 	_esquiva = 0.0
 	_giro = 0.0
 	_saltos = 2
+	pica = false
 	_esquiva_aire = false
 	corre = false
 	bloqueo = 0.0
-	_tocar("Jump_Idle")
+	_tocar("Trepar", 0.0)
 	_ayuda("trepa", "¡Trepas! %s para subir. Cuida tu aliento: descansa en las repisas" % ("Joystick arriba" if ui.es_tactil() else "W"))
 	return true
 
@@ -396,7 +430,7 @@ func _trepar(dt: float) -> void:
 	if _choca(global_position.x, global_position.z, 0.3):
 		global_position.x = p.x
 		global_position.z = p.z
-	fase += maxf(absf(arriba), absf(lado)) * dt * 2.5
+	_tocar("Trepar", maxf(absf(arriba), absf(lado)) * 2.5 / TAU)
 	p = global_position
 	var g := Mundo.suelo(p.x, p.z)
 	if p.y <= g + 0.02 and arriba <= 0 and _t_trepa > 0.2:
@@ -415,7 +449,7 @@ func _trepar(dt: float) -> void:
 			if y > p.y - 0.6 and y < p.y + 2.2 and not Mundo.choque(x, z, y, 0.36, false, p):
 				trepa = null
 				sube = {"t": 0.0, "de": p, "a": Vector3(x, y, z)}
-				_tocar("Jump_Start")
+				_tocar("Trepar", 2.0)
 				return
 		trepa = null
 		_sin_muro = 0.25
@@ -471,6 +505,7 @@ func _physics_process(dt: float) -> void:
 	_sin_muro -= dt
 	_giro -= dt
 	impulso -= dt
+	flota -= dt
 	var e := Input.get_vector("izquierda", "derecha", "adelante", "atras")
 	if ui.joystick != Vector2.ZERO:
 		e = ui.joystick
@@ -523,6 +558,11 @@ func _andar(dt: float, aprieta: bool) -> void:
 			velocity.z *= 0.4
 	elif planea:
 		_planear(dt, v, mag)
+	elif pica:
+		velocity.x *= 1.0 - dt * 6.0
+		velocity.z *= 1.0 - dt * 6.0
+		invulnerable = maxf(invulnerable, 0.1)
+		sombra(0.1, 0xffd25a)
 	else:
 		# parte y frena suave; en el aire se corrige menos
 		var ac := (52.0 if tope > 0 else 44.0) if pisa else 18.0
@@ -532,7 +572,7 @@ func _andar(dt: float, aprieta: bool) -> void:
 		d = d.limit_length(ac * dt)
 		velocity.x += d.x
 		velocity.z += d.y
-	if mag > 0.05 and not golpe and not planea and _esquiva <= 0 and carga <= 0:
+	if mag > 0.05 and not golpe and not planea and not pica and _esquiva <= 0 and carga <= 0:
 		var f := wrapf(atan2(v.x, v.z) - mirada(), -PI, PI) * minf(1.0, dt * 15.0)
 		modelo.rotation.y += f
 		_ladeo = lerpf(_ladeo, clampf(f / dt * 0.035, -0.3, 0.3) * (1.0 if corriendo else 0.6), minf(1.0, dt * 8.0))
@@ -546,7 +586,7 @@ func _andar(dt: float, aprieta: bool) -> void:
 		_cerrar_poncho()
 	# agarrarse: saltando contra el muro, o caminando un momento contra la roca
 	var p := global_position
-	if _sin_muro <= 0 and _esquiva <= 0 and carga <= 0:
+	if _sin_muro <= 0 and not pica and _esquiva <= 0 and carga <= 0:
 		var roca := pisa and muro and mag > 0.6 and Mundo.en_roca(p.x, p.z)
 		empuja = empuja + dt if roca else 0.0
 		if (not pisa and velocity.y < 7.0 and (muro or _quiere_muro > 0)) or empuja > 0.22:
@@ -556,7 +596,10 @@ func _andar(dt: float, aprieta: bool) -> void:
 				return
 	# subir y caer
 	if not planea:
-		velocity.y = maxf(velocity.y - (24.0 if velocity.y > 0 else 31.0) * dt, -26.0)
+		velocity.y -= (20.0 if pica else (24.0 if velocity.y > 0 else 31.0)) * dt
+		if flota > 0:
+			velocity.y = maxf(velocity.y, -1.2)
+		velocity.y = maxf(velocity.y, -34.0 if pica else -26.0)
 	var antes := p.y
 	global_position.y += velocity.y * dt
 	var g := Mundo.suelo(p.x, p.z)
@@ -574,8 +617,12 @@ func _andar(dt: float, aprieta: bool) -> void:
 			_esquiva_aire = false
 			_giro = 0.0
 			_cerrar_poncho()
-			if bloqueo <= 0:
+			if pica:
+				get_parent().combate.caer_picada(self)
+			elif bloqueo <= 0:
 				tocar_una_vez("Jump_Land", 1.8, 0.02 if mag > 0.3 else 0.12)
+			if cae < -9:
+				get_parent().efectos.polvo(p, 12 if cae < -16 else 6)
 			if cae < -20:
 				temblar(0.18)
 			if _quiere_salto > 0:
@@ -589,7 +636,9 @@ func _andar(dt: float, aprieta: bool) -> void:
 		_sacar()
 	# animación
 	if bloqueo <= 0:
-		if not pisa:
+		if planea:
+			_tocar("Planear")
+		elif not pisa:
 			if anim_actual != "Jump_Start" or not anim.is_playing():
 				_tocar("Jump_Idle")
 		elif mag > 0.05 and _esquiva <= 0:
@@ -629,6 +678,9 @@ func _agua() -> void:
 		return
 	if h > -1.0 or p.y > -0.5 or _seco == null or p.distance_to(_seco) > 500:
 		return
+	var fx: Efectos = get_parent().efectos
+	fx.chispas(Vector3(p.x, 0, p.z), {"n": 26, "col": 0xbfe8ff, "v": 5.0, "up": 5.0, "g": -12.0, "life": 0.7, "size": 0.4, "kind": 1})
+	pica = false
 	_cerrar_poncho()
 	trepa = null
 	sube = null
@@ -646,6 +698,8 @@ func _postura(dt: float) -> void:
 	var ad := clampf((velocidad() - 6.5) * 0.045, 0.0, 0.16) if pisa and _esquiva <= 0 else 0.0
 	if planea:
 		ad = 0.62 if impulso > 0 else 0.42
+	if pica:
+		ad = 0.5
 	_adelanta = lerpf(_adelanta, ad, minf(1.0, dt * 9.0))
 	var vuelta := smoothstep(0.0, 1.0, 1.0 - _giro / 0.42) * TAU if _giro > 0 else 0.0
 	var alto := 0.95 if vuelta > 0 else (1.1 if planea else 0.0)
@@ -660,6 +714,20 @@ func _postura(dt: float) -> void:
 		for c in _poncho.get_children():
 			if c.has_meta("fleco"):
 				c.rotation.x = sin(_t * 14.0 + c.position.x * 4.0) * 0.35
+		_raya -= dt
+		if _raya < 0 and (impulso > 0 or velocidad() > 9.0):
+			_raya = 0.05
+			for k in [-1.7, 1.7]:
+				get_parent().efectos.chispas(global_position + Vector3(cos(f) * k, 1.9, -sin(f) * k), {"n": 1, "col": 0xffffff, "v": 0.0, "g": 0.0, "life": 0.35, "size": 0.16, "kind": 1})
+	if _sombra > 0:
+		_sombra -= dt
+		_sombra_t -= dt
+		if _sombra_t <= 0 and anim:
+			_sombra_t = 0.07
+			get_parent().efectos.fantasma(anim, _sombra_col)
+	var p = persona()
+	var arma: String = get_parent().combate.m_activo().kit.look.get("arma", {"filo": "sword", "filo_escudo": "sword", "palo": "lance"}.get(p.tipo if p else "", ""))
+	get_parent().efectos.estela(anim, arma, bloqueo > 0 and "Melee_Attack" in anim_actual, dt)
 
 
 func temblar(a: float) -> void:

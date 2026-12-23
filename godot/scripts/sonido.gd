@@ -241,11 +241,20 @@ func efecto(n: String) -> void:
 		"curar":
 			for i in 3:
 				_tocar(_tono([660, 880, 990][i], 0.2, "sine", 0.05), false, i * 0.07)
+		"picada":
+			_tocar(_tono(85, 0.3, "sawtooth", 0.08, -45), false)
+			_tocar(_tono(180, 0.16, "square", 0.05, -90), false)
 		"dolor":
 			_tocar(_tono(160, 0.15, "square", 0.05, -60), false)
 		"cofre":
 			for i in 5:
 				_tocar(_tono([392, 523, 659, 784, 1046][i], 0.16, "triangle", 0.06), false, i * 0.08)
+
+
+## Los aros del vuelo suben de nota uno tras otro.
+func aro(i: int) -> void:
+	_tocar(_tono(523.0 * pow(1.122, i), 0.16, "triangle", 0.07), false)
+	_tocar(_tono(784.0 * pow(1.122, i), 0.2, "sine", 0.04), false)
 
 
 ## Un pulso de música; devuelve cuánto dura (schedBeat en la web).

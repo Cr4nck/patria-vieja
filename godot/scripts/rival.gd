@@ -19,6 +19,9 @@ var cuerpo: Node3D
 var anillo: MeshInstance3D
 var _anim_actual := ""
 var _bloqueo := 0.0
+var alt := 0.0               # altura cuando un golpe lo levanta
+var _valt := 0.0
+var _aplasta := 0.0
 var mision := false          # rival de la misión principal
 var jefe := false            # jefe de la misión (más grande y fuerte)
 var mult_dano := 1.0
@@ -66,6 +69,7 @@ func una_vez(n: String, vel := 1.0, bloquea := 0.4) -> void:
 
 func _physics_process(dt: float) -> void:
 	_bloqueo = maxf(0.0, _bloqueo - dt)
+	_levantado(dt)
 	var jugador: Node3D = combate.main.jugador
 	var mover := Vector3.ZERO
 	var dpl := 999.0
@@ -211,6 +215,30 @@ func _physics_process(dt: float) -> void:
 		_tocar("Running_A" if v > 2.5 else ("Walking_A" if v > 0.4 else "Idle"))
 
 
+## Un golpe fuerte lo levanta un poco del suelo (a los jefes no).
+func lanzar(v: float) -> void:
+	if es_grande() or encargo != "" or estado == "down":
+		return
+	_valt = v
+	aturdido = maxf(aturdido, 0.35)
+
+
+func _levantado(dt: float) -> void:
+	if _valt != 0 or alt > 0:
+		_valt -= 27.0 * dt
+		alt = maxf(0.0, alt + _valt * dt)
+		if alt > 0:
+			aturdido = maxf(aturdido, 0.15)
+		else:
+			_valt = 0.0
+			combate.main.efectos.polvo(global_position, 5)
+		cuerpo.position.y = alt
+	if _aplasta > 0:
+		_aplasta = maxf(0.0, _aplasta - dt * 6.0)
+		var q := sin(_aplasta * PI) * 0.16
+		cuerpo.scale = Vector3(1 + q, 1 - q, 1 + q)
+
+
 ## Camina pegado al suelo. No atraviesa casas, árboles ni agua, y si topa resbala por el costado.
 func _avanzar(dt: float) -> void:
 	var p := global_position
@@ -313,6 +341,7 @@ func recibir(dano: float, desde: Vector3, aturde := 0.0) -> bool:
 	if estado == "down":
 		return false
 	vida = maxf(0.0, vida - dano)
+	_aplasta = 1.0
 	var d := global_position - desde
 	d.y = 0
 	empuje = d.normalized() * 3.0

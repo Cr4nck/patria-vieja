@@ -16,6 +16,7 @@ var campos: Array = []       # [{nodo, pos, t, tick}]
 var campamentos: Array = []  # [{pos, rivales:[], espera}]
 var combo := 0
 var combo_t := 0.0
+var _guarda := 0.0           # ataque pedido un poco antes de tiempo
 var escudo := 0.0
 var animo := 0.0             # +25% de ataque
 
@@ -318,7 +319,7 @@ func cambiar(i: int, forzar := false) -> void:
 	j.poner_cuerpo(k.look)
 	j.modelo.rotation.y = mira
 	if not forzar:
-		anillo(j.global_position, Color(1, 0.9, 0.5), 2.0, 0.4)
+		main.efectos.suelo(j.global_position, 0xffe68a, 2.4, 0.4)
 	_refrescar_hud()
 
 
@@ -375,11 +376,38 @@ func _aturde_arma(m: Dictionary) -> float:
 	return 1.2 if m.id == "yo" and randf() < float(Datos.arma().get("aturde", 0.0)) else 0.0
 
 
+## El tipo de tiro del que está peleando: arco, bolas, honda o luz.
+func _tipo_tiro(m: Dictionary) -> String:
+	if m.kit.alcance == "ranged":
+		return "luz"
+	var p = main.jugador.persona()
+	return p.tipo if p and p.tipo in ["bolas", "honda"] else "arco"
+
+
+func _de_mano(m: Dictionary) -> bool:
+	return m.kit.alcance == "melee"
+
+
+func _boca(j, lejos := 0.8) -> Vector3:
+	return j.global_position + Vector3(sin(j.mirada()) * lejos, 1.3, cos(j.mirada()) * lejos)
+
+
 func atacar() -> void:
 	var j = main.jugador
 	var m := m_activo()
-	if m.vida <= 0 or j.bloqueo > 0.12 or j.carga > 0 or not j.is_on_floor():
+	if m.vida <= 0 or j.trepa != null or j.sube != null or j.pica or bloqueando:
 		return
+	if (j.bloqueo > 0.12 and not j.anim_actual.begins_with("Jump")) or j.carga > 0:
+		_guarda = 0.28   # el botón se guarda: pega apenas pueda
+		return
+	if not j.pisa and _de_mano(m):
+		var p0: Vector3 = j.global_position
+		if p0.y - Mundo.suelo(p0.x, p0.z) > 1.1:
+			_picada(j)
+		else:
+			_guarda = 0.2
+		return
+	j.preparar_ataque(0.35)
 	if combo_t <= 0:
 		combo = 0
 	var ci := combo % 3
@@ -391,38 +419,110 @@ func atacar() -> void:
 	var w := Datos.arma() if m.id == "yo" else {}
 	var vel: float = w.get("vel", 1.0)
 	var aturde := _aturde_arma(m)
+	var fx: Efectos = main.efectos
 	if alcance == "ranged":
 		var r = _encarar(18.0)
 		j.tocar_una_vez("Spellcast_Shoot", 1.6 * vel, 0.35 / vel)
-		await get_tree().create_timer(0.2 / vel).timeout
+		await get_tree().create_timer(0.22 / vel).timeout
 		_disparar(r, false, [0.9, 1.0, 1.3][ci], aturde)
+		fx.chispas(_boca(j), {"n": 5, "col": [0x8af08a, 0xffe58a], "v": 3.0, "cono": j.mirada(), "life": 0.35, "size": 0.3})
 	elif alcance == "bolt":
 		var r = _encarar(22.0)
-		j.tocar_una_vez("Throw" if m.id == "yo" and w.vis == "" else "1H_Melee_Attack_Stab", 2.0 * vel, 0.3 / vel)
-		await get_tree().create_timer(0.13 / vel).timeout
+		var gira: bool = _tipo_tiro(m) != "arco"
+		j.tocar_una_vez("Tiro_Giro" if gira else "Tiro_Arco", vel, 0.42 / vel)
+		await get_tree().create_timer(0.2 / vel).timeout
 		_disparar(r, true, [1.0, 1.1, 1.4][ci], aturde)
+		fx.chispas(_boca(j, 0.9), {"n": 8 if ci == 2 else 4, "col": 0xffe6a0, "v": 4.0, "cono": j.mirada(), "life": 0.28, "size": 0.26})
 	else:
 		var radio: float = w.get("alcance", 2.7)
-		_encarar(radio + 3.0)
-		j.tocar_una_vez(["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Horizontal"][ci], 1.5 * vel, 0.42 / vel)
+		var r = _encarar(radio + 3.0)
+		var golpes: Array = {
+			"lance": ["Stab", "Slice_Horizontal", "Stab"],
+			"axe": ["Chop", "Slice_Horizontal", "Chop"],
+		}.get(w.get("vis", ""), ["Slice_Diagonal", "Chop", "Stab"])
+		var g: String = golpes[ci]
+		j.tocar_una_vez("1H_Melee_Attack_" + g, 1.55 * vel, 0.42 / vel)
+		if r:   # un paso hacia el rival para no pegar al aire
+			var d: float = Vector2(r.global_position.x - j.global_position.x, r.global_position.z - j.global_position.z).length()
+			if d > radio * 0.7:
+				var q := minf(15.0, (d - radio * 0.55) * 7.0)
+				j.velocity.x = sin(j.mirada()) * q
+				j.velocity.z = cos(j.mirada()) * q
 		await get_tree().create_timer(0.2 / vel).timeout
-		_golpe_cono(radio, 1.15, [1.0, 1.15, 1.5][ci], aturde)
+		var cara: float = j.mirada()
+		var c: Vector3 = j.global_position + Vector3(sin(cara) * 0.3, 1.05, cos(cara) * 0.3)
+		if ci < 2:
+			fx.tajo(c, cara, {"r": radio * 0.95, "tilt": 0.12 if g == "Slice_Horizontal" else (-0.9 if ci else 0.55), "der": -1 if ci % 2 else 1, "life": 0.26, "col": 0xffe08a, "cabeceo": 0.1 if g == "Chop" else 0.0})
+		else:
+			fx.tajo(c, cara, {"r": radio * 1.15, "tilt": 0.05, "vueltas": 0.62, "life": 0.32, "col": 0xffb83a})
+			j.temblar(0.13)
+		if g == "Stab":
+			fx.chispas(c + Vector3(sin(cara), 0, cos(cara)) * 1.6, {"n": 6, "col": 0xfff0b8, "v": 6.0, "cono": cara, "life": 0.25, "size": 0.3})
+		if _golpe_cono(radio, 1.15, [1.0, 1.15, 1.5][ci], aturde) and ci == 2:
+			fx.frenar(0.045)
+			_levantar(j.global_position, radio, 4.0)
 
 
-func _golpe_cono(radio: float, cono: float, mult: float, aturde := 0.0) -> void:
+func _levantar(p: Vector3, radio: float, v: float) -> void:
+	for r in rivales:
+		if is_instance_valid(r) and r.estado != "down" and Vector2(r.global_position.x - p.x, r.global_position.z - p.z).length() <= radio:
+			r.lanzar(v)
+
+
+## Golpe en picada: atacar en el aire con un arma de mano.
+func _picada(j) -> void:
+	j.pica = true
+	j.pica_y = j.global_position.y
+	j.velocity.y = 4.5
+	j.preparar_ataque(0.0)
+	j.tocar_una_vez("1H_Melee_Attack_Chop", 0.75, 3.0)
+	main.sonido.efecto("tajo")
+	await get_tree().create_timer(0.13).timeout
+	if j.pica:
+		j.velocity.y = -26.0
+
+
+## La llama el jugador al tocar suelo.
+func caer_picada(j) -> void:
+	j.pica = false
+	j.bloqueo = 0.24
+	var p: Vector3 = j.global_position
+	var h := maxf(0.0, j.pica_y - p.y)
+	var r := minf(5.2, 3.0 + h * 0.12)
+	var fx: Efectos = main.efectos
+	j.temblar(minf(0.5, 0.26 + h * 0.012))
+	fx.frenar(0.05)
+	fx.suelo(p, 0xffd25a, r + 0.8, 0.5)
+	fx.suelo(p, 0xffa030, r * 0.8, 1.5, 2)
+	fx.chispas(p + Vector3(0, 0.2, 0), {"n": 16, "col": 0xe6d3ad, "v": 6.0, "up": 1.0, "g": -3.0, "life": 0.7, "size": 0.7, "kind": 1})
+	fx.chispas(p + Vector3(0, 0.4, 0), {"n": 12, "col": 0xffd84a, "v": 7.0, "up": 2.0, "life": 0.5})
+	main.sonido.efecto("picada")
+	if Partida.vibracion and Partida.tactil():
+		Input.vibrate_handheld(40)
+	for x in rivales.duplicate():
+		if is_instance_valid(x) and x.estado != "down" and absf(x.global_position.y - p.y) <= 3.0 and Vector2(x.global_position.x - p.x, x.global_position.z - p.z).length() <= r:
+			danar(x, minf(3.2, 1.5 + h * 0.09), 0.5)
+			if is_instance_valid(x):
+				x.lanzar(7.0)
+
+
+func _golpe_cono(radio: float, cono: float, mult: float, aturde := 0.0) -> bool:
 	var j = main.jugador
 	var cara: float = j.mirada()
+	var pego := false
 	for r in rivales.duplicate():
 		if not is_instance_valid(r) or r.estado == "down":
 			continue
 		var d: Vector3 = r.global_position - j.global_position
 		var dist := Vector2(d.x, d.z).length()
-		if dist > radio:
+		if dist > radio or absf(d.y) > 3.2:
 			continue
 		var a := wrapf(atan2(d.x, d.z) - cara, -PI, PI)
 		if absf(a) > cono and dist > 1.2:
 			continue
 		danar(r, mult, aturde)
+		pego = true
+	return pego
 
 
 func golpe_area(centro: Vector3, radio: float, mult: float, aturde := 0.0) -> int:
@@ -449,6 +549,9 @@ func danar(r, mult: float, aturde := 0.0, extra := false) -> void:
 	if not extra:
 		main.sonido.efecto("golpe")
 	numero(arriba, str(int(d)), Color(1, 0.85, 0.3) if critico or luna else Color.WHITE)
+	main.efectos.destello(r.global_position + Vector3(0, 1.2, 0), critico)
+	if critico:
+		main.efectos.frenar(0.05)
 	if luna:
 		numero(arriba + Vector3(0, 0.5, 0), "¡Luna!", Color(0.75, 0.8, 1.0))
 	m.energia = minf(100.0, m.energia + (7.0 if m.kit.alcance != "melee" else 6.0) * (1.0 + (ts("energy") if yo else 0.0)))
@@ -485,140 +588,218 @@ func _rendido(r) -> void:
 
 func _disparar(objetivo, rapido: bool, mult: float, aturde := 0.0) -> void:
 	var j = main.jugador
-	var mi := MeshInstance3D.new()
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	if rapido:
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.04
-		cm.bottom_radius = 0.04
-		cm.height = 0.9
-		mi.mesh = cm
-		mat.albedo_color = Color(0.55, 0.4, 0.25)
-	else:
-		var sm := SphereMesh.new()
-		sm.radius = 0.22
-		sm.height = 0.44
-		mi.mesh = sm
-		mat.albedo_color = Color(1.0, 0.85, 0.4)
-	mi.material_override = mat
-	main.add_child(mi)
+	var n := Efectos.tiro(_tipo_tiro(m_activo()) if rapido else "luz")
+	main.add_child(n)
 	var cara: float = j.mirada()
-	mi.global_position = j.global_position + Vector3(sin(cara) * 0.6, 1.3, cos(cara) * 0.6)
-	proyectiles.append({"nodo": mi, "dir": Vector3(sin(cara), 0, cos(cara)), "objetivo": objetivo, "t": 0.0, "mult": mult, "rapido": rapido, "aturde": aturde})
+	n.global_position = j.global_position + Vector3(sin(cara) * 0.6, 1.3, cos(cara) * 0.6)
+	proyectiles.append({"nodo": n, "dir": Vector3(sin(cara), 0, cos(cara)), "objetivo": objetivo, "t": 0.0, "mult": mult, "rapido": rapido, "aturde": aturde})
 
 
 func habilidad() -> void:
 	var j = main.jugador
 	var m := m_activo()
-	if m.vida <= 0 or m.cd > 0 or j.bloqueo > 0.15 or not j.is_on_floor():
+	if m.vida <= 0 or m.cd > 0 or not j.listo_para():
 		return
 	var h: Dictionary = m.kit.habilidad
 	main.sonido.efecto("curar" if h.fn == "curar" else "habilidad")
 	m.cd = h.cd * (1.0 - (ts("cd") if m.id == "yo" else 0.0))
+	j.preparar_ataque(0.6)
 	var r = _encarar(9.0)
 	var p: Vector3 = j.global_position
+	var cara: float = j.mirada()
+	var ad := Vector3(sin(cara), 0, cos(cara))
+	var fx: Efectos = main.efectos
 	match h.fn:
 		"carga":
-			j.tocar_una_vez("1H_Melee_Attack_Stab", 1.3, 0.4)
-			j.carga = 0.4
-			j.invulnerable = 0.45
-			j.dir_carga = Vector3(sin(j.mirada()), 0, cos(j.mirada()))
-			anillo(p, Color(0.55, 0.72, 1.0), 3.0, 0.4)
+			j.tocar_una_vez("1H_Melee_Attack_Stab", 1.1, 0.42)
+			j.carga = 0.42
+			j.invulnerable = 0.5
+			j.dir_carga = ad
+			j.sombra(0.45, 0xffd25a)
+			fx.suelo(p, 0xffe6a0, 2.4, 0.35)
+			fx.polvo(p, 10)
 			var tocados := {}
-			for k in 8:
-				await get_tree().create_timer(0.05).timeout
+			while j.carga > 0:
+				await get_tree().physics_frame
 				for x in rivales.duplicate():
 					if is_instance_valid(x) and x.estado != "down" and not tocados.has(x) and x.global_position.distance_to(j.global_position) < 2.2:
 						tocados[x] = true
 						danar(x, 2.2, 0.6)
+						j.temblar(0.2)
+						fx.frenar(0.05)
+						if is_instance_valid(x):
+							x.lanzar(8.0)
+							fx.chispas(x.global_position + Vector3(0, 1, 0), {"n": 10, "col": 0xffd84a, "v": 7.0, "cono": cara, "life": 0.4})
+			p = j.global_position
+			fx.tajo(p + Vector3(0, 1, 0), cara, {"r": 3.6, "tilt": 0.1, "vueltas": 0.7, "life": 0.36, "col": 0xffc040})
+			fx.suelo(p, 0xffd25a, 3.6, 0.45)
+			golpe_area(p + ad * 1.4, 2.6, 0.6)
+			j.temblar(0.18)
 		"escudo":
-			j.tocar_una_vez("Block", 1.0, 0.6)
+			j.tocar_una_vez("Block", 1.0, 0.5)
 			escudo = 8.0
-			anillo(p, Color(0.55, 0.72, 1.0), 4.0, 0.5)
+			var d := fx.domo(p, 0x5aa8ff, 1.55, 8.0, j)
+			d.dy = 0.02
+			fx.domo(p, 0xa8d4ff, 3.8, 0.45)
 			main.ui.aviso("Escudo", "Recibes la mitad del daño por 8 segundos.")
-			await get_tree().create_timer(0.25).timeout
+			await get_tree().create_timer(0.22).timeout
+			fx.suelo(j.global_position, 0x5aa8ff, 4.4, 0.55)
+			j.temblar(0.2)
+			_levantar(j.global_position, 3.8, 6.0)
 			golpe_area(j.global_position, 3.8, 1.6, 0.8)
 		"humo":
-			j.tocar_una_vez("Throw", 1.3, 0.4)
-			j.invulnerable = 0.6
-			var objetivo: Vector3 = r.global_position if r else p + Vector3(sin(j.mirada()), 0, cos(j.mirada())) * 4
-			await get_tree().create_timer(0.38).timeout
-			anillo(objetivo, Color(0.82, 0.75, 1.0), 5.0, 0.6)
-			golpe_area(objetivo, 5.0, 1.0, 3.5)
+			j.tocar_una_vez("Throw", 1.4, 0.4)
+			j.invulnerable = 0.7
+			var q: Vector3 = r.global_position if r else p + ad * 4
+			await get_tree().create_timer(0.34).timeout
+			for i in 3:
+				get_tree().create_timer(i * 0.16 + 0.01).timeout.connect(func(): fx.chispas(q + Vector3(0, 0.8, 0), {"n": 10, "col": [0xe4dcf0, 0xc4b8dc, 0xa89cc8], "v": 4.0, "up": 0.6, "g": 0.3, "life": 2.2, "size": 2.6, "kind": 3, "r": 3.0, "fr": 2.5}))
+			fx.suelo(q, 0xc8b4ff, 5.4, 0.6)
+			j.temblar(0.14)
+			golpe_area(q, 5.0, 1.0, 3.5)
 		"molinete":
-			j.tocar_una_vez("2H_Melee_Attack_Spin", 1.2, 0.7)
-			anillo(p, Color(1, 0.82, 0.63), 3.8, 0.5)
-			await get_tree().create_timer(0.25).timeout
-			golpe_area(j.global_position, 3.8, 1.5)
-			await get_tree().create_timer(0.3).timeout
-			golpe_area(j.global_position, 3.8, 1.2)
+			j.tocar_una_vez("2H_Melee_Attack_Spin", 1.25, 0.7)
+			for g in [[0.18, 1.5, 3.8], [0.29, 1.2, 4.0]]:
+				await get_tree().create_timer(g[0]).timeout
+				fx.tajo(j.global_position, j.mirada() + randf() * 6.0, {"r": g[2], "vueltas": 0.98, "life": 0.36, "col": 0xffb45a, "tilt": 0.08, "sigue": j, "dy": 1.0})
+				fx.polvo(j.global_position, 6)
+				if golpe_area(j.global_position, 3.8, g[1]) > 0:
+					j.temblar(0.15)
+					fx.frenar(0.03)
 		"lluvia":
-			j.tocar_una_vez("Throw", 1.3, 0.4)
-			var objetivo: Vector3 = r.global_position if r else p + Vector3(sin(j.mirada()), 0, cos(j.mirada())) * 8
-			anillo(objetivo, Color(1, 0.88, 0.54), 4.0, 0.5)
+			var tipo := _tipo_tiro(m)
+			j.tocar_una_vez("Tiro_Arco_Alto" if tipo == "arco" else "Tiro_Giro_Largo", 1.0, 0.7)
+			var q: Vector3 = r.global_position if r else p + ad * 8
+			fx.suelo(q, 0xffc23a, 4.2, 1.35, 1)
+			fx.chispas(p + Vector3(0, 2, 0), {"n": 8, "col": 0xffe08a, "v": 2.0, "up": 9.0, "g": -8.0, "life": 0.5})
+			fx.lluvia(tipo, q, 3.6, cara)
 			for k in 3:
-				await get_tree().create_timer(0.3 if k == 0 else 0.25).timeout
-				golpe_area(objetivo, 4.0, 1.1)
+				await get_tree().create_timer(0.34 if k == 0 else 0.25).timeout
+				fx.suelo(q + Vector3(randf() * 2 - 1, 0, randf() * 2 - 1), 0xffe08a, 2.6, 0.4)
+				fx.chispas(q + Vector3(0, 0.4, 0), {"n": 8, "col": 0xffe6a8, "v": 5.0, "up": 1.5, "life": 0.45, "r": 3.0})
+				j.temblar(0.1)
+				golpe_area(q, 4.0, 1.1)
 		"curar":
-			j.tocar_una_vez("Spellcast_Raise", 1.0, 0.6)
+			j.tocar_una_vez("Spellcast_Raise", 1.15, 0.6)
 			var hm: float = Datos.arma().get("cura", 1.0) * (1.0 + ts("heal")) if m.id == "yo" else 1.0
 			for x in miembros:
 				if x.vida > 0:
 					x.vida = minf(x.max, x.vida + x.max * 0.3 * hm)
 			numero(p + Vector3(0, 2.2, 0), "+%d%%" % roundi(30 * hm), Color(0.55, 0.95, 0.55))
-			anillo(p, Color(0.55, 0.95, 0.55), 5.0, 0.7)
+			fx.pilar(p, 0x7af07a, 1.7, 6.0, 1.1, j)
+			fx.suelo(p, 0x7af07a, 5.0, 0.8)
+			for i in 4:
+				get_tree().create_timer(i * 0.13 + 0.01).timeout.connect(func(): fx.chispas(j.global_position + Vector3(0, 0.3 + i * 0.3, 0), {"n": 7, "col": Efectos.HOJAS, "v": 2.4, "up": 3.2, "g": -1.5, "life": 1.1, "size": 0.42, "kind": 2, "r": 1.2}))
 	_refrescar_hud()
 
 
 func especial() -> void:
 	var j = main.jugador
 	var m := m_activo()
-	if m.vida <= 0 or m.energia < 100 or j.bloqueo > 0.15:
+	if m.vida <= 0 or m.energia < 100 or not j.listo_para():
 		return
 	m.energia = 0
 	main.sonido.efecto("especial")
 	var e: Dictionary = m.kit.especial
 	main.ui.aviso(e.n, "")
+	j.preparar_ataque(0.6)
 	_encarar(10.0)
 	var p: Vector3 = j.global_position
+	var cara: float = j.mirada()
+	var ad := Vector3(sin(cara), 0, cos(cara))
+	var fx: Efectos = main.efectos
+	fx.chispas(p + Vector3(0, 1, 0), {"n": 16, "col": 0xffe08a, "v": -4.0, "g": 0.0, "life": 0.4, "size": 0.4, "r": 3.0})
+	fx.pilar(p, 0xffd25a, 1.1, 7.0, 0.55, j)
 	match e.fn:
 		"onda":
-			j.tocar_una_vez("1H_Melee_Attack_Slice_Horizontal", 1.0, 0.9)
+			j.tocar_una_vez("1H_Melee_Attack_Slice_Horizontal", 0.9, 0.8)
 			animo = 10.0
-			j.invulnerable = 0.9
-			await get_tree().create_timer(0.35).timeout
-			anillo(j.global_position, Color(1, 0.84, 0.42), 9.0, 0.8)
-			golpe_area(j.global_position, 9.0, 4.0, 1.5)
+			j.invulnerable = 1.0
+			await get_tree().create_timer(0.33).timeout
+			p = j.global_position
+			j.temblar(0.55)
+			fx.frenar(0.08)
+			fx.suelo(p, 0xffc23a, 9.5, 0.8)
+			fx.suelo(p, 0xffe9a0, 7.0, 0.6)
+			fx.suelo(p, 0xff9a2a, 6.5, 2.4, 2)
+			fx.domo(p, 0xffd66a, 6.0, 0.55).crece = 1.1
+			for i in 3:
+				var a := cara + (i - 1) * 0.75
+				var d := Vector3(sin(a), 0, cos(a))
+				fx.tajo(p + d + Vector3(0, 1.1, 0), a, {"r": 3.2, "life": 0.6, "col": 0xffb02a, "der": -1 if i % 2 else 1}).avanza = d * 14.0
+			fx.chispas(p + Vector3(0, 0.6, 0), {"n": 34, "col": [0xffd84a, 0xffffff, 0xff9a3a], "v": 11.0, "up": 3.0, "life": 0.9, "size": 0.5})
+			fx.polvo(p, 14)
+			_levantar(p, 9.0, 10.0)
+			golpe_area(p, 9.0, 4.0, 1.5)
 		"giro":
 			j.tocar_una_vez("2H_Melee_Attack_Spin", 1.1, 1.6)
-			j.invulnerable = 1.4
-			for k in 4:
-				await get_tree().create_timer(0.2 if k == 0 else 0.33).timeout
-				anillo(j.global_position, Color(1, 0.69, 0.44), 4.6, 0.4)
-				golpe_area(j.global_position, 4.6, 1.6)
+			j.invulnerable = 1.5
+			for k in 5:
+				await get_tree().create_timer(0.18 if k == 0 else 0.3).timeout
+				for q in 2:
+					fx.tajo(j.global_position, randf() * 6.0, {"r": 4.6 - q, "vueltas": 0.98, "life": 0.42, "col": 0xffe6a0 if q else 0xff8a3a, "tilt": (randf() - 0.5) * 0.3, "der": -1 if q else 1, "sigue": j, "dy": 0.7 + q * 0.8})
+				fx.polvo(j.global_position, 7)
+				j.temblar(0.18)
+				if k < 4:
+					_levantar(j.global_position, 4.6, 4.0)
+					golpe_area(j.global_position, 4.6, 1.6)
 		"certero":
 			var r = _encarar(30.0)
-			j.tocar_una_vez("1H_Melee_Attack_Stab", 0.8, 0.9)
-			j.invulnerable = 0.8
-			await get_tree().create_timer(0.5).timeout
-			if r and is_instance_valid(r) and r.estado != "down":
-				anillo(r.global_position, Color(1, 0.88, 0.54), 2.5, 0.5)
-				danar(r, 6.0, 2.0)
+			j.tocar_una_vez("Tiro_Arco_Fuerte" if _tipo_tiro(m) == "arco" else "Tiro_Giro_Largo", 1.0, 0.9)
+			j.invulnerable = 0.9
+			for i in 4:
+				get_tree().create_timer(i * 0.14 + 0.01).timeout.connect(func(): fx.chispas(_boca(j), {"n": 6, "col": 0xffd84a, "v": -3.4, "g": 0.0, "life": 0.3, "r": 1.8}))
+			await get_tree().create_timer(0.65).timeout
+			j.temblar(0.4)
+			cara = j.mirada()
+			ad = Vector3(sin(cara), 0, cos(cara))
+			var a := _boca(j)
+			var ok: bool = r != null and is_instance_valid(r) and r.estado != "down"
+			var b: Vector3 = r.global_position + Vector3(0, 1.1, 0) if ok else a + ad * 24
+			fx.rayo(a, b, 0xffc02a, 0.16, 0.5)
+			for i in range(1, 9):
+				fx.chispas(a.lerp(b, i / 9.0), {"n": 3, "col": 0xffe08a, "v": 1.6, "g": 0.0, "life": 0.5, "size": 0.32})
+			j.velocity.x = -ad.x * 8.0
+			j.velocity.z = -ad.z * 8.0
+			if ok:
+				fx.frenar(0.09)
+				fx.suelo(r.global_position, 0xffc02a, 4.0, 0.55)
+				fx.domo(r.global_position, 0xffd66a, 2.2, 0.4).crece = 2.0
+				fx.chispas(b, {"n": 22, "col": [0xffd84a, 0xffffff], "v": 9.0, "life": 0.6, "size": 0.45})
+				r.lanzar(9.0)
+				danar(r, 7.0, 2.0)
 		"campo":
-			j.tocar_una_vez("Spellcast_Long", 1.0, 1.0)
+			j.tocar_una_vez("Spellcast_Long", 1.0, 0.8)
 			var bandera := _bandera()
 			main.add_child(bandera)
-			var pos: Vector3 = p + Vector3(sin(j.mirada()), 0, cos(j.mirada())) * 1.5
-			pos.y = main.altura(pos.x, pos.z)
+			var pos: Vector3 = p + ad * 1.5
+			pos.y = Mundo.suelo(pos.x, pos.z)
 			bandera.global_position = pos
-			var aro := anillo(pos, Color(0.55, 0.95, 0.55), 8.0, 10.0)
+			j.temblar(0.22)
+			fx.suelo(pos, 0x7af07a, 8.0, 10.0, 1)
+			fx.domo(pos, 0x8af0a0, 8.0, 10.0)
+			fx.suelo(pos, 0xd8ffc8, 9.0, 0.7)
+			fx.chispas(pos + Vector3(0, 0.5, 0), {"n": 26, "col": Efectos.HOJAS, "v": 7.0, "up": 3.0, "g": -2.0, "life": 1.4, "size": 0.5, "kind": 2})
 			campos.append({"nodo": bandera, "pos": pos, "t": 10.0, "tick": 0.0})
 	_refrescar_hud()
 
 
 func _bandera() -> Node3D:
 	var g := Node3D.new()
+	if Partida.bando == "mapuche":   # ramas de canelo en vez de bandera
+		var tronco := CylinderMesh.new()
+		tronco.top_radius = 0.06
+		tronco.bottom_radius = 0.08
+		tronco.height = 3.0
+		Efectos._pieza(g, tronco, Efectos.plano(0x7a5232), Transform3D(Basis(), Vector3(0, 1.5, 0)))
+		var rama := CylinderMesh.new()
+		rama.top_radius = 0.0
+		rama.bottom_radius = 0.35
+		rama.height = 1.4
+		rama.radial_segments = 6
+		for i in 5:
+			Efectos._pieza(g, rama, Efectos.plano(0x5f9a40 if i % 2 else 0x74b04e), Transform3D(Basis(Vector3.BACK, cos(i) * 0.4), Vector3(cos(i * 1.3) * 0.3, 2.4 + i * 0.18, sin(i * 1.3) * 0.3)))
+		return g
 	var palo := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.05
@@ -821,10 +1002,10 @@ func usar_mito(casilla: int) -> void:
 			j.turbo = 6.0
 			j.invulnerable = 0.6
 			j.tocar_una_vez("Dodge_Forward", 1.4, 0.3)
-			anillo(p, Color("#9a8aff"), 2.5, 0.6)
+			main.efectos.chispas(p + Vector3(0, 1, 0), {"n": 24, "col": 0x9a8aff, "v": 3.0})
 		"cuero":
 			j.tocar_una_vez("Spellcast_Raise", 1.0, 0.5)
-			anillo(p, Color("#6ad0ff"), 7.5, 0.7)
+			main.efectos.suelo(p, 0x6ad0ff, 7.5, 0.7)
 			for r in rivales.duplicate():
 				if not is_instance_valid(r) or r.estado == "down":
 					continue
@@ -837,7 +1018,9 @@ func usar_mito(casilla: int) -> void:
 			var dir := Vector3(sin(cara), 0, cos(cara))
 			for i in range(1, 6):
 				var q := p + dir * i * 2.0
-				get_tree().create_timer(i * 0.07).timeout.connect(func(): anillo(q, Color("#4ae0ff"), 2.6, 0.5))
+				get_tree().create_timer(i * 0.07).timeout.connect(func():
+					main.efectos.suelo(q, 0x4ae0ff, 2.6, 0.5)
+					main.efectos.chispas(q + Vector3(0, 0.6, 0), {"n": 8, "col": 0x9af0ff, "v": 3.0, "life": 0.5}))
 			await get_tree().create_timer(0.25).timeout
 			for r in rivales.duplicate():
 				if not is_instance_valid(r) or r.estado == "down":
@@ -859,7 +1042,8 @@ func usar_mito(casilla: int) -> void:
 				var a := randf() * TAU
 				var rr := 1.5 + randf() * 4.5
 				var q: Vector3 = j.global_position + Vector3(sin(a) * rr, 0, cos(a) * rr)
-				anillo(q, Color("#ff7a1a"), 2.8, 0.5)
+				main.efectos.suelo(q, 0xff7a1a, 2.8, 0.5)
+				main.efectos.chispas(q + Vector3(0, 0.4, 0), {"n": 12, "col": 0xffa040, "v": 4.0})
 				golpe_area(q, 2.8, 1.4, 0.3)
 	_refrescar_botones()
 
@@ -991,6 +1175,11 @@ func _process(dt: float) -> void:
 	if main == null or main.jugador == null:
 		return
 	combo_t -= dt
+	if _guarda > 0:
+		_guarda -= dt
+		if main.jugador.bloqueo <= 0.12 and main.jugador.carga <= 0:
+			_guarda = 0.0
+			atacar()
 	escudo = maxf(0.0, escudo - dt)
 	animo = maxf(0.0, animo - dt)
 	for m in miembros:
@@ -1009,13 +1198,15 @@ func _process(dt: float) -> void:
 	# proyectiles
 	for p in proyectiles.duplicate():
 		p.t += dt
-		var n: MeshInstance3D = p.nodo
+		var n: Node3D = p.nodo
 		if p.objetivo and is_instance_valid(p.objetivo) and p.objetivo.estado != "down":
 			p.dir = (p.objetivo.global_position + Vector3(0, 1.1, 0) - n.global_position).normalized()
 		n.global_position += p.dir * (34.0 if p.rapido else 24.0) * dt
 		if p.rapido:
 			n.look_at(n.global_position + p.dir, Vector3.UP)
-			n.rotate_object_local(Vector3.RIGHT, PI / 2)
+			Efectos.girar_tiro(n, dt)
+		elif randf() < 0.6:
+			main.efectos.chispas(n.global_position, {"n": 1, "col": 0xffd66a, "v": 0.5, "life": 0.3, "size": 0.25})
 		var golpeado = null
 		for r in rivales:
 			if is_instance_valid(r) and r.estado != "down" and Vector2(r.global_position.x - n.global_position.x, r.global_position.z - n.global_position.z).length() < 1.0 and absf(n.global_position.y - r.global_position.y - 1.0) < 1.4:

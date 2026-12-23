@@ -11,6 +11,9 @@ var ui: CanvasLayer
 var npcs: Array = []           # personajes y faroles con los que se puede interactuar
 var faroles := {}              # id -> {nodo, luz, llama}
 var combate
+var efectos: Efectos
+var vuelo
+var gente
 var historia
 var mapa
 var menu
@@ -71,6 +74,9 @@ func _comenzar(continuar: bool) -> void:
 	inicio.y = Mundo.suelo(inicio.x, inicio.z)
 	jugador.global_position = inicio
 	jugador.yaw = mira + PI
+	efectos = Efectos.new()
+	add_child(efectos)
+	efectos.iniciar(self)
 	combate = preload("res://scripts/combate.gd").new()
 	add_child(combate)
 	combate.iniciar(self)
@@ -83,6 +89,12 @@ func _comenzar(continuar: bool) -> void:
 	arbol = preload("res://scripts/arbol.gd").new()
 	add_child(arbol)
 	arbol.iniciar(self)
+	vuelo = preload("res://scripts/vuelo.gd").new()
+	add_child(vuelo)
+	vuelo.iniciar(self)
+	gente = preload("res://scripts/gente.gd").new()
+	add_child(gente)
+	gente.iniciar(self)
 	historia = preload("res://scripts/historia.gd").new()
 	add_child(historia)
 	historia.iniciar(self, not continuar)
