@@ -7,11 +7,11 @@ function refreshParty(){const el=$('party');el.innerHTML=S.party.map((m,i)=>{con
   const m=activeM();if(!m)return;const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;
   $('lv').innerHTML=`${esc(nm(m.id))} · <b>Nv. ${m.lvl}</b>`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;}
 function refreshSkills(){const m=activeM();if(!m)return;const k=KIT[m.id];$('sNm').textContent=k.skill.n;$('qNm').textContent=k.burst.n;}
-function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;if(paOn()){$('qt').textContent='El parlamento de Arauco';o=paObj();}$('qo').textContent=o;
-  const sd=SIDE[S.fac];const V=S.vp||{};$('qs').textContent=V.imp===1?`La imprenta del Galloway: ${(V.cajas||[]).length}/5 cajas`:S.side===1?`${sd.title}: ${S.sc.length}/5 ${sd.item}`:S.side===2?'':'';$('nf').textContent=`${S.fichas.length}/${FICHAS.length}`;
+function refreshQuest(){const F=FAC[S.fac];$('qt').textContent=F.quest;let o=F.obj[S.stage];if(S.stage===1)o+=` (${S.deliv.length}/3)`;const tq=ZONE==='talca'&&talcaObj();if(tq){$('qt').textContent='La señal del Maule';o=tq;}else if(paOn()){$('qt').textContent='El parlamento de Arauco';o=paObj();}$('qo').textContent=o;
+  const sd=SIDE[S.fac];const V=S.vp||{};$('qs').textContent=tq?'':V.imp===1?`La imprenta del Galloway: ${(V.cajas||[]).length}/5 cajas`:S.side===1?`${sd.title}: ${S.sc.length}/5 ${sd.item}`:S.side===2?'':'';$('nf').textContent=`${S.fichas.length}/${FICHAS.length}`;
   for(const n of npcs){const d=n.d;let mk='',q=false;if(d.id===F.giver&&[0,2,4,7].includes(S.stage))mk='!';else if(paMarca(d.id))mk='!';else if(d.champ&&S.stage===5)mk='!';else if(F.helpers.includes(d.id)&&S.stage===1&&!S.deliv.includes(d.id))mk='!';
     else if(d.id===sd.giver&&(S.side===0||(S.side===1&&S.sc.length>=5))){mk='!';q=true;}
-    else if(d.vimp&&(!V.imp||(V.imp===1&&(V.cajas||[]).length>=5))){mk='!';q=true;}n.mk.textContent=mk;n.mk.classList.toggle('q',q);n.hasMk=!!mk;}
+    else if(d.vimp&&(!V.imp||(V.imp===1&&(V.cajas||[]).length>=5))){mk='!';q=true;}else if(d.tal&&talcaMarca(d)){mk='!';q=true;}n.mk.textContent=mk;n.mk.classList.toggle('q',q);n.hasMk=!!mk;}
   refreshParty();}
 const _p=new THREE.Vector3();
 function project(x,y,z){_p.set(x,y,z).project(camera);if(_p.z>1)return null;return[(_p.x*.5+.5)*innerWidth,(-_p.y*.5+.5)*innerHeight];}
@@ -36,11 +36,12 @@ let MB={x0:-340,z0:-390,x1:370,z1:340,s:1.6};
 let mapBase=document.createElement('canvas');
 const MB0=MB,mapBase0=mapBase,MBS={x0:-330,z0:SZ-390,x1:330,z1:SZ+310,s:1.6},mapBaseSur=document.createElement('canvas');
 const MBV={x0:VX-320,z0:-240,x1:VX+320,z1:270,s:1.6},mapBaseValpo=document.createElement('canvas');
-const fzone=f=>f.valpo?'valpo':f.sur?'sur':'stgo';
-const ZTIT={stgo:'Santiago, 1810',sur:'Wallmapu, 1810',valpo:'Valparaíso, 1810'};
+const MBT={x0:-250,z0:TZ-290,x1:310,z1:TZ+200,s:1.8},mapBaseTalca=document.createElement('canvas');
+const fzone=f=>zoneOf(f.pos[0],f.pos[1]);
+const ZTIT={stgo:'Santiago, 1810',sur:'Wallmapu, 1810',valpo:'Valparaíso, 1810',talca:'Talca y el río Maule, 1813'};
 let ZONE='stgo';
-function setZone(z){if(z===ZONE)return;ZONE=z;showZone(z);MB=z==='sur'?MBS:z==='valpo'?MBV:MB0;mapBase=z==='sur'?mapBaseSur:z==='valpo'?mapBaseValpo:mapBase0;
-  const t=document.querySelector('#map .mh b');if(t)t.textContent=ZTIT[z];$('mapHint').textContent=z==='sur'?'Toca un fogón encendido para viajar':'Toca un farol encendido para viajar';}
+function setZone(z){if(z===ZONE)return;ZONE=z;showZone(z);for(const m of CORDILLERA)m.position.z=z==='talca'?TZ:0;MB={sur:MBS,valpo:MBV,talca:MBT}[z]||MB0;mapBase={sur:mapBaseSur,valpo:mapBaseValpo,talca:mapBaseTalca}[z]||mapBase0;
+  const t=document.querySelector('#map .mh b');if(t)t.textContent=ZTIT[z];$('mapHint').textContent=z==='sur'?'Toca un fogón encendido para viajar':'Toca un farol encendido para viajar';if(playing)refreshQuest();}
 function paintMapValpo(){const B=MBV,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBaseValpo.width=W;mapBaseValpo.height=Hh;const g=mapBaseValpo.getContext('2d');
   const k=VTX/VG;g.fillStyle='#2a6aa8';g.fillRect(0,0,W,Hh);
   g.drawImage(valpoCanvas,(B.x0-(VGC.x-VG/2))*k,(B.z0-(VGC.z-VG/2))*k,(B.x1-B.x0)*k,(B.z1-B.z0)*k,0,0,W,Hh);
@@ -50,6 +51,15 @@ function paintMapValpo(){const B=MBV,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBas
   for(const h of VHOUSES){g.fillStyle='#'+h.c.toString(16).padStart(6,'0');g.fillRect((h.x-h.w/2-B.x0)*B.s,(h.z-h.d/2-B.z0)*B.s,h.w*B.s,h.d*B.s);}
   for(const s of SHIPS){g.fillStyle='#6a3a22';g.fillRect((s.g.position.x-2-B.x0)*B.s,(s.g.position.z-8-B.z0)*B.s,4*B.s,16*B.s);}}
 paintMapValpo();
+function paintMapTalca(){const B=MBT,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBaseTalca.width=W;mapBaseTalca.height=Hh;const g=mapBaseTalca.getContext('2d'),X=x=>(x-B.x0)*B.s,Z=z=>(z-B.z0)*B.s,k=TTX/TG;
+  g.drawImage(talcaCanvas,(B.x0-(TGC.x-TG/2))*k,(B.z0-(TGC.z-TG/2))*k,(B.x1-B.x0)*k,(B.z1-B.z0)*k,0,0,W,Hh);g.strokeStyle='#5f9aa8';g.lineJoin='round';
+  g.lineWidth=58*B.s;g.beginPath();for(let x=B.x0-40;x<=B.x1+40;x+=10)g.lineTo(X(x),Z(mauleZ(x)));g.stroke();g.lineWidth=18*B.s;g.beginPath();for(let lz=-300;lz<=130;lz+=10)g.lineTo(X(claroX(lz)),Z(TZ+lz));g.stroke();
+  for(const [r,c] of [[1,'rgba(176,140,74,.8)'],[.6,'rgba(150,118,72,.8)'],[.28,'rgba(196,166,110,.9)']]){g.fillStyle=c;g.beginPath();g.arc(X(TCERRO.x),Z(TCERRO.z),TCERRO.r*r*B.s,0,7);g.fill();}
+  for(const t of TTREES){g.fillStyle=t.kind==='alamo_oro'?'#d8a02c':'#5c7a34';g.beginPath();g.arc(X(t.x),Z(t.z),1.8*B.s,0,7);g.fill();}
+  g.fillStyle='#b5593a';for(const h of HOUSES)if(h.z<-1500){const v=Math.abs(Math.sin(h.ry))>.5,w=v?h.d:h.w,d=v?h.w:h.d;g.fillRect(X(h.x-w/2),Z(h.z-d/2),w*B.s,d*B.s);}
+  g.fillStyle='#f4ead2';for(const [x,z,w,d] of TTECHOS)g.fillRect(X(x-w/2),Z(z-d/2),w*B.s,d*B.s);g.fillStyle='#6b4a30';g.fillRect(X(TBALSA.x-3),Z(TBALSA.z),6*B.s,18*B.s);
+  g.font='700 15px Georgia';g.textAlign='center';g.lineWidth=3.5;g.strokeStyle='rgba(255,246,222,.85)';g.fillStyle='#24303a';for(const [t,x,z] of [['Plaza',TPLAZA.x,TPLAZA.z+15],['Iglesia',TIGLESIA.x,TIGLESIA.z],['San Agustín',TCONVENTO.x,TCONVENTO.z],['Río Maule',150,mauleZ(150)],['Río Claro',claroX(-60)+34,TZ-60],['Cerro de la señal',TCERRO.x,TCERRO.z+44],['Campamento',TCAMPO.x,TCAMPO.z-24],['Posta',TPOSTA.x,TPOSTA.z],['Balseadero',TBALSA.x+38,TBALSA.z+4],['Viñas',-160,TZ-2]]){g.strokeText(t,X(x),Z(z));g.fillText(t,X(x),Z(z));}}
+paintMapTalca();
 function paintMapSur(){const B=MBS,W=(B.x1-B.x0)*B.s,Hh=(B.z1-B.z0)*B.s;mapBaseSur.width=W;mapBaseSur.height=Hh;const g=mapBaseSur.getContext('2d');
   const X=x=>(x-B.x0)*B.s,Z=z=>(z-B.z0)*B.s,k=STX/SG;
   g.drawImage(surCanvas,(B.x0-(SGC.x-SG/2))*k,(B.z0-(SGC.z-SG/2))*k,(B.x1-B.x0)*k,(B.z1-B.z0)*k,0,0,W,Hh);
@@ -127,8 +137,8 @@ $('mMus').onclick=()=>{OPT.music=!OPT.music;saveOpt();refreshMenuOpts();};
 $('mSfx').onclick=()=>{OPT.sfx=!OPT.sfx;saveOpt();refreshMenuOpts();};
 $('mAlbum').onclick=()=>{$('menuP').classList.add('hide');paused=false;showAlbum();};
 $('pFichas').onpointerdown=e=>{e.stopPropagation();if(playing&&!paused)showAlbum();};
-function showAlbum(){if(document.pointerLockElement)document.exitPointerLock();const ZDONDE={stgo:'en Santiago',sur:'en el Wallmapu',valpo:'en Valparaíso'};const grp=(z)=>FICHAS.map((f,i)=>[f,i]).filter(([f])=>zoneOf(f.pos[0],f.pos[1])===z).map(([f,i])=>S.fichas.includes(i)?`<div class="alb"><b>${esc(f.t)}</b><p>${esc(f.d)}</p></div>`:`<div class="alb no"><b>???</b><p>Todavía no la encuentras. Búscala ${ZDONDE[z]}: brilla de color celeste.</p></div>`).join('');
-  info('Álbum de historia',`${S.fichas.length} de ${FICHAS.length} fichas descubiertas`,`<div class="albh">Santiago</div>${grp('stgo')}<div class="albh">Wallmapu, al sur del Biobío</div>${grp('sur')}<div class="albh">Valparaíso, el puerto</div>${grp('valpo')}`);}
+function showAlbum(){if(document.pointerLockElement)document.exitPointerLock();const ZDONDE={stgo:'en Santiago',sur:'en el Wallmapu',valpo:'en Valparaíso',talca:'en Talca'};const grp=(z)=>FICHAS.map((f,i)=>[f,i]).filter(([f])=>zoneOf(f.pos[0],f.pos[1])===z).map(([f,i])=>S.fichas.includes(i)?`<div class="alb"><b>${esc(f.t)}</b><p>${esc(f.d)}</p></div>`:`<div class="alb no"><b>???</b><p>Todavía no la encuentras. Búscala ${ZDONDE[z]}: brilla de color celeste.</p></div>`).join('');
+  info('Álbum de historia',`${S.fichas.length} de ${FICHAS.length} fichas descubiertas`,`<div class="albh">Santiago</div>${grp('stgo')}<div class="albh">Wallmapu, al sur del Biobío</div>${grp('sur')}<div class="albh">Valparaíso, el puerto</div>${grp('valpo')}<div class="albh">Talca y el río Maule</div>${grp('talca')}`);}
 $('mHelp').onclick=()=>{$('menuP').classList.add('hide');paused=false;showHelp();};
 $('mExit').onclick=()=>{S.pos=[pl.x,pl.z,pl.face];save();$('menuP').classList.add('hide');exitToTitle();};
 function exitToTitle(){playing=false;paused=false;
@@ -186,7 +196,7 @@ let titleA=0;
 function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-(loop.last||now))/1000));loop.last=now;T+=dt;WIND.value=T;
   if(!playing){entornoTick(dt,VISTA.on?VISTA.x:0,VISTA.on?VISTA.z:0);if(ZONE==='sur')surTick(dt);audioTick(dt,ZONE,0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
     for(const n of npcs)n.c.update(dt);moverSol(camera.position.x,0,camera.position.z);if(VISTA.on){vistaTick(dt);vistaDibuja();}else dibujar();return;}
-  tomarMouse();setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);
+  tomarMouse();setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);talcaTick(dt);
   chicosTick(dt,pl.x,pl.z);adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
   if(!paused){updPlayer(dt);mythTick(dt);}updBlock(dt);
   if(!paused){for(const m of S.party){if(m.cd>0)m.cd=Math.max(0,m.cd-dt);}updShots(dt);updFields(dt);}
@@ -237,12 +247,12 @@ function startGame(fac,keep,opt){if(!keep){S=fresh(fac);Object.assign(S,opt);}S.
   if(!S.party.length)S.party=[newMember(F.hero,2)];
   $('title').classList.add('hide');$('hud').classList.remove('hide');
   for(const n of npcs){n.c.dispose();n.el.remove();}npcs=[];
-  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();paRivales();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
+  $('create').classList.add('hide');spawnNPCs();ensurePartyChars();clearFoes();spawnCamps();spawnBounties();spawnWorldBosses();if(S.stage===3)spawnQuestFoes();if(S.stage===6)spawnBoss();paRivales();talcaRivales();makeFichas();makeItems();makeVCajas();makeChests();makeFaroles();
   const st=S.pos||F.start;pl.x=st[0];pl.z=st[1];pl.face=st[2]||0;pl.y=H(pl.x,pl.z);camS.yaw=pl.face+Math.PI;
   for(const m of S.party){const c=partyChars[m.id];c.visible=false;}
   if(!S.party[S.active]||S.party[S.active].hp<=0)S.active=Math.max(0,S.party.findIndex(m=>m.hp>0));
   activeC().visible=true;playing=true;paused=false;refreshQuest();refreshSkills();S.tree=S.tree||[];S.mslot=S.mslot||[null,null];drawSbar();refreshKeyHints();
-  camTgt.set(pl.x,pl.y+1.4,pl.z);pl.mx=pl.mz=pl.vy=0;pl.trepa=pl.sube=null;hacerVuelo();
+  camTgt.set(pl.x,pl.y+1.4,pl.z);pl.mx=pl.mz=pl.vy=0;pl.trepa=pl.sube=null;hacerVuelo();if(keep)talcaPremio();
   if(!keep)setTimeout(()=>{info(F.introTitle,F.name,introHTML(true),()=>{info('Cómo se juega','',`${helpHTML()}<p>Busca el <b style="color:#f6d98a">!</b> amarillo y sigue el rayo de luz dorada: te lleva a tu misión.</p>`,()=>{if(!isTouch)$('lock').classList.remove('hide');});});$('iOk').textContent='¡Vamos!';flashBanner(F.place,F.year);},300);
   else if(!isTouch)$('lock').classList.remove('hide');
   save();}
@@ -330,4 +340,4 @@ function equip(kind,id){if(kind==='w')S.eq.w=id;else S.eq.a=id;buildHero();tone(
 function openBounties(d){paused=true;if(document.pointerLockElement)document.exitPointerLock();
   const done=S.bounties.length;info('Se busca',`${done} de ${BOUNTIES.length} encargos cumplidos · Puedes hacerlos en cualquier orden`,
     '<p>Bandidos que nadie ha podido detener. Están marcados con ★ en el mapa. Cuando pierden, se rinden y te dan la recompensa.</p>'+
-    BOUNTIES.map(b=>{const ok=S.bounties.includes(b.id);return `<div class="bty${ok?' done':''}"><b>${ok?'✓ ':'★ '}${esc(b.name)}</b> · Nivel ${b.lvl} · ${b.r} reales<p>${esc(b.d)} (${{stgo:'Santiago',sur:'Wallmapu',valpo:'Valparaíso'}[zoneOf(b.pos[0],b.pos[1])]})</p></div>`;}).join(''));}
+    BOUNTIES.map(b=>{const ok=S.bounties.includes(b.id);return `<div class="bty${ok?' done':''}"><b>${ok?'✓ ':'★ '}${esc(b.name)}</b> · Nivel ${b.lvl} · ${b.r} reales<p>${esc(b.d)} (${ZNOM[zoneOf(b.pos[0],b.pos[1])]})</p></div>`;}).join(''));}

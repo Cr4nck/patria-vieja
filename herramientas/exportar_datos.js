@@ -17,12 +17,19 @@ const cconst=csrc.filter(l=>/^const ORO=/.test(l)).join('\n');
 const hsrc=fs.readFileSync(path.join(raiz,'web/parts/c10_historicos.js'),'utf8');
 const hi=hsrc.indexOf('const OROL='),hf=hsrc.indexOf('\n',hsrc.indexOf('Object.assign(HISTORICOS.javiera'));
 const hconst=hi>=0&&hf>hi?hsrc.slice(hi,hf):'const HISTORICOS={};';
+// constantes de Talca, copiadas tal cual de b5_talca.js (Godot todavía no tiene esa zona: ver filtro más abajo)
+const tsrc=fs.readFileSync(path.join(raiz,'web/parts/b5_talca.js'),'utf8').split('\n');
+const tconst='const TZ=-3000;\n'+tsrc.filter(l=>/^const (TPLAZA|TP|TIGLESIA)=/.test(l)).join('\n')+'\n';
 const pre2=`const VX=-3000;const lerp=(a,b,t)=>a+(b-a)*t;\n`+vconst+'\n'+cconst+'\n';
 const post=`\n;({LOOK,KIT,FAC,NPCS,FICHAS,SIDE,CHESTS,FAROLES,CAMPS,WALKERS,WALK_LOOKS:typeof WALK_LOOKS!=='undefined'?WALK_LOOKS:null,FOE_BYE,CLASSES,GR,PU,BL})`;
 // HISTORICOS va justo después de ESC (lo usa) y antes de NPCS (que lo usa)
 const iEsc=src.indexOf('\n',src.indexOf('const ESC='))+1;
 const src2=iEsc>0?src.slice(0,iEsc)+hconst+'\n'+src.slice(iEsc):src;
-const d=vm.runInNewContext(pre+pre2+src2+post,{Math});
+const d=vm.runInNewContext(pre+pre2+tconst+src2+post,{Math});
+// Godot no tiene Talca (z < -1500): se quita lo de esa zona y el carretero que viaja allá
+const enTalca=p=>p[1]<-1500;
+d.NPCS=d.NPCS.filter(n=>!enTalca(n.pos)&&n.travel!=='talca');d.FICHAS=d.FICHAS.filter(f=>!enTalca(f.pos));d.FAROLES=d.FAROLES.filter(f=>!enTalca(f.pos));
+d.CHESTS=d.CHESTS.filter(c=>!enTalca(c));d.CAMPS=d.CAMPS.filter(c=>c.z>-1500);d.WALKERS=d.WALKERS.filter(w=>!enTalca(w[0]));
 // colores numéricos (0xRRGGBB) -> "#rrggbb"
 const hex=v=>'#'+v.toString(16).padStart(6,'0');
 const conv=(o,k)=>{if(Array.isArray(o))return o.map(x=>conv(x));if(o&&typeof o==='object'){const r={};for(const[kk,v]of Object.entries(o))r[kk]=conv(v,kk);return r;}

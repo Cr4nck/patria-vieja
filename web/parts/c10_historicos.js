@@ -338,6 +338,14 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
     lawentuchefe:mapuchitaL({h:1.66,weapon:'stick',cal:.8},{c:0x3f8a4a,cara:mp(1,0,3,2,1),canasto:1})};
   /* vecinos, por el id que tienen en NPCS */
   const N={
+    carretero5:vecinoL({h:1.8},{c:0x6a7a3a,cara:cr(2,1,0,1,2,2,0,'barba'),pelo:0x3a2a20,poncho:0xe8d8a8}),carretero6:vecinoL({h:1.8},{c:0x8a5a3a,cara:cr(1,2,0,1,1,1),pelo:0x5a3a24,poncho:0xf0dcb0}),
+    rosario:vecinaL({h:1.68,cal:.8},{c:0xc8582c,c2:0xf4d27a,cara:cr(2,1,1,0,2,1,4),pelo:0x33241c,estilo:'trenzas',cinta:0xf4d27a,panuelo:0x2f6a8a}),
+    herrero_t:vecinoL({h:1.84},{c:0x5a4a44,ancho:1.18,delantal:0x6e4a30,cara:cr(2,3,2,1,2,2,0,'barba'),pelo:0x2a2020,chaleco:0}),
+    lavandera_t:vecinaL({h:1.62},{c:0x4a86a8,cara:cr(3,2,1,0,1,1),pelo:0x2a2020,delantal:0xf0e8d8}),
+    vigia_t:soldadoL({h:1.84,weapon:'halberd'},{c:0x2b4690,vivos:0xcf3036,solapa:0xcf3036,edad:'joven',cara:cr(1,2,0,1,0,1),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(A,0x4a86ea)}),
+    balsero:vecinoL({h:1.8},{c:0x2f5a7a,camisa:0xe0d4b8,cara:cr(3,1,3,1,2,2,0,'barba'),edad:'viejo',pelo:0xb8b0a8,faja:0xb8323e,gorro:{gorro:'panuelo',c:0xb8323e,c2:0xf0dcb0}}),
+    armero_t:vecinaL({h:1.72},{c:0x7a3a3a,cara:cr(1,2,2,0,2,1),pelo:0x5a3a24,delantal:0x6e4a30}),
+    nino_t:vecinaL({h:1.3},{c:0xe0a030,edad:'nino',cara:cr(2,1,1,0,1,5,4),pelo:0x33241c,estilo:'trenzas',cinta:0xe04a3a}),
     alcalde:senorL({},{c:0x33305a,vivos:0xb8323e,edad:'viejo',ancho:1.14,cara:cr(0,1,0,1,3,1,0,'patillas'),pelo:0xd8d2ca,mas:[['banda',{c:0xb8323e,c2:0xf0c95a}]]}),
     ramon:senorL({},{c:0x9a5530,vivos:0xe8c47a,ancho:1.18,cara:cr(1,1,4,1,2,1,4),pelo:0x5a3a24}),
     tomas:senorL({h:1.76},{c:0x46507e,vivos:0xc8d0e0,ancho:.94,cara:cr(0,2,5,2,3,0,0,'chiva'),pelo:0x8a8078,estilo:'corto'}),
@@ -378,6 +386,6 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
   return{L,N,S,W};})();
 /* Todos los vecinos, soldados, rivales y mitos pasan al estilo liso. Se llama una vez, al cargar el juego. */
 function usarLisos(){const LISOS=lisos();const poner=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n);};
-  for(const k in LISOS.L)poner(LOOK[k]??(LOOK[k]={}),LISOS.L[k]);for(const n of NPCS)if(LISOS.N[n.id])n.look=LISOS.N[n.id];
+  for(const k in LISOS.L)poner(LOOK[k]??(LOOK[k]={}),LISOS.L[k]);for(const n of NPCS){const k=LISOS.N[n.id]||LISOS.N[n.id.replace(/_t$/,"")];if(k)n.look=k;}
   WALK_LOOKS.splice(0,WALK_LOOKS.length,...LISOS.S);WALKERS.filter(p=>p[2]).forEach((p,i)=>{p[2]=LISOS.W[i%LISOS.W.length];});
   for(const k in MITOS)LOOK['mito_'+k]=MITOS[k];}

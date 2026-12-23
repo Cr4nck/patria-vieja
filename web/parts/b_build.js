@@ -124,6 +124,7 @@ for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.2
 })();
 
 /* ---------- Cordillera ---------- */
+const CORDILLERA=[];                   // en Talca se corre para que también quede al oriente
 (function mountains(){
   const mk=(x0,len,depth,hmax,seed,snow)=>{const geo=new THREE.PlaneGeometry(depth,len,40,120);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;const col=[];
     for(let i=0;i<p.count;i++){const u=p.getX(i)/depth+.5,z=p.getZ(i);let h=hmax*Math.pow(Math.sin(u*Math.PI),1.3)*(.55+.6*fbm(z*.0025+seed,u*2+seed))*(.85+.3*vnoise(z*.01,seed));
@@ -131,7 +132,7 @@ for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.2
       if(snow){if(t>.40+.22*n)c.setRGB(.80,.87,.98);else c.setRGB(lerp(.24,.34,t),lerp(.32,.40,t),lerp(.46,.60,t));}   // cordillera nevada, azulada por la distancia
       else c.setRGB(lerp(.46,.40,t)+n*.05,lerp(.52,.44,t)+n*.05,lerp(.36,.46,t));col.push(c.r,c.g,c.b);}
     geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
-    const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,fog:false}));m.position.set(x0,0,0);m.userData.keep=1;scene.add(m);};
+    const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,fog:false}));m.position.set(x0,0,0);m.userData.keep=1;scene.add(m);CORDILLERA.push(m);};
   mk(1700,6000,1100,820,3,true);mk(1150,5000,500,260,9,false);mk(-1500,6000,900,300,5,false);
 })();
 

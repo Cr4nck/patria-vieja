@@ -4,7 +4,7 @@
    Un objeto que se mueve o que cambia después NO debe juntarse: ponerle userData.vivo=1
    (o tenerlo dentro de un grupo con userData.vivo).
    ========================================================= */
-for(const h of HORSES)h.g.userData.vivo=1;for(const s of SHIPS)s.g.userData.vivo=1;for(const g of GULLS)g.g.userData.vivo=1;for(const p of smokeP)p.m.userData.vivo=1;
+for(const h of HORSES)h.g.userData.vivo=1;for(const s of SHIPS)s.g.userData.vivo=1;for(const g of GULLS)g.g.userData.vivo=1;for(const p of smokeP)p.m.userData.vivo=1;TAL.balsa.userData.vivo=TAL.fuego.userData.vivo=1;
 /* material sin brillo: se ve casi igual que el estándar rugoso y cuesta cerca de la mitad por punto de pantalla */
 const MATES=new Map();
 function mate(m){if(!m.isMeshStandardMaterial||m.metalness>0||m.roughness<.7)return m;if(MATES.has(m))return MATES.get(m);
