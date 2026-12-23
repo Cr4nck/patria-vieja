@@ -38,8 +38,7 @@ const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),0.
 composer.addPass(bloom);composer.addPass(new OutputPass());if(LOW)bloom.enabled=false;  /* el brillo cuesta varias pasadas: en celular solo con calidad Media o Alta */
 /* En celular, sin brillo, se dibuja directo en la pantalla: se ahorran dos copias completas de la imagen por cuadro. */
 const directo=()=>LOW&&!bloom.enabled;
-let nCuadro=0;
-function dibujar(){const sm=renderer.shadowMap;sm.autoUpdate=false;sm.needsUpdate=!LOW||nCuadro++%2===0;/* en celular las sombras se rehacen cuadro por medio */
+function dibujar(){const sm=renderer.shadowMap;sm.autoUpdate=false;sm.needsUpdate=true;/* en todos los cuadros: three.js pone los huesos al día al dibujar las sombras, y si se salta un cuadro el personaje se dibuja en su pose anterior y vibra */
   if(directo())renderer.render(scene,camera);else composer.render();sm.autoUpdate=true;}
 /* calidad automática: ajusta la resolución según la fluidez del equipo */
 const QA={acc:0,n:0,t:0,slow:0,cool:0,drops:0,ups:0,bad:0};
