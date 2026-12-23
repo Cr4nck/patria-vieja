@@ -86,3 +86,18 @@ Una animación que no esté en `BRAZOS_EN` se ve tal como viene.
 - En las listas de aspecto (`c5_aspecto.js` y `c6_rostro.js`) se agrega **solo al final**: las partidas guardan el número.
 - Nada que no exista en Chile, y sin nombres ni fotos de personas reales de hoy.
 - Las mallas se comparten entre personajes iguales. No modificar la geometría de un `Char` ya creado.
+
+## Uniformes: de dónde salen
+
+Las láminas y textos resumen el libro «4 siglos de Uniformes en Chile» (Alberto y Antonio Márquez, 1977), leído en [este blog](https://historiacuentosyotrashierbas.blogspot.com/2017/05/uniformes-de-chile-los-soldados-de-la.html) y en el [álbum «Chilenos con uniforme»](https://www.flickr.com/photos/stgonostalgico/albums/72157633482972154). Son referencia: no se copian imágenes al juego.
+
+- **Dragones de la Frontera** (`Dragón`, centinelas, Ruiz, jefe de la frontera): casaca y calzón azules, cuello, vueltas y forro rojos, botas altas negras. Es la ordenanza de 1778, que seguía vigente en 1810.
+- **Granaderos de Chile, 1810** (jefe patriota y gorra `birretina`): azul oscuro con rojo, calzón blanco, gorra alta azul con vuelta lacre y granada dorada.
+- **Tomás de Figueroa**: según su retrato, casaca azul noche, chupa y vueltas rojas, charreteras de plata, pelo empolvado y sin barba.
+- **Sin fuente**: fajines, plumas, bicornio de los dragones (la lámina de 1778 muestra tricornio), alabardas y escudos.
+
+## Ropa civil: de dónde sale
+
+- [«El vestuario durante La Colonia»](https://vistelacalle.com/el-bicentenario-en-vlc-el-vestuario-durante-la-colonia/) (VisteLaCalle), la página en que se basa la guía escolar [«Diseño de Vestuario Colonial»](https://es.scribd.com/document/546666692/Diseno-de-Vestuario-Colonial). No cita libros y abarca de 1598 a 1810, así que sirve como guía general.
+- **Calza con el juego**: camisa, pantalón ancho y poncho en el campo; falda larga, blusa y mantón (`manton`) en las mujeres del pueblo; talle alto, pelo recogido y manto o chal en las señoras; botas en vez de medias.
+- **No se usa**: pelucas, miriñaque, peinetón, galera y botas de potro, porque la página no dice de qué años son en Chile.
