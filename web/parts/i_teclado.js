@@ -3,7 +3,7 @@
    Flechas (o las teclas de moverse) para pasar de un botón a otro; Enter, Espacio o la tecla de hablar para elegir;
    en las preguntas también sirven los números.
    ========================================================= */
-const PANELES=['portada','ajP','keysP','create','treeP','shopP','perfP','helpP','map','menuP','info','title'];
+const PANELES=['portada','ajP','keysP','create','treeP','shopP','perfP','helpP','map','menuP','info','hojaP','title'];
 const panelArriba=()=>{for(const id of PANELES){const e=$(id);if(e&&!e.classList.contains('hide')&&e.getClientRects().length)return e;}return null;};
 const elegibles=p=>[...p.querySelectorAll('button,input[type=range]')].filter(b=>!b.disabled&&b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden');
 function pasar(p,dx,dy){const L=elegibles(p);if(!L.length)return;const a=document.activeElement;

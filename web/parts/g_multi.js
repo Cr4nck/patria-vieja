@@ -23,18 +23,12 @@ function mpBadge(){const n=MP.others.size;$('pOn').textContent=n?`👥 ${n+1}${i
 /* Fuera de Claude (GitHub Pages) se usa el servidor de salas en Cloudflare con la misma forma que "room".
    La dirección la escribe GitHub Actions al publicar. La sala se elige en la portada o con ?sala=codigo en el link. */
 const PV_SERVIDOR='__PV_SERVIDOR__';
-/* Modo de juego: solo o en línea (sala pública o con código). Se elige en la portada y se recuerda. */
+/* Modo de juego: solo o en línea (sala pública o con código). Se elige en el inicio (f3_inicio.js) y se recuerda. */
 const limpiaSala=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9-]/g,'').slice(0,24);
 const PV_MODO=(()=>{const q=new URLSearchParams(location.search).get('sala');let g={};try{g=JSON.parse(localStorage.getItem('pv_modo')||'{}');}catch(e){}
   if(q!==null)return{enLinea:true,sala:limpiaSala(q)};return{enLinea:!!g.enLinea,sala:limpiaSala(g.sala)};})();
-function modoUI(){const m=$('modo');if(!m)return;if(!/^wss?:\/\//.test(PV_SERVIDOR)){m.remove();return;}m.classList.remove('hide');
-  const pinta=()=>{$('mSolo').classList.toggle('sel',!PV_MODO.enLinea);$('mLinea').classList.toggle('sel',PV_MODO.enLinea);$('mSala').classList.toggle('hide',!PV_MODO.enLinea);
-    $('mAyuda').textContent=!PV_MODO.enLinea?'Juegas tú solo, sin conexión con otros jugadores.':PV_MODO.sala?`Sala privada «${PV_MODO.sala}»: entran solo quienes usen el mismo código.`:'Sala pública: te encuentras con cualquier jugador. Escribe un código para jugar únicamente con tus amigos.';
-    try{localStorage.setItem('pv_modo',JSON.stringify(PV_MODO));}catch(e){}};
-  $('mCodigo').value=PV_MODO.sala;
-  $('mSolo').onclick=()=>{PV_MODO.enLinea=false;pinta();};$('mLinea').onclick=()=>{PV_MODO.enLinea=true;pinta();};
-  $('mCodigo').oninput=()=>{PV_MODO.sala=limpiaSala($('mCodigo').value);pinta();};pinta();}
-modoUI();
+let hayLinea=()=>/^wss?:\/\//.test(PV_SERVIDOR);
+const PV_INVITA=new URLSearchParams(location.search).get('sala')!==null;
 function salaCloudflare(){if(!/^wss?:\/\//.test(PV_SERVIDOR))return null;
   const peers=new Map();let cb=null,ws=null,espera=3000,ultimo=null;
   const avisar=left=>{if(cb)cb({peers:[...peers].map(([peer,presence])=>({peer,kind:'viewer',sameTab:false,presence})),left:left.map(peer=>({peer}))});};
