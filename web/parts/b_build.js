@@ -60,7 +60,10 @@ const waterMat=new THREE.ShaderMaterial({uniforms:{t:WIND,sunDir:{value:SUN}},tr
     vec3 c=mix(vec3(.05,.34,.42),vec3(.32,.66,.80),fr*.8+.05);
     float sp=pow(max(dot(reflect(-sunDir,n),v),0.),90.);c+=vec3(1.,.95,.8)*sp*2.2;
     c+=vec3(.9)*smoothstep(.93,1.,w)*.25;
-    gl_FragColor=vec4(c,.93);}`});
+    gl_FragColor=vec4(c,.93);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`});
 {const r=new THREE.Mesh(new THREE.PlaneGeometry(1200,RIVER.z1-RIVER.z0+4),waterMat);r.rotation.x=-Math.PI/2;r.position.set(0,-.7,(RIVER.z0+RIVER.z1)/2);scene.add(r);
  const ac=new THREE.Mesh(new THREE.PlaneGeometry(460,1.6),waterMat);ac.rotation.x=-Math.PI/2;ac.position.set(-30,.04,225.1);scene.add(ac);}
 
@@ -104,7 +107,7 @@ for(const [x,z] of [[-60,-300],[-48,-312],[10,-296],[25,-320],[-110,-292],[70,-3
 /* las casas se dibujan en b4_entorno.js, según el barrio */
 
 /* ---------- Árboles ---------- */
-const TREES=[];
+const TREES=[],NARANJAS=[];
 function addTree(x,z,kind,s=1){TREES.push({x,z,kind,s});}
 for(const i of BI)for(const j of BJ){const sp=SPECIAL[i+','+j];if(sp==='plaza')continue;const n=sp?1:2+((rnd()*3)|0);for(let k=0;k<n;k++)addTree(i*P+(rnd()-.5)*20,j*P+(rnd()-.5)*20,'naranjo',1+rnd()*.5);}
 for(let x=-250;x<200;x+=9){addTree(x,CANADA.z0+4,'alamo',1+rnd()*.25);addTree(x+4,CANADA.z1-4,'alamo',1+rnd()*.25);}
@@ -113,9 +116,9 @@ for(let k=0;k<26;k++){const a=rnd()*6.28,d=10+rnd()*50;let x=HILL.x+Math.cos(a)*
 for(let k=0;k<160;k++){const x=-320+rnd()*680,z=-370+rnd()*700;if(x>-250&&x<200&&z>-228&&z<255)continue;if(z>RIVER.z0-10&&z<RIVER.z1+10)continue;if(Math.hypot(x-HILL.x,z-HILL.z)<HILL.r+4)continue;addTree(x,z,rnd()>.3?'quillay':'alamo',1+rnd()*.7);}
 for(const [x,z] of [[-15,-15],[15,-15],[-15,8],[15,8]])addTree(x,z,'naranjo',1.25);
 (function buildTrees(){   // los árboles se dibujan en b4_entorno.js; aquí van los choques y las naranjas
-  const o=new THREE.Object3D();for(const t of TREES)if(t.kind!=='naranjo'||Math.abs(t.x)>200)CIRC.push([t.x,t.z,.6*t.s]);
-  const nar=TREES.filter(t=>t.kind==='naranjo');const fm=new THREE.InstancedMesh(new THREE.SphereGeometry(.16,6,4),new THREE.MeshStandardMaterial({color:0xf08a1a,roughness:.5,emissive:0x401800}),nar.length*6);let fi=0;
-  nar.forEach(t=>{for(let q=0;q<6;q++){const a=rnd()*6.28,b=rnd()*1.2;o.position.set(t.x+Math.cos(a)*1.75*t.s*Math.cos(b),H(t.x,t.z)+2.9*t.s+Math.sin(b)*1.5*t.s,t.z+Math.sin(a)*1.75*t.s*Math.cos(b));o.scale.set(1,1,1);o.updateMatrix();fm.setMatrixAt(fi++,o.matrix);}});scene.add(fm);
+  for(const t of TREES)if(t.kind!=='naranjo'||Math.abs(t.x)>200)CIRC.push([t.x,t.z,.6*t.s]);
+  const nar=TREES.filter(t=>t.kind==='naranjo');
+  nar.forEach(t=>{for(let q=0;q<6;q++){const a=rnd()*6.28,b=rnd()*1.2;NARANJAS.push([t.x+Math.cos(a)*1.75*t.s*Math.cos(b),H(t.x,t.z)+2.9*t.s+Math.sin(b)*1.5*t.s,t.z+Math.sin(a)*1.75*t.s*Math.cos(b)]);}});
 })();
 
 /* ---------- Cordillera ---------- */

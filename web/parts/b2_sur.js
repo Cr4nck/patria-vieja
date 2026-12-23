@@ -47,7 +47,7 @@ const SENDA=[[-30,SZ+150],[-50,SZ+160],[ARAUCO.x+18,ARAUCO.z-13]];   // camino a
 (function paintSur(){const g=surCanvas.getContext('2d');const s=STX/SG;const X=x=>(x-SGC.x+SG/2)*s,Z=z=>(z-SGC.z+SG/2)*s;
   const im=g.createImageData(STX,STX);const d=im.data;
   for(let py=0;py<STX;py++)for(let px=0;px<STX;px++){const x=px/s-SG/2+SGC.x,z=py/s-SG/2+SGC.z;const n=fbm(x*.02,z*.02),m=vnoise(x*.15,z*.15);const h=surH(x,z);
-    let r=70+n*50+m*12,gg=128+n*50+m*14,b=56+n*22;
+    const q=suav(.42,.62,vnoise(x*.035+40,z*.035));let r=84+n*58+m*14+q*26,gg=124+n*46+m*14+q*12,b=58+n*24;
     if(h>8){const k=clamp((h-8)/20,0,1);r=lerp(r,58,k);gg=lerp(gg,92,k);b=lerp(b,50,k);}
     if(h<-.4){r=140;gg=128;b=104;}
     const i=(py*STX+px)*4;d[i]=r;d[i+1]=gg;d[i+2]=b;d[i+3]=255;}

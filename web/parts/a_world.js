@@ -20,13 +20,13 @@ const fbm=(x,y)=>vnoise(x,y)*.5+vnoise(x*2.03,y*2.03)*.25+vnoise(x*4.1,y*4.1)*.1
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- Render ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:LOW,powerPreference:'high-performance'});
 const DPR=Math.max(1,devicePixelRatio||1),PRMAX=Math.min(DPR,LOW?1.5:2),PRMIN=Math.min(DPR,LOW?.8:1);
 let PR=Math.min(DPR,LOW?1.25:1.75);  /* en celular se parte más liviano: la pantalla tiene muchísimos píxeles */
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=LOW?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.3,5000);
@@ -36,6 +36,10 @@ const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidt
 composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),0.32,0.55,0.86);
 composer.addPass(bloom);composer.addPass(new OutputPass());if(LOW)bloom.enabled=false;  /* el brillo cuesta varias pasadas: en celular solo con calidad Media o Alta */
+/* En celular, sin brillo, se dibuja directo en la pantalla: se ahorran dos copias completas de la imagen por cuadro. */
+const directo=()=>LOW&&!bloom.enabled;
+function dibujar(){const sm=renderer.shadowMap;sm.autoUpdate=false;sm.needsUpdate=true;/* en todos los cuadros: three.js pone los huesos al día al dibujar las sombras, y si se salta un cuadro el personaje se dibuja en su pose anterior y vibra */
+  if(directo())renderer.render(scene,camera);else composer.render();sm.autoUpdate=true;}
 /* calidad automática: ajusta la resolución según la fluidez del equipo */
 const QA={acc:0,n:0,t:0,slow:0,cool:0,drops:0,ups:0,bad:0};
 /* Calidad automática: cambiar la resolución recrea los buffers y produce un tirón,
@@ -56,9 +60,10 @@ const ZOBJ={stgo:[],sur:[],valpo:[]};
 /* Precompila todos los shaders (las dos zonas) para que no se compilen en medio del juego. */
 let warming=null;
 function warmShaders(){if(warming)return warming;const hid=[];scene.traverse(o=>{if(!o.visible&&(o.isMesh||o.isGroup||o.isInstancedMesh)&&!o.userData.noWarm){hid.push(o);o.visible=true;}});
-  let pr;try{pr=renderer.compileAsync(scene,camera);}catch(e){pr=Promise.resolve();}
+  /* se compilan para el mismo destino en que después se dibuja; si no, habría que compilar todo de nuevo jugando */
+  const dest=directo()?null:composer.readBuffer;let pr;renderer.setRenderTarget(dest);try{pr=renderer.compileAsync(scene,camera);}catch(e){pr=Promise.resolve();}renderer.setRenderTarget(null);
   for(const o of hid)o.visible=false;/* compileAsync arma la lista de programas al llamarlo; luego solo espera */
-  const end=()=>{try{for(const o of hid)o.visible=true;renderer.render(scene,camera);}catch(e){}for(const o of hid)o.visible=false;warming=null;};warming=pr.then(end,end);return warming;}
+  const end=()=>{try{for(const o of hid)o.visible=true;renderer.setRenderTarget(directo()?null:composer.readBuffer);renderer.render(scene,camera);}catch(e){}renderer.setRenderTarget(null);for(const o of hid)o.visible=false;warming=null;};warming=pr.then(end,end);return warming;}
 function showZone(z){for(const o of ZOBJ.stgo)o.visible=z==='stgo';for(const o of ZOBJ.sur)o.visible=z==='sur';for(const o of ZOBJ.valpo)o.visible=z==='valpo';}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 
@@ -70,6 +75,10 @@ sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);
 const SC=LOW?32:46;Object.assign(sun.shadow.camera,{left:-SC,right:SC,top:SC,bottom:-SC,near:1,far:260});
 sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.04;
 scene.add(sun,sun.target);
+/* centra las sombras un poco delante de la cámara (donde se mira) y las mueve a saltos de un punto del mapa, para que el borde no tiemble */
+const so_x=new THREE.Vector3(0,1,0).cross(SUN).normalize(),so_y=SUN.clone().cross(so_x),so_p=new THREE.Vector3(),so_d=new THREE.Vector3();
+function moverSol(x,y,z){camera.getWorldDirection(so_d);so_d.y=0;so_d.normalize();so_p.set(x,y,z).addScaledVector(so_d,SC*.42);const u=2*SC/sun.shadow.mapSize.x,a=so_p.dot(so_x),b=so_p.dot(so_y);
+  so_p.addScaledVector(so_x,Math.round(a/u)*u-a).addScaledVector(so_y,Math.round(b/u)*u-b);sun.target.position.copy(so_p);sun.position.copy(so_p).addScaledVector(SUN,130);}
 const WIND={value:0};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
   uniforms:{sunDir:{value:SUN},t:WIND,cAlto:{value:new THREE.Color().setRGB(.16,.46,.90)},cMedio:{value:new THREE.Color().setRGB(.44,.74,.98)},cHor:{value:new THREE.Color().setRGB(.82,.92,.97)}},
@@ -85,8 +94,11 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.ShaderMa
     if(d.y>0.){vec2 uv=d.xz/(d.y+.12)*1.2+vec2(t*.004,t*.002);float cl=smoothstep(.5,.78,fb(uv*1.3));
       vec3 cc=mix(vec3(1.),vec3(.78,.84,.92),smoothstep(.6,.95,fb(uv*1.3+.2)));c=mix(c,cc,cl*smoothstep(0.,.18,d.y)*.92);}
     if(d.y<0.)c=mix(hor,vec3(.55,.6,.55),clamp(-d.y*4.,0.,1.));
-    gl_FragColor=vec4(c,1.);}`}));
-sky.renderOrder=-1;scene.add(sky);
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`}));
+sky.renderOrder=9;/* se pinta al final: solo donde no hay nada delante */scene.add(sky);
 
 /* ---------- Texturas pintadas ---------- */
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}return t;}
@@ -94,7 +106,7 @@ const detailTex=(()=>{const c=document.createElement('canvas');c.width=c.height=
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){const v=160+60*(fbm(x/16,y/16)-.5)+30*(hash(x,y)-.5);const i=(y*256+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
   g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
 function withDetail(mat,scale){mat.onBeforeCompile=s=>{s.uniforms.dTex={value:detailTex};
-  s.fragmentShader='uniform sampler2D dTex;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n diffuseColor.rgb*=texture2D(dTex,vMapUv*${scale.toFixed(1)}).r*1.6;`);};return mat;}
+  s.fragmentShader='uniform sampler2D dTex;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n diffuseColor.rgb*=texture2D(dTex,vMapUv*${scale.toFixed(1)}).r*1.6;`);};mat.customProgramCacheKey=()=>'detalle'+scale;/* sin esto, todos usarían la escala del primero */return mat;}
 const wallTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#f4efe4';g.fillRect(0,0,w,h);
   for(let i=0;i<900;i++){g.fillStyle=`rgba(${120+rnd()*40},${100+rnd()*30},${80},${rnd()*.06})`;g.beginPath();g.arc(rnd()*w,rnd()*h,2+rnd()*14,0,7);g.fill();}
   const gr=g.createLinearGradient(0,h*.7,0,h);gr.addColorStop(0,'rgba(120,90,60,0)');gr.addColorStop(1,'rgba(120,90,60,.35)');g.fillStyle=gr;g.fillRect(0,0,w,h);

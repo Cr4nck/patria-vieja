@@ -54,8 +54,8 @@ function lisoDe(fac,cls,gen,arma,ap){ap=limpiaAp(ap);const B=baseL(fac,gen,ap.x)
 const ANCHO_L=[1,.9,1.16];
 function elegible(L,fac,cls,gen,arma,ap){ap=limpiaAp(ap);const D=lisoDe(fac,cls,gen,arma,ap);D.cuerpo.ancho=ANCHO_L[ap.w];return{model:'Vecino',h:(gen==='f'?1.8:1.84)*ESTATURA[ap.e],weapon:L.weapon,fino:L.fino,shield:L.shield,noCape:true,liso:D};}
 /* borra de la memoria las caras, pelos y ropas que ya nadie lleva puestos */
-function soltarLisos(...mundos){const m=new Set([LISO_MAT]),g=new Set();for(const w of mundos)w&&w.traverse(o=>{if(o.isMesh){m.add(o.material);g.add(o.geometry);}});
-  for(const k in LISO_M)if(!m.has(LISO_M[k])){LISO_M[k].map&&LISO_M[k].map.dispose();LISO_M[k].dispose();delete LISO_M[k];}for(const k in LISO_G)if(!g.has(LISO_G[k])&&!/^(arma|orejas)/.test(k)){LISO_G[k].dispose();delete LISO_G[k];}}
+function soltarLisos(...mundos){const m=new Set([LISO_MAT]),g=new Set();for(const w of mundos)w&&w.traverse(o=>{if(o.isMesh){m.add(o.material);g.add(o.userData.llena||o.geometry);}});
+  for(const k in LISO_M)if(!m.has(LISO_M[k])){LISO_M[k].map&&LISO_M[k].map.dispose();LISO_M[k].dispose();delete LISO_M[k];}for(const k in LISO_G)if(!g.has(LISO_G[k])&&!/^(arma|orejas)/.test(k)){LISO_G[k].userData.lig?.dispose();LISO_G[k].dispose();delete LISO_G[k];}}
 
 /* ---------- Fotos chicas de la cabeza, para los botones de la creación y los retratos ---------- */
 const MINI={};

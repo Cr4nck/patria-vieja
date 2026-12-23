@@ -17,7 +17,7 @@ const bolaL=(x,y,z,a,b,c)=>new THREE.SphereGeometry(1,Math.max(8,18*CAL|0),Math.
 /* dos tonos lisos, luz y sombra, con el corte apenas suavizado */
 const GRAD_LISO=(()=>{const n=128,d=new Uint8Array(n);for(let i=0;i<n;i++){const t=clamp((i/(n-1)-.55)/.035,0,1);d[i]=70+185*t*t*(3-2*t);}const t=new THREE.DataTexture(d,n,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;})();
 const LISO_MAT=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD_LISO,side:THREE.DoubleSide}),LISO_M={},LISO_G={};
-const matLiso=(k,f)=>LISO_M[k]??(LISO_M[k]=f()),geoLiso=(k,f)=>LISO_G[k+'|'+CAL]??(LISO_G[k+'|'+CAL]=f());
+const matLiso=(k,f)=>LISO_M[k]??(LISO_M[k]=f()),geoLiso=(k,f)=>LISO_G[k+'|'+CAL]??(LISO_G[k+'|'+CAL]=indexar(f()));
 
 /* ---------- Cabeza ---------- */
 const CAB={cy:.29,arriba:.3,abajo:.312,x:.25,z:.238,zb:.262,ojo:[.094,.232],ceja:[.097,.302],nariz:.158,boca:.09};

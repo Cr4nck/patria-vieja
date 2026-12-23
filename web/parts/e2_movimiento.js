@@ -130,7 +130,9 @@ function hacerViento(){const mat=new THREE.ShaderMaterial({transparent:true,dept
     vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec2 u;uniform float t;float h(float n){return fract(sin(n*91.7)*4375.5);}
       void main(){float a=0.;for(int i=0;i<2;i++){float n=i==0?18.:11.;float x=u.x*n+u.y*(i==0?3.:-2.);float c=floor(x),s=h(c+float(i)*37.);float y=fract(u.y*1.6-t*(.35+s*.45)+s);float l=smoothstep(.5,.16,abs(fract(x)-.5)*2.2);a+=l*smoothstep(0.,.25,y)*smoothstep(.42,.3,y)*step(.35,s);}
-      gl_FragColor=vec4(vec3(1.),a*.5*smoothstep(0.,.06,u.y)*smoothstep(1.,.7,u.y));}`});
+      gl_FragColor=vec4(vec3(1.),a*.5*smoothstep(0.,.06,u.y)*smoothstep(1.,.7,u.y));
+    #include <colorspace_fragment>
+  }`});
   for(const v of VIENTOS){const y=Math.max(-.3,H(v.x,v.z)),z=zoneOf(v.x,v.z);for(const k of [1,.55]){const m=new THREE.Mesh(new THREE.CylinderGeometry(v.r*k,v.r*k*.8,v.top-y,24,1,true),mat);m.position.set(v.x,(v.top+y)/2,v.z);m.visible=z==='stgo';scene.add(m);ZOBJ[z].push(m);}}}
 hacerViento();
 

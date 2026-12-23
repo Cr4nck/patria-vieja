@@ -170,16 +170,20 @@ function showHelp(){$('helpBox').innerHTML=`<h3>Cómo se juega</h3>${helpHTML()}
 /* ---------- Bucle principal ---------- */
 let curRegion=null,hudT=0,saveT=0;
 const camPos=new THREE.Vector3(),camTgt=new THREE.Vector3();
-function updCamera(dt){const tx=pl.x,ty=pl.y+1.45,tz=pl.z;dt=camFx(dt);camTgt.lerp(_p.set(tx,ty,tz),Math.min(1,dt*12));
+/* La cámara sigue al personaje con un retraso que no depende de cuánto duró el cuadro; si dependiera, al correr con cuadros disparejos el personaje temblaría. */
+const segA=new THREE.Vector3(),segV=new THREE.Vector3();
+function seguir(p,dt){if(dt<=0)return;if(segA.distanceTo(p)>3)segA.copy(p);/* viaje o salto de lugar */
+  segV.subVectors(p,segA).multiplyScalar(1/(12*dt));camTgt.sub(segA).add(segV).multiplyScalar(Math.exp(-12*dt)).sub(segV).add(p);segA.copy(p);}
+function updCamera(dt){const tx=pl.x,ty=pl.y+1.45,tz=pl.z;dt=camFx(dt);seguir(_p.set(tx,ty,tz),dt);
   const cp=Math.cos(camS.pitch);let d=camS.dist;const dir=new THREE.Vector3(Math.sin(camS.yaw)*cp,Math.sin(camS.pitch),Math.cos(camS.yaw)*cp);
   for(let s=.5;s<=d;s+=.5){const px=camTgt.x+dir.x*s,pz=camTgt.z+dir.z*s,py=camTgt.y+dir.y*s;if(py<suelo(px,pz)+.2||py<techo(px+dir.x*1.2,pz+dir.z*1.2)||pz>1500&&RUKAS.some(k=>py<H(k.x,k.z)+k.r&&Math.hypot(px-k.x,(pz-k.z)*.74)<k.r+.2)){d=Math.max(1.6,s-.4);break;}}
   d=camDist(d,dt);  camera.position.copy(camTgt).addScaledVector(dir,d);const gh=H(camera.position.x,camera.position.z)+.5;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(camTgt);camTiembla();}
 let titleA=0;
 function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-(loop.last||now))/1000));loop.last=now;T+=dt;WIND.value=T;
   if(!playing){entornoTick(dt,VISTA.on?VISTA.x:0,VISTA.on?VISTA.z:0);if(ZONE==='sur')surTick(dt);audioTick(dt,ZONE,0,0);mpTick(dt);titleA+=dt*.05;camera.position.set(Math.sin(titleA)*95,48,Math.cos(titleA)*95+10);camera.lookAt(0,6,-10);sky.position.copy(camera.position);
-    for(const n of npcs)n.c.update(dt);sun.position.set(camera.position.x+SUN.x*120,SUN.y*120,camera.position.z+SUN.z*120);sun.target.position.set(camera.position.x,0,camera.position.z);if(VISTA.on){vistaTick(dt);vistaDibuja();}else composer.render();return;}
+    for(const n of npcs)n.c.update(dt);moverSol(camera.position.x,0,camera.position.z);if(VISTA.on){vistaTick(dt);vistaDibuja();}else dibujar();return;}
   tomarMouse();setZone(zoneOf(pl.x,pl.z));valpoTick(dt);entornoTick(dt,pl.x,pl.z);surTick(dt);
-  adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
+  chicosTick(dt,pl.x,pl.z);adaptQuality(dt);audioTick(dt,ZONE,pl.x,pl.z);mpTick(dt);
   if(!paused){updPlayer(dt);mythTick(dt);}updBlock(dt);
   if(!paused){for(const m of S.party){if(m.cd>0)m.cd=Math.max(0,m.cd-dt);}updShots(dt);updFields(dt);}
   activeC().update(dt);updFoes(dt);wbTick(dt);updFoeShots(dt);updFX(dt);
@@ -191,14 +195,14 @@ function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-
   for(const it of itemObjs){it.m.rotation.y+=dt*2;it.m.position.y=H(it.x,it.z)+1+Math.sin(T*3+it.i)*.12;if(Math.hypot(it.x-pl.x,it.z-pl.z)<1.6){collectItem(it);break;}}
   const q=questTarget();if(q){beam.visible=Math.hypot(q.x-pl.x,q.z-pl.z)>12;beam.position.set(q.x,H(q.x,q.z)+30,q.z);beam.material.opacity=.16+Math.sin(T*3)*.05;}else beam.visible=false;
   if(VISTA.on)vistaTick(dt);else updCamera(dt);sky.position.copy(camera.position);
-  sun.position.set(pl.x+SUN.x*120,SUN.y*120,pl.z+SUN.z*120);sun.target.position.set(pl.x,pl.y,pl.z);
+  moverSol(pl.x,pl.y,pl.z);
   updLabels(dt);updStam(dt);
   hudT-=dt;if(hudT<=0){hudT=.12;drawMini();updPrompt();updSkillBtns();updSbar();const pn=placeName(pl.x,pl.z);$('place').textContent=pn;
     const rg=regionOf(pl.x,pl.z);if(rg&&rg!==curRegion){flashBanner(rg[0],rg[1]);}curRegion=rg||curRegion&&(placeName(pl.x,pl.z)===curRegion[0]?curRegion:null);
     const dq=q?Math.round(Math.hypot(q.x-pl.x,q.z-pl.z)):0;$('qd').textContent=q?`${q.name} · ${dq} m`:'';refreshPartyHP();}
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('show');}
   saveT-=dt;if(saveT<=0){saveT=4;S.pos=[pl.x,pl.z,pl.face];save();}
-  if(VISTA.on)vistaDibuja();else composer.render();}
+  if(VISTA.on)vistaDibuja();else dibujar();}
 function refreshPartyHP(){const bars=$('party').querySelectorAll('.pm');S.party.forEach((m,i)=>{const b=bars[i];if(!b)return;b.querySelector('.hpb i').style.width=(m.hp/maxHp(m)*100)+'%';b.classList.toggle('ko',m.hp<=0);});
   const m=activeM();const mh=maxHp(m);$('hpi').style.width=(m.hp/mh*100)+'%';$('hpt').textContent=`${m.hp} / ${mh}`;$('xpi').style.width=(m.xp/xpNeed(m.lvl)*100)+'%';$('reales').textContent=S.reales;
   if(!paused){for(const p of S.party){if(p!==m&&p.hp>0&&p.hp<maxHp(p))p.hp=Math.min(maxHp(p),p.hp+1);}}}
