@@ -2090,6 +2090,12 @@ PRENDAS.chal=(K,{c})=>{const {pon}=K,os=new THREE.Color(c).multiplyScalar(.8).ge
     for(const [y,x,r] of [[1.25,.365,.112],[1.14,.425,.12]])pon(new THREE.TorusGeometry(r,.011,5,22).rotateX(1.5708).rotateZ(s*.5).translate(s*x,y,-.055),os,W);
     /* caída: cola larga con pliegues, siempre por fuera del vestido */
     pon(supL(26,18,(u0,v,o)=>{const u=s>0?u0:1-u0,t=1-v,g=s*(.9+2.26*u),y=1.14-(.68+.05*Math.cos(u*9))*t,q=clamp((1.14-y)/.99,0,1),[w,d,z]=K.en(Math.max(y,.9),.055),k=.2*Math.pow(q,1.15)+.016*Math.sin(u*24)*(.2+t);o.set(Math.sin(g)*(w+k),y,z+.03*q+Math.cos(g)*(d+k));}),c,p=>p.y>.95?PESO.torso(p):PESO.falda(p));}};
+/* mantón de mujer: pañuelo grande doblado en punta por la espalda, con flecos y cruzado en el pecho */
+PRENDAS.manton=(K,{c})=>{const cl=tono(c,.1),os=tono(c,-.18),f=(u,t,o,e=0)=>{const g=.16+u*5.963,s=Math.sin(g),q=Math.cos(g),as=Math.abs(s),lar=q<0?.42+.2*Math.pow(-q,1.5):.42-.02*q;return o.set(s*(.125+(.4+e)*Math.pow(t,.68-.12*as)+.006*Math.sin(u*40)*t),1.53+.012*as*Math.sin(t*3.14)-lar*Math.pow(t,1.25+1.1*as),-.02+q*(.13+(.19+e)*Math.sqrt(t)));};
+  K.pon(supL(52,14,(u,v,o)=>f(u,1-v,o)),c,PESO.poncho);
+  const a=vec3(),pts=[];for(let i=0;i<=52;i++){f(i/52,.9,a,.012);pts.push([a.x,a.y,a.z]);}K.pon(tubo(pts,.007,80),cl,PESO.poncho);
+  for(let i=0;i<46;i++){f((i+.5)/46,1,a);K.pon(new THREE.CylinderGeometry(.009,.005,.06,5).translate(a.x,a.y-.026,a.z),i%2?cl:os,PESO.poncho);}
+  K.pon(bolaL(0,1.4,K.frente(0,1.4,.06),.034,.03,.022),os,PESO.pecho);};
 /* makuñ de lonko: negro, con cuello bordado y cuatro franjas labradas que bajan del hombro al ruedo */
 PRENDAS.makun_lonko=(K,{c,c2,c3,largo=1.15})=>{const NU=160,NV=40,co=new THREE.Color(),w=vec3(),f=(u,v,o)=>{const a=u*6.2832,s=Math.sin(a),q=Math.cos(a),as=Math.abs(s),k=Math.pow(v,.72);return o.set(s*(.115+.43*k),1.525-.075*as*Math.min(1,v*2)-(.6*largo-.2*as)*Math.pow(v,1.35)+.01*Math.sin(a*8)*v,-.018+q*(.115+.17*Math.sqrt(v)*K.w+.03*v+.016*Math.sin(a*6)*v));},
     rombo=(x,y)=>{const d=Math.abs(x)+Math.abs(((y%10)+10)%10-4.5);return d<1.4?c:d<3?c3:d<4.4?c:d<5.8?c3:c;};
@@ -2118,7 +2124,7 @@ const vecinoL=(o,{c,c2=0xf0c95a,edad='adulto',ancho=1.06,cara,pelo,estilo='corto
 /* señor de casaca larga: autoridades y comerciantes */
 const senorL=(o,{c,vivos,edad='adulto',ancho=1.08,cara,pelo,estilo='lado',gorro,oro=OROL,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho,mujer:0},cara,pelo:{estilo,color:pelo},gorro,ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:0xfaf5ea,c2:0xfffaf0,manga:'larga',escote:0}],['pantalon',{c:0xe6dcc8,c2:0xe6dcc8,largo:'metido'}],['calzado',{c:NEGL,c2:0x201c22,tipo:'bota'}],['casaca',{c,vivos,boton:oro,peto:0}],...mas]});
 /* mujer de pueblo */
-const vecinaL=(o,{c,c2=0xf0c95a,edad='adulto',ancho=1,cara,pelo,estilo='mono',gorro,delantal,falda,cinta,panuelo})=>fichaL(o,{cuerpo:{edad,ancho,mujer:1},cara,pelo:{estilo,color:pelo,cinta},gorro,ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:BL_L,c2:0xfffaf0}],['falda',{c:falda||c,c2:tono(falda||c,-.35),franja:c2}],['calzado',{c:CUL,c2:0x8c5a38}],['corpino',{c:tono(c,-.35),borde:c2}],...(delantal?[['delantal',{c:delantal,c2:tono(delantal,-.25)}]]:[]),...(panuelo?[['panuelo',{c:panuelo,c2}]]:[])]});
+const vecinaL=(o,{c,c2=0xf0c95a,edad='adulto',ancho=1,cara,pelo,estilo='mono',gorro,delantal,falda,cinta,panuelo,manton})=>fichaL(o,{cuerpo:{edad,ancho,mujer:1},cara,pelo:{estilo,color:pelo,cinta},gorro,ropa:[['piel',{brazo:1,pierna:0}],['camisa',{c:BL_L,c2:0xfffaf0}],['falda',{c:falda||c,c2:tono(falda||c,-.35),franja:c2}],['calzado',{c:CUL,c2:0x8c5a38}],['corpino',{c:tono(c,-.35),borde:c2}],...(delantal?[['delantal',{c:delantal,c2:tono(delantal,-.25)}]]:[]),...(panuelo?[['panuelo',{c:panuelo,c2}]]:[]),...(manton?[['manton',{c:manton}]]:[])]});
 const damaL=(o,{c,borde=OROL,cara,pelo,estilo='recogido',edad='adulto',cinta,manga,mas=[]})=>fichaL(o,{cuerpo:{edad,ancho:1,mujer:1},cara,pelo:{estilo,color:pelo,cinta},aros:OROL,ropa:[['piel',{brazo:2,pierna:0}],['vestido',{c,borde,manga}],['calzado',{c:0xe8d8b8,c2:0xc8b088}],...mas]});
 
 /* azul, blanco y amarillo: los colores de la Patria Vieja (en los dibujos el fajín salió rojo y dorado) */
@@ -2263,7 +2269,7 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
     boss_patriotas:figueroa({h:3.1,cal:1}),boss_mapuche:drag({h:3.1,cal:1,shield:'Badge_Shield'},{ancho:1.14,hombreras:1,cara:caraL(T[1],0x3c2a20,3,3,4,3,2,0,'barba'),gorro:bicornioL(R,AM),faja:{c:LAC,c2:AM}}),
     boss_realistas:soldadoL({h:3.1,cal:1,weapon:'halberd'},{c:GRA,vivos:LAC,solapa:LAC,forro:LAC,ancho:1.14,cara:cr(1,3,3,4,0,2,0,'barba'),pelo:{estilo:'corto',color:0x3a2a22},gorro:bicornioL(A,0xf6f2ea),hombreras:1}),
     carrera:HISTORICOS.carrera,rodriguez:HISTORICOS.rodriguez,javiera:HISTORICOS.javiera,
-    josefa:damaL({h:1.66,cal:.8},{c:0x7a3f9a,cara:cr(0,1,0,3,4,0,4),pelo:0x7a6a62,edad:'viejo',cinta:0x7a3f9a}),
+    josefa:damaL({h:1.66,cal:.8},{c:0x7a3f9a,cara:cr(0,1,0,3,4,0,4),pelo:0x7a6a62,edad:'viejo',cinta:0x7a3f9a,mas:[['manton',{c:0x33283a}]]}),
     /* bandidos: ponchos oscuros, pañuelo o bonete, y barba */
     Alborotador:vecinoL({h:1.78,weapon:'stick'},{c:0x7a6a4a,c2:0x4a3c2a,poncho:0xa89468,cara:cr(2,3,2,4,2,2,0,'barba'),pelo:0x33261e,gorro:{gorro:'panuelo',c:0x6a7a3a,c2:0x3a4422},pant:0x4a4038}),
     Salteador:vecinoL({h:1.78,weapon:'stick'},{c:0x4a4650,c2:0x8a2a30,poncho:0x6a6670,cara:cr(1,4,3,4,3,2,3,'chiva'),pelo:0x241e20,gorro:{gorro:'panuelo',c:0x3a363e,c2:0x8a2a30},pant:0x3a343a,bota:1}),
@@ -2292,7 +2298,7 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
     fraile:fichaL({h:1.76},{cuerpo:{edad:'viejo',ancho:1.14,mujer:0},cara:cr(0,1,4,2,2,1,4),pelo:{estilo:'calvo',color:0x9a9088},ropa:[['piel',{brazo:1,pierna:0}],['calzado',{c:CUL,c2:0x8c5a38,tipo:'ojota'}],['vestido',{c:0x7a6248,borde:0x5a4632,manga:'larga',talle:.93,escote:1.5,vuelo:.62}],['cordon',{c:0xf0e6d0}]]}),
     arriero:vecinoL({},{c:0xb0482e,c2:0x5a2a1e,poncho:0xe8c890,cara:cr(2,3,0,1,2,1,0,'bigote'),pelo:0x2a2020,gorro:{gorro:'bonete',c:0x8a3626,c2:0xe8c890}}),
     tipografo:vecinoL({},{c:0x34466e,c2:0xc8d0e0,cara:caraL(T[0],0x3f7fc0,2,0,0,3,1,1,'patillas'),pelo:0xb8783a,delantal:0x5a4a3e,estilo:'lado'}),
-    pescadora:vecinaL({h:1.64},{c:0x2a8a96,cara:cr(3,3,4,0,0,1),pelo:0x2a2020,estilo:'trenza',cinta:0xe0a030,panuelo:0xe0a030}),
+    pescadora:vecinaL({h:1.64},{manton:0x8a4a38,c:0x2a8a96,cara:cr(3,3,4,0,0,1),pelo:0x2a2020,estilo:'trenza',cinta:0xe0a030,panuelo:0xe0a030}),
     nino_puerto:vecinoL({h:1.3},{c:0xe0a030,edad:'nino',ancho:.96,cara:cr(1,1,1,0,1,5,1),pelo:0x6a4228,estilo:'lado',pant:0x4a6a8a}),
     armero2:vecinaL({h:1.76},{c:0x2f5478,cara:cr(1,3,0,4,0,1),pelo:0x7a3a22,estilo:'cola',delantal:0x7a5436,ancho:1.1,cinta:0x2f5478}),
     armero:vecinoL({h:1.86},{c:0x5a4636,delantal:0x7a5436,chaleco:0,ancho:1.2,cara:cr(2,3,0,1,2,0,0,'barba'),pelo:0x2e2422,camisa:0xd8c8a8}),
@@ -2309,7 +2315,7 @@ let LISOS_;const lisos=()=>LISOS_??=(()=>{const R=ESC.realistas,A=ESC.patriotas,
   N.werken2=N.mapuche;const car=(c,b,p)=>vecinoL({},{c,c2:0xe8dcc0,poncho:1,cara:cr(b,b?3:1,0,1,2,1,0,b?'barba':'bigote'),pelo:p,gorro:{gorro:'bonete',c:tono(c,-.3),c2:0xe8dcc0}});
   N.carretero=N.carretero2=car(0x9a7436,1,0x4a3020);N.carretero3=N.carretero4=car(0x5a7a3a,0,0x7a6a5e);
   /* paseantes de Santiago y del lof */
-  const S=[vecinaL({},{c:0xa87a3a,cara:cr(1,0,0,0,0,1),pelo:0x4a3020}),vecinoL({},{c:0x5a7088,cara:cr(0,3,0,0,0,0,0,'bigote'),pelo:0x5a3a24,faja:0x8a2430}),damaL({},{c:0xa83e4a,borde:0xf6e6c8,cara:cr(0,2,1,3,1,4),pelo:0x33241e,cinta:0xa83e4a}),vecinoL({},{c:0x3f6a48,c2:0xe8dcc0,poncho:1,cara:cr(2,1,4,0,2,1),pelo:0x2a2020}),
+  const S=[vecinaL({},{manton:0x5a4438,c:0xa87a3a,cara:cr(1,0,0,0,0,1),pelo:0x4a3020}),vecinoL({},{c:0x5a7088,cara:cr(0,3,0,0,0,0,0,'bigote'),pelo:0x5a3a24,faja:0x8a2430}),damaL({},{c:0xa83e4a,borde:0xf6e6c8,cara:cr(0,2,1,3,1,4),pelo:0x33241e,cinta:0xa83e4a,mas:[['manton',{c:0x2c2630}]]}),vecinoL({},{c:0x3f6a48,c2:0xe8dcc0,poncho:1,cara:cr(2,1,4,0,2,1),pelo:0x2a2020}),
     senorL({},{c:0x6a5a44,vivos:0xe8dcc0,cara:cr(0,2,0,3,3,0,0,'patillas'),pelo:0x3a2a22}),damaL({},{c:0x3f5a9a,borde:0xf0e6d0,cara:cr(1,1,0,3,0,1),pelo:0x5a3524,cinta:0xf0e6d0}),vecinaL({},{c:0xb8527a,cara:cr(2,1,4,0,2,1),pelo:0x2a2020,estilo:'trenza',delantal:0xfaf5ea}),vecinoL({},{c:0x7a5236,cara:cr(3,3,0,1,2,2),pelo:0x241e20,delantal:0xc8b48a})];
   const W=[mapuchitaL({},{c:0x3f5ab0,cara:mp(1,0,0,1,1)}),mapuchitaL({},{c:0xa82a4a,edad:'viejo',cara:mp(2,0,0,2,0),pelo:0x8a8486}),mapucheL({weapon:'stick'},{c:0xb0343c,edad:'joven',cara:mp(4,0,1,2,1),man:.85}),mapucheL({weapon:'stick'},{c:0x3a6a9a,edad:'joven',cara:mp(1,4,0,2,5),man:.85}),mapucheL({},{c:0x4a3a3a,c2:0xe0a030,cara:mp(3,0,1,2,0)}),mapuchitaL({},{c:0x6a4a8a,cara:mp(1,1,0,0,1),plata:0})];
   for(const l of [...S,...W])l.h=(l.liso.cuerpo.mujer?1.62:1.74)+(l.liso.cara.r%3)*.03;
