@@ -38,13 +38,15 @@ var niveles := {}                # id -> [nivel, experiencia]
 # ajustes (no dependen de la partida)
 var ranura := 1                  # ranura de guardado en uso (1 a 3)
 var dificultad := "normal"
-var calidad := "media"
+var calidad := "auto"
+var paso := 0               # hasta dónde se aligeró sola la calidad automática (menu.gd, PASOS)
 var en_linea := false            # jugar con otros en una sala
 var musica := true
 var sonidos := true
 var vibracion := true             # vibrar el celular al recibir un golpe
 var sens := 1.0                  # sensibilidad de la cámara (0.2 a 3), como OPT.sens en la web
 var sens_mov := 1.0              # sensibilidad de la palanca para moverse (0.5 a 2), como OPT.sensMov
+var de_prueba := false           # la medición de fluidez (medidor.gd) no guarda nada
 var sala := ""                   # sala del multijugador ("" = sala pública «santiago»)
 
 
@@ -85,6 +87,8 @@ func hay_guardada(r := -1) -> bool:
 
 
 func guardar() -> void:
+	if de_prueba:
+		return
 	var f := FileAccess.open(archivo(), FileAccess.WRITE)
 	if f == null:
 		return
@@ -99,9 +103,11 @@ func guardar() -> void:
 
 ## Ajustes que no dependen de la partida: sala, jugar en línea, dificultad, calidad y última ranura.
 func guardar_ajustes() -> void:
+	if de_prueba:
+		return
 	var f := FileAccess.open(AJUSTES, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"sala": sala, "en_linea": en_linea, "dificultad": dificultad, "calidad": calidad, "ranura": ranura, "musica": musica, "sonidos": sonidos, "vibracion": vibracion, "sens": sens, "sens_mov": sens_mov}))
+		f.store_string(JSON.stringify({"sala": sala, "en_linea": en_linea, "dificultad": dificultad, "imagen": calidad, "paso": paso, "ranura": ranura, "musica": musica, "sonidos": sonidos, "vibracion": vibracion, "sens": sens, "sens_mov": sens_mov}))
 
 
 func _cargar_ajustes() -> void:
@@ -121,7 +127,12 @@ func _cargar_ajustes() -> void:
 	sens = clampf(float(d.get("sens", 1.0)), 0.2, 3.0)
 	sens_mov = clampf(float(d.get("sens_mov", 1.0)), 0.5, 2.0)
 	dificultad = str(d.get("dificultad", "normal"))
-	calidad = str(d.get("calidad", "media"))
+	# antes no había «auto» y todos partían en «media»: esas pasan a automática
+	var vieja := str(d.get("calidad", "media"))
+	calidad = str(d.get("imagen", "auto" if vieja == "media" else vieja))
+	if calidad not in ["auto", "baja", "media", "alta"]:
+		calidad = "auto"
+	paso = clampi(int(d.get("paso", 0)), 0, 5)
 	ranura = clampi(int(d.get("ranura", 1)), 1, 3)
 
 

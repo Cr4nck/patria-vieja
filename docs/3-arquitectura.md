@@ -118,7 +118,9 @@ Regla: **la web manda**. Godot copia el trazado, las fórmulas y los textos de l
 
 Si en la web cambia algo **que se ve**, hay que volver a copiarlo: `herramientas/hornear/hornear.sh` para edificios, árboles y calles, y `herramientas/hornear/personajes.sh` para personajes y ropa. Abren el juego web sin ventana, sacan sus mallas y las guardan en `godot/mundo/` y `godot/personajes/`. Un archivo nuevo que no sea recurso de Godot (`.json`, `.dat`, `.choque`) tiene que estar en `include_filter` de `export_presets.cfg`, o la versión publicada no lo encuentra.
 
-En celular lento la imagen se aligera sola: `menu.gd` baja la calidad un paso si va a menos de 24 cuadros por segundo durante 8 segundos.
+**Para que ande fluido en cualquier equipo:** la calidad parte en «Automática». `menu.gd` mide cuánto demora cada cuadro y recorre `PASOS`, de más bonito a más liviano, hasta que el juego ande fluido. Si aligerar no ayuda, vuelve atrás. El paso se recuerda en `ajustes.json`. En el navegador también se limita con cuántos puntos se dibuja todo el lienzo (`pvPuntos`, en `head_include` de `export_presets.cfg`), porque un celular o una pantalla 4K tienen muchos más de los que se alcanzan a notar.
+
+`medidor.gd` mide la fluidez en el equipo de quien juega: se abre con `?medir` al final de la dirección (ver [Pruebas](7-pruebas.md)).
 
 ## Mapa del mundo (coordenadas)
 

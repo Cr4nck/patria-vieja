@@ -16,7 +16,8 @@ static var lugares: Dictionary = {}
 static var _zonas := {}        # zona -> {x0, z0, x1, z1, w, h, alt, paso, techos, circ, rects}
 static var _barcos: Array = [] # techos de los barcos, que suben y bajan con el mar
 
-var lado_sombra := 64.0        # metros que cubre la sombra alrededor del jugador (menos en celular)
+const LADO_SOMBRA := 64.0
+var lado_sombra := LADO_SOMBRA   # metros que cubre la sombra alrededor del jugador (menos en celular)
 var zona := ""
 var _escenas := {}             # zona -> nodo ya cargado
 var _env: Environment
