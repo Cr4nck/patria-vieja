@@ -6,7 +6,10 @@ extends Node3D
 
 const VX := -3000.0
 const SZ := 2400.0
-const CAPA_SOMBRA := 1 << 19   # esta capa solo la mira la cámara del sol
+const CAPA_SOMBRA := 1 << 19   # la sombra de lo que está quieto: solo la mira la cámara del sol
+const CAPA_GENTE := 1 << 18    # la sombra de lo que se mueve
+const PUNTOS_GENTE := 1024     # puntos por lado del mapa de sombras de la gente, que cubre lado_sombra
+const PUNTOS_QUIETO := 1408    # el de lo quieto tiene el mismo detalle, pero cubre un poco más
 const CUADRO := 20.0           # lado de cada cuadro de la grilla de choques
 
 static var lugares: Dictionary = {}
@@ -19,8 +22,12 @@ var _escenas := {}             # zona -> nodo ya cargado
 var _env: Environment
 var _cielo: ShaderMaterial
 var _luz: DirectionalLight3D
-var _ojo_sol: Camera3D
+var _ojo_sol: Camera3D          # sombra de lo quieto: se dibuja solo al avanzar unos metros
 var _vp_sol: SubViewport
+var _ojo_gente: Camera3D        # sombra de lo que se mueve: se dibuja en cada cuadro
+var _vp_gente: SubViewport
+var _centro_sol := Vector3.INF  # dónde se dibujó por última vez la sombra de lo quieto
+var _hay_sombra := true
 var _aire := {}
 var _t := 0.0
 var _vivos := {}               # zona -> cosas que se mueven
@@ -297,9 +304,13 @@ func poner_zona(z: String) -> void:
 		for h in n.get_children():
 			if h.has_meta("vivo"):
 				_vivos[z].append([h, h.get_meta("vivo"), h.transform])
+				for s in h.find_children("*", "GeometryInstance3D", true, false):
+					if s.layers == CAPA_SOMBRA:
+						s.layers = CAPA_GENTE
 		if z == "sur":
 			_crear_humo(n)
 	add_child(_escenas[z])
+	_centro_sol = Vector3.INF
 	for c in get_tree().get_nodes_in_group("cordillera"):
 		c.position.z = lugares.sitios.TZ if z == "talca" else 0.0   # al oriente siempre está la cordillera
 	_pasto()
@@ -319,7 +330,9 @@ func pasto(lejos: float) -> void:
 func aligerar(hojas: float, sombra: float) -> void:
 	_hojas_lejos = hojas
 	lado_sombra = sombra
-	_ojo_sol.size = sombra
+	_ojo_gente.size = sombra
+	_ojo_sol.size = sombra * PUNTOS_QUIETO / PUNTOS_GENTE
+	_centro_sol = Vector3.INF
 	_hojas()
 
 
@@ -360,46 +373,73 @@ func aire(dt: float, p: Vector3, salto := false) -> void:
 
 # ---------------------------------------------------------------- sombra del sol
 
+## Hay dos mapas de sombras: uno con lo que está quieto (casas y árboles, que es lo pesado), que se vuelve a dibujar
+## solo cuando el jugador avanza unos metros, y otro con la gente y lo que se mueve, que se dibuja siempre.
 func _crear_sombra() -> void:
 	_vp_sol = SubViewport.new()
-	_vp_sol.size = Vector2i(1024, 1024)
-	_vp_sol.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_vp_sol.msaa_3d = Viewport.MSAA_DISABLED
-	_vp_sol.positional_shadow_atlas_size = 0
-	add_child(_vp_sol)
-	_ojo_sol = Camera3D.new()
-	_ojo_sol.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_ojo_sol.size = lado_sombra
-	_ojo_sol.near = 1.0
-	_ojo_sol.far = 260.0
-	_ojo_sol.cull_mask = CAPA_SOMBRA
+	_vp_gente = SubViewport.new()
+	_ojo_sol = _ojo_de_sombra(_vp_sol, PUNTOS_QUIETO, CAPA_SOMBRA)
+	_ojo_gente = _ojo_de_sombra(_vp_gente, PUNTOS_GENTE, CAPA_GENTE)
+	_ojo_gente.size = lado_sombra
+	_ojo_sol.size = lado_sombra * PUNTOS_QUIETO / PUNTOS_GENTE
+	RenderingServer.global_shader_parameter_set("g_sombra", _vp_sol.get_texture().get_rid())
+	RenderingServer.global_shader_parameter_set("g_gente", _vp_gente.get_texture().get_rid())
+	con_sombra(true)
+
+
+func _ojo_de_sombra(vp: SubViewport, puntos: int, capa: int) -> Camera3D:
+	vp.size = Vector2i(puntos, puntos)
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.positional_shadow_atlas_size = 0
+	add_child(vp)
+	var ojo := Camera3D.new()
+	ojo.projection = Camera3D.PROJECTION_ORTHOGONAL
+	ojo.near = 1.0
+	ojo.far = 260.0
+	ojo.cull_mask = capa
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color.WHITE
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	_ojo_sol.environment = e
-	_vp_sol.add_child(_ojo_sol)
-	_ojo_sol.current = true
-	RenderingServer.global_shader_parameter_set("g_sombra", _vp_sol.get_texture().get_rid())
-	con_sombra(true)
+	ojo.environment = e
+	vp.add_child(ojo)
+	ojo.current = true
+	return ojo
 
 
 func con_sombra(si: bool) -> void:
+	_hay_sombra = si
+	_centro_sol = Vector3.INF
 	RenderingServer.global_shader_parameter_set("g_con_sombra", 1.0 if si else 0.0)
-	_vp_sol.render_target_update_mode = SubViewport.UPDATE_ALWAYS if si else SubViewport.UPDATE_DISABLED
+	_vp_gente.render_target_update_mode = SubViewport.UPDATE_ALWAYS if si else SubViewport.UPDATE_DISABLED
 
 
 func _mover_sombra(p: Vector3) -> void:
+	if not _hay_sombra:
+		return
 	var b := _luz.global_basis
 	# se mueve de a un punto de la imagen, para que el borde de la sombra no tiemble
-	var paso := lado_sombra / 1024.0
+	var paso := lado_sombra / PUNTOS_GENTE
 	var q := b.inverse() * p
 	q.x = snappedf(q.x, paso)
 	q.y = snappedf(q.y, paso)
+	_apuntar(_ojo_gente, b, q, "g_gente_m")
+	# lo que el mapa de lo quieto cubre de más por cada lado, menos un poco de holgura
+	var sobra := (_ojo_sol.size - lado_sombra) * 0.5 - 0.3
+	var d := (q - _centro_sol).abs()
+	if _centro_sol.is_finite() and maxf(d.x, d.y) < sobra and d.z < 30.0:
+		return
+	_centro_sol = q
+	_apuntar(_ojo_sol, b, q, "g_sombra_m")
+	_vp_sol.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _apuntar(ojo: Camera3D, b: Basis, q: Vector3, parametro: String) -> void:
 	var t := Transform3D(b, b * q + b.z * 120.0)
-	_ojo_sol.global_transform = t
-	var a := Transform3D(Basis.from_scale(Vector3(1.0 / lado_sombra, -1.0 / lado_sombra, -1.0 / 260.0)), Vector3(0.5, 0.5, 0.0))
-	RenderingServer.global_shader_parameter_set("g_sombra_m", Projection(a * t.affine_inverse()))
+	ojo.global_transform = t
+	var a := Transform3D(Basis.from_scale(Vector3(1.0 / ojo.size, -1.0 / ojo.size, -1.0 / 260.0)), Vector3(0.5, 0.5, 0.0))
+	RenderingServer.global_shader_parameter_set(parametro, Projection(a * t.affine_inverse()))
 
 
 # ---------------------------------------------------------------- lo que se mueve

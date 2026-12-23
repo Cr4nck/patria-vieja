@@ -54,4 +54,6 @@ g_niebla={"type": "vec3", "value": Vector3(0.62, 0.76, 0.87)}
 g_ajuste={"type": "vec4", "value": Vector4(2.9, 1.45, 150, 1900)}
 g_sombra_m={"type": "mat4", "value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)}
 g_sombra={"type": "sampler2D", "value": ""}
+g_gente_m={"type": "mat4", "value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)}
+g_gente={"type": "sampler2D", "value": ""}
 g_con_sombra={"type": "float", "value": 0.0}

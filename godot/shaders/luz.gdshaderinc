@@ -6,8 +6,10 @@ global uniform vec3 g_cielo;
 global uniform vec3 g_suelo;
 global uniform vec3 g_niebla;
 global uniform vec4 g_ajuste;          // x: fuerza del sol, y: fuerza del cielo, z y w: dónde empieza y termina la neblina
-global uniform mat4 g_sombra_m;
-global uniform sampler2D g_sombra : filter_nearest, repeat_disable;
+global uniform mat4 g_sombra_m;          // sombra de lo quieto (ver _crear_sombra en mundo.gd)
+global uniform sampler2D g_sombra : filter_linear, repeat_disable;
+global uniform mat4 g_gente_m;           // sombra de la gente y lo que se mueve
+global uniform sampler2D g_gente : filter_linear, repeat_disable;
 global uniform float g_con_sombra;
 const float TOPE = 1.3;                // los colores de los puntos se guardan divididos por esto
 
@@ -15,24 +17,31 @@ const float TOPE = 1.3;                // los colores de los puntos se guardan d
 vec3 de_srgb(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 vec3 a_lineal(vec3 c) { return pow(c, vec3(2.2)) * TOPE; }
 
-float leer_sombra(vec2 uv, float z) {
-	vec3 t = floor((texture(g_sombra, uv).rgb - 0.2) / 0.8 * 31.0 + 0.5);   // ver sombra.gdshader
+float leer_sombra(vec3 c, float z) {
+	vec3 t = floor((c - 0.2) / 0.8 * 31.0 + 0.5);   // ver sombra.gdshader
 	return step(z, dot(t, vec3(1.0 / 32.0, 1.0 / 1024.0, 1.0 / 32768.0)));
+}
+
+// Cuánta luz llega (0 a 1), mezclando los cuatro puntos vecinos del mapa.
+float mirar_sombra(sampler2D mapa, float N, vec3 q) {
+	vec2 p = q.xy * N - 0.5;
+	vec2 f = fract(p);
+	ivec2 b = clamp(ivec2(floor(p)), ivec2(0), ivec2(int(N) - 2));
+	float z = q.z - 0.0012;
+	return mix(mix(leer_sombra(texelFetch(mapa, b, 0).rgb, z), leer_sombra(texelFetch(mapa, b + ivec2(1, 0), 0).rgb, z), f.x),
+		mix(leer_sombra(texelFetch(mapa, b + ivec2(0, 1), 0).rgb, z), leer_sombra(texelFetch(mapa, b + ivec2(1, 1), 0).rgb, z), f.x), f.y);
 }
 
 float sombra(vec3 w, vec3 n) {
 	if (g_con_sombra < 0.5) return 1.0;
-	vec4 q = g_sombra_m * vec4(w + n * 0.06, 1.0);
-	vec2 bd = abs(q.xy - 0.5) * 2.0;
+	vec4 pos = vec4(w + n * 0.06, 1.0);
+	vec3 g = (g_gente_m * pos).xyz;
+	vec2 bd = abs(g.xy - 0.5) * 2.0;
 	float borde = max(bd.x, bd.y);
 	if (borde > 0.99) return 1.0;
-	const float N = 1024.0;
-	vec2 p = q.xy * N - 0.5;
-	vec2 f = fract(p);
-	vec2 b = (floor(p) + 0.5) / N;
-	const float e = 1.0 / N;
-	float z = q.z - 0.0012;
-	float a = mix(mix(leer_sombra(b, z), leer_sombra(b + vec2(e, 0.0), z), f.x), mix(leer_sombra(b + vec2(0.0, e), z), leer_sombra(b + vec2(e, e), z), f.x), f.y);
+	float a = mirar_sombra(g_sombra, 1408.0, (g_sombra_m * pos).xyz);
+	// casi siempre no hay nadie cerca y basta una mirada: el mapa está en blanco
+	if (a > 0.0 && textureLod(g_gente, g.xy, 0.0).r < 0.999) a = min(a, mirar_sombra(g_gente, 1024.0, g));
 	return mix(a, 1.0, smoothstep(0.8, 1.0, borde));
 }
 
