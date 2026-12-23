@@ -11,8 +11,10 @@ function techoAdd(b){for(let i=Math.floor((b.x0-1)/20);i<=Math.floor((b.x1+1)/20
 /* caja con techo a dos aguas: h = alto del muro, th = alto del techo, eje = hacia dónde corre la cumbrera */
 const cajaT=(x,z,w,d,h,th=0,eje='x',ry=0)=>{const c=Math.cos(ry),s=Math.sin(ry),X=(Math.abs(c)*w+Math.abs(s)*d)/2,Z=(Math.abs(s)*w+Math.abs(c)*d)/2,b={x0:x-X,x1:x+X,z0:z-Z,z1:z+Z,x,z,w,d,h,th,eje,c,s};techoAdd(b);return b;};
 for(const h of HOUSES){const g=Math.abs(Math.sin(h.ry));if(g>.01&&g<.99)continue;/* las casas giradas de La Chimba siguen como obstáculo redondo */const v=g>.5;cajaT(h.x,h.z,v?h.d:h.w,v?h.w:h.d,h.h,h.th,v?'z':'x');}
-cajaT(-57,0,34,40,15,6,'z');cajaT(-39,0,3,44,22);cajaT(-42,-14,8,8,30);cajaT(-42,14,8,8,26);                    // Catedral
-cajaT(0,-64,46,30,11,4);cajaT(0,-40.8,46,4,5.8);cajaT(0,-54,7.6,7.6,19.8);                                     // Real Audiencia y Cabildo
+for(const h of HOUSES)if(h.moj!==undefined){const c=Math.cos(h.ry),s=Math.sin(h.ry),b=h.d/2-1.4;cajaT(h.x+c*h.moj+s*b,h.z-s*h.moj+c*b,Math.abs(c)>.5?3.9:2.8,Math.abs(c)>.5?2.8:3.9,h.h+.22,1.05,Math.abs(c)>.5?'z':'x');}   // mojinetes de los portones
+cajaT(-39.6,0,3,44,14.4);cajaT(-39.4,0,2.8,13.6,17,2.5,'x');cajaT(-43.3,-14.5,6.2,6.2,20,3);cajaT(-61.2,0,39.5,16,16.2,4);cajaT(-61.2,-14.6,39.5,13.2,10.4,2.3);cajaT(-61.2,14.6,39.5,13.2,10.4,2.3);   // Catedral
+cajaT(-17.5,-43.7,11,11,8.2,2.4);cajaT(-3,-43.7,18,11,10.7);cajaT(-3,-43.9,17.4,8.6,10.7,2.1);cajaT(-3,-38.1,18,.6,11.8);cajaT(-3,-40.9,4.8,4.8,18);cajaT(14.5,-43.7,17,11,9.4,2.4);   // palacio, Real Audiencia y Cabildo
+cajaT(-18.75,-60.1,8.5,21.8,5.6,2,'z');cajaT(18.75,-60.1,8.5,21.8,5.6,2,'z');cajaT(0,-77,46,12,5.6,2.4);cajaT(60,39.3,5,5.4,8.4,2.4,'z');   // patios de atrás y portada de la Casa Colorada
 cajaT(-120,48,30,22,12,4);cajaT(-180,180,45,45,14.2);cajaT(-180,202.6,14,2,15.5,3.5);                          // Consulado y Moneda
 for(const [x,z,s] of [[60,-113.5,1],[60,66.5,1],[60,126.5,1],[30,272,-1]]){cajaT(x,z,14,30,12,5,'z');cajaT(x,z+15.5*s,16,2,15,4);cajaT(x-9*s,z+13*s,7,7,25);}   // iglesias
 /* Valparaíso: casas de los cerros (giradas y con base en la ladera), bodegas, La Matriz, castillo y barcos */

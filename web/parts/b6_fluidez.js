@@ -32,7 +32,7 @@ function trozar(o,n){const g=o.geometry,p=g.attributes.position,ix=g.index;if(!i
   o.removeFromParent();return out;}
 const _monte=[];
 for(const zona in ZOBJ){juntarZona(zona);
-  ZOBJ[zona]=ZOBJ[zona].flatMap(o=>{if(!o.isMesh||o.isInstancedMesh)return[o];o.material=mate(o.material);return o.geometry.attributes.position.count>12000?trozar(o,5):[o];});
+  ZOBJ[zona]=ZOBJ[zona].flatMap(o=>{if(!o.isMesh||o.isInstancedMesh)return[o];o.material=mate(o.material);return !o.userData.entero&&o.geometry.attributes.position.count>12000?trozar(o,5):[o];});
   for(const o of ZOBJ[zona])if(o.isInstancedMesh)o.material=mate(o.material);}
 for(const o of [...scene.children])if(o.isMesh&&o.userData.keep&&o.geometry.attributes.position.count>3000)for(const m of trozar(o,4)){m.userData.keep=1;_monte.push(m);}   // cordillera
 /* cofres, fogones, fichas y objetos de misión: solo los que están cerca */

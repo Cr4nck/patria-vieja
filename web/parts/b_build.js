@@ -104,7 +104,9 @@ for(const i of BI)for(const j of BJ){const k=i+','+j,sp=SPECIAL[k];if(sp==='plaz
 // casas del lado sur de La Cañada y de La Chimba
 for(let x=-230;x<170;x+=11){if(Math.abs(x-30)<26)continue;   /* termina antes del cofre de (180,250) */ HOUSES.push({x,z:CANADA.z1+6,w:10,d:9,h:4.6,ry:0,c:PAL[(rnd()*8)|0]});RECTS.push([x-5,CANADA.z1+1.5,x+5,CANADA.z1+10.5]);}
 for(const [x,z] of [[-60,-300],[-48,-312],[10,-296],[25,-320],[-110,-292],[70,-305]]){HOUSES.push({x,z,w:10,d:8,h:4.4,ry:rnd()*.3,c:0xeadbbd});CIRC.push([x,z,5.5]);}
-/* las casas se dibujan en b4_entorno.js, según el barrio */
+/* lado sur de la Plaza y calle Compañía: en vez de casas, el Portal de Sierra Bella y la Casa Colorada (b7_edificios.js) */
+for(const h of HOUSES)if(Math.abs(h.z-41.5)<.1){if(Math.abs(h.x)<HB)h.esp={h:5.4,th:2.3};else if(Math.abs(h.x-60)<10)h.esp={h:8.6,th:2.4};}
+/* cada casa recibe su barrio en b4_entorno.js y se dibuja en b7_edificios.js */
 
 /* ---------- Árboles ---------- */
 const TREES=[],NARANJAS=[];
@@ -144,27 +146,8 @@ function church(x,z,ry,name,col=0xf1eadb){const g=new THREE.Group();g.position.s
   const cr=box(.25,2.2,.25,M.iron,-9,35,13,g);box(1.4,.25,.25,M.iron,-9,36.2,13,g);
   LANDMARKS.push({x,z,name});return g;}
 (function landmarks(){
-  // Catedral (en construcción, mira a la Plaza)
-  {const g=new THREE.Group();g.position.set(-61,0,0);scene.add(g);const sm=M.stone;
-    box(34,15,40,sm,4,0,0,g);gable(40.5,6,35,M.roof,4,15,0,g,Math.PI/2);
-    box(3,22,44,sm,22,0,0,g);for(const zz of [-14,14]){box(8,26,8,sm,19,0,zz,g);}
-    box(7.6,4,7.6,M.stoneP,19,26,-14,g);pyramid(7,6,M.roof,19,30,-14,g);
-    for(let k=0;k<5;k++){box(.25,30,.25,M.wood,15+k*2,0,10,g);box(.25,30,.25,M.wood,15+k*2,0,18,g);}
-    for(let y=4;y<30;y+=5){box(9,.2,.25,M.wood,19,y,10,g);box(9,.2,.25,M.wood,19,y,18,g);box(.25,.2,8,M.wood,15,y,14,g);box(.25,.2,8,M.wood,23,y,14,g);}
-    box(2,10,7,M.dark,23.2,0,0,g);const arch=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,2,16,1,false,0,Math.PI),M.dark);arch.rotation.z=Math.PI/2;arch.rotation.y=Math.PI/2;arch.position.set(23.2,10,0);g.add(arch);
-    for(const zz of [-7,-4.5,4.5,7])cyl(.7,.7,12,M.stoneP,23.6,0,zz,g);
-    box(1,4,3,M.stoneP,24,15,0,g);
-    LANDMARKS.push({x:-40,z:0,name:'Catedral (en construcción)'});}
-  // Real Audiencia, Cabildo y Palacio (lado norte de la Plaza)
-  {const g=new THREE.Group();g.position.set(0,0,-60);scene.add(g);
-    box(46,11,30,M.white,0,0,-4,g);gable(46.6,4,31,M.roof,0,11,-4,g);
-    for(let k=0;k<12;k++){cyl(.55,.55,5,M.stoneP,-20.6+k*3.75,0,19.2,g);}box(46,.8,4,M.white,0,5,19.2,g);
-    for(let k=0;k<11;k++){box(1.6,2.4,.3,M.dark,-18.8+k*3.75,6.8,11.2,g);box(2.4,.3,1,M.wood,-18.8+k*3.75,6.6,11.6,g);}
-    box(7,8,7,M.white,0,11,6,g);box(7.6,.8,7.6,M.stoneP,0,19,6,g);pyramid(6.6,4,M.roof,0,19.8,6,g);
-    const clk=new THREE.Mesh(new THREE.CircleGeometry(1.6,24),new THREE.MeshStandardMaterial({color:0xf8f2e0,emissive:0x302818}));clk.position.set(0,15.5,9.55);g.add(clk);
-    const hand=box(.18,1.3,.05,M.iron,0,14.9,9.6,g);
-    const flag=new THREE.Mesh(new THREE.PlaneGeometry(3,2),new THREE.MeshStandardMaterial({color:0xc8262f,side:THREE.DoubleSide}));flag.position.set(1.6,26,6);g.add(flag);cyl(.08,.08,6,M.iron,0,23.6,6,g);
-    LANDMARKS.push({x:-14,z:-42,name:'Real Audiencia'},{x:14,z:-42,name:'Cabildo'});}
+  // La Catedral, la Real Audiencia, el Cabildo, el Portal de Sierra Bella y la Casa Colorada se dibujan en b7_edificios.js
+  LANDMARKS.push({x:-40,z:0,name:'Catedral (en construcción)'},{x:-3,z:-42,name:'Real Audiencia'},{x:14.5,z:-42,name:'Cabildo'},{x:0,z:41,name:'Portal de Sierra Bella'},{x:60,z:41,name:'Casa Colorada'});
   // Consulado (calle Compañía)
   {const g=new THREE.Group();g.position.set(-120,0,48);scene.add(g);box(30,12,22,M.white,0,0,0,g);gable(30.6,4,23,M.roof,0,12,0,g);
     for(let k=0;k<6;k++)box(1.2,12,1,M.stoneP,-12.5+k*5,0,-11.3,g);gable(14,3.5,1.4,M.stoneP,0,12,-11.4,g);box(3,6,.4,M.wood,0,0,-11.4,g);
