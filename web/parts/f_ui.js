@@ -172,7 +172,7 @@ let curRegion=null,hudT=0,saveT=0;
 const camPos=new THREE.Vector3(),camTgt=new THREE.Vector3();
 function updCamera(dt){const tx=pl.x,ty=pl.y+1.45,tz=pl.z;dt=camFx(dt);camTgt.lerp(_p.set(tx,ty,tz),Math.min(1,dt*12));
   const cp=Math.cos(camS.pitch);let d=camS.dist;const dir=new THREE.Vector3(Math.sin(camS.yaw)*cp,Math.sin(camS.pitch),Math.cos(camS.yaw)*cp);
-  for(let s=.5;s<=d;s+=.5){const px=camTgt.x+dir.x*s,pz=camTgt.z+dir.z*s,py=camTgt.y+dir.y*s;if(zoneOf(px,pz)==='stgo'?py<suelo(px,pz)+.2||py<techo(px+dir.x*1.2,pz+dir.z*1.2):py<14&&blocked(px,pz,.1)&&!blocked(pl.x,pl.z,.1)){d=Math.max(1.6,s-.4);break;}}
+  for(let s=.5;s<=d;s+=.5){const px=camTgt.x+dir.x*s,pz=camTgt.z+dir.z*s,py=camTgt.y+dir.y*s;if(py<suelo(px,pz)+.2||py<techo(px+dir.x*1.2,pz+dir.z*1.2)||pz>1500&&RUKAS.some(k=>py<H(k.x,k.z)+k.r&&Math.hypot(px-k.x,(pz-k.z)*.74)<k.r+.2)){d=Math.max(1.6,s-.4);break;}}
   d=camDist(d,dt);  camera.position.copy(camTgt).addScaledVector(dir,d);const gh=H(camera.position.x,camera.position.z)+.5;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(camTgt);camTiembla();}
 let titleA=0;
 function loop(now){requestAnimationFrame(loop);const dt=ritmo(Math.min(.05,(now-(loop.last||now))/1000));loop.last=now;T+=dt;WIND.value=T;

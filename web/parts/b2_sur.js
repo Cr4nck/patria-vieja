@@ -15,7 +15,7 @@ function surH(x,z){const lz=z-SZ;
   const w=clamp((-x-140)/170,0,1);h+=w*w*(46+22*fbm(x*.01,z*.01));
   const dm=Math.hypot(x-MIRA.x,z-MIRA.z)/MIRA.r;if(dm<1){const t=1-dm;h=Math.max(h,MIRA.h*t*t*(3-2*t)+w*w*10);}
   h+=Math.pow(clamp((-lz-322)/60,0,1),2)*60+Math.pow(clamp((lz-235)/70,0,1),2)*55+Math.pow(clamp((x-245)/80,0,1),2)*50;
-  return Math.max(h,-.3);}
+  return conRoca(x,z,Math.max(h,-.3));}
 /* colisiones de la zona sur, en grilla para que sea rápido */
 const SGRID=new Map(),SRECT=[];
 function sAdd(x,z,r){const k0=Math.floor((x-r)/20),k1=Math.floor((x+r)/20),j0=Math.floor((z-r)/20),j1=Math.floor((z+r)/20);for(let i=k0;i<=k1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;if(!SGRID.has(k))SGRID.set(k,[]);SGRID.get(k).push([x,z,r]);}}
@@ -64,7 +64,7 @@ const SENDA=[[-30,SZ+150],[-50,SZ+160],[ARAUCO.x+18,ARAUCO.z-13]];   // camino a
 })();
 {const tex=new THREE.CanvasTexture(surCanvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
   const geo=new THREE.PlaneGeometry(SG,SG,LOW?140:200,LOW?140:200);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
-  for(let i=0;i<p.count;i++)p.setY(i,surH(p.getX(i)+SGC.x,p.getZ(i)+SGC.z));geo.computeVertexNormals();
+  for(let i=0;i<p.count;i++){const x=p.getX(i)+SGC.x,z=p.getZ(i)+SGC.z;p.setY(i,bajoRoca(x,z,surH(x,z)));}geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,withDetail(new THREE.MeshStandardMaterial({map:tex,roughness:.95}),200));m.position.set(SGC.x,0,SGC.z);m.receiveShadow=true;scene.add(m);
   const r=new THREE.Mesh(new THREE.PlaneGeometry(SG,SRIVER.z1-SRIVER.z0+4),waterMat);r.rotation.x=-Math.PI/2;r.position.set(0,-.25,(SRIVER.z0+SRIVER.z1)/2);scene.add(r);
   const l=new THREE.Mesh(new THREE.CircleGeometry(LAGUNA.r+1,40),waterMat);l.rotation.x=-Math.PI/2;l.position.set(LAGUNA.x,-.25,LAGUNA.z);scene.add(l);}
@@ -128,7 +128,7 @@ function surTick(dt){if(!inSur(pl.z)&&playing)return;for(const p of smokeP){p.t+
     const lm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.34,.36,5,6).translate(0,2.5,0),MS.log,logs.length);const o=new THREE.Object3D();
     logs.forEach(([x,z],i)=>{o.position.set(FUERTE.x+x,y-.2,FUERTE.z+z);o.scale.set(1,.85+rnd()*.3,1);o.updateMatrix();lm.setMatrixAt(i,o.matrix);});lm.castShadow=lm.receiveShadow=true;scene.add(lm);
     const fx=FUERTE.x,fz=FUERTE.z,h=S2/2;SRECT.push([fx-h-.5,fz-h-.5,fx+h+.5,fz-h+.5],[fx-h-.5,fz-h,fx-h+.5,fz+h],[fx+h-.5,fz-h,fx+h+.5,fz+h],[fx-h,fz+h-.5,fx-3,fz+h+.5],[fx+3,fz+h-.5,fx+h,fz+h+.5]);
-    const tw=new THREE.Group();tw.position.set(fx+h-3,y,fz+h-3);scene.add(tw);for(const [a,b] of [[-2,-2],[2,-2],[-2,2],[2,2]])cyl(.25,.25,8,MS.log,a,0,b,tw,6);box(5.4,.4,5.4,MS.darkwood,0,7,0,tw);gable(6,2.2,6,M.roof,0,8.6,0,tw);
+    const tw=new THREE.Group();tw.position.set(fx+h-3,y,fz+h-3);scene.add(tw);for(const [a,b] of [[-2,-2],[2,-2],[-2,2],[2,2]])cyl(.25,.25,8,MS.log,a,0,b,tw,6);box(4.2,7,4.2,MS.log,0,0,0,tw);box(5.4,.4,5.4,MS.darkwood,0,7,0,tw);gable(6,2.2,6,M.roof,0,8.6,0,tw);
     for(const [a,b] of [[-2.6,0],[2.6,0],[0,-2.6],[0,2.6]])box(a?.2:5.2,1,a?5.2:.2,MS.log,a,7.4,b,tw);
     const flag=makeFlag('realistas');flag.position.set(fx+h-3,y+9.6,fz+h-3);scene.add(flag);
     const hut=new THREE.Group();hut.position.set(fx-6,y,fz-6);scene.add(hut);box(14,4,9,M.white,0,0,0,hut);gable(14.6,2.4,9.8,M.roof,0,4,0,hut);box(2,2.6,.3,M.wood,0,0,4.6,hut);
@@ -183,7 +183,7 @@ const STREES=[];
     const forest=clamp((-x-120)/80,0,1)+clamp((Math.abs(z-SZ+40)-250)/40,0,1)+clamp((x-230)/40,0,1)+(Math.hypot(x-MIRA.x,z-MIRA.z)<MIRA.r?.6:0)+.08;
     if(rnd()>forest)continue;if(!ok(x,z))continue;
     const kind=h>16||Math.hypot(x-MIRA.x,z-MIRA.z)<MIRA.r?(rnd()<.65?'araucaria':'coigue'):(rnd()<.6?'coigue':rnd()<.6?'canelo':'maqui');
-    STREES.push({x,z,kind,s:.85+rnd()*.5});k++;}
+    const t={x,z,kind,s:.85+rnd()*.5};k++;if(!enRoca(x,z))STREES.push(t);}
   for(let i=0;i<12;i++){const a=rnd()*6.28,d=5+rnd()*6;STREES.push({x:REWE.x+Math.cos(a)*d,z:REWE.z+Math.sin(a)*d,kind:'canelo',s:.8+rnd()*.3});}
   for(let i=0;i<10;i++){const a=rnd()*6.28;STREES.push({x:LAGUNA.x+Math.cos(a)*(LAGUNA.r+7),z:LAGUNA.z+Math.sin(a)*(LAGUNA.r+7),kind:rnd()<.5?'canelo':'coigue',s:1+rnd()*.3});}
   for(let i=0;i<8;i++){const a=i/8*6.28;STREES.push({x:MIRA.x+Math.cos(a)*14,z:MIRA.z+Math.sin(a)*14,kind:'araucaria',s:1.1+rnd()*.3});}
@@ -199,6 +199,7 @@ function carreta(x,z,ry){const g=new THREE.Group();g.position.set(x,H(x,z),z);g.
   const pole=box(.15,.15,3,M.wood,0,1,-3.2,g);
   if(z>1500)sAdd(x,z,2.6);else CIRC.push([x,z,2.6]);return g;}
 carreta(32,SZ-304,.3);
+for(const q of ROCAS)if(q.z>1500)mallaRoca(q);
 for(const o of scene.children.slice(_zs1))ZOBJ.sur.push(o);
 ZOBJ.stgo.push(carreta(-108,233,Math.PI/2));
 showZone('stgo');

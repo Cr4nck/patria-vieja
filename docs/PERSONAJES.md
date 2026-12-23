@@ -92,6 +92,7 @@ Una animación que no esté en `BRAZOS_EN` se ve tal como viene.
 Las láminas y textos resumen el libro «4 siglos de Uniformes en Chile» (Alberto y Antonio Márquez, 1977), leído en [este blog](https://historiacuentosyotrashierbas.blogspot.com/2017/05/uniformes-de-chile-los-soldados-de-la.html) y en el [álbum «Chilenos con uniforme»](https://www.flickr.com/photos/stgonostalgico/albums/72157633482972154). Son referencia: no se copian imágenes al juego.
 
 - **Dragones de la Frontera** (`Dragón`, centinelas, Ruiz, jefe de la frontera): casaca y calzón azules, cuello, vueltas y forro rojos, botas altas negras. Es la ordenanza de 1778, que seguía vigente en 1810.
+- **Jugador realista** (casaca y coraza, `UNIF_R` en `c9_elegibles.js`): los mismos colores que los dragones, con chacó o bonete rojos en vez de bicornio, para que no se confunda con los rivales. Esos gorros no tienen fuente para 1810. La ropa de civil sigue en rojo, el color del bando.
 - **Granaderos de Chile, 1810** (jefe patriota y gorra `birretina`): azul oscuro con rojo, calzón blanco, gorra alta azul con vuelta lacre y granada dorada.
 - **Tomás de Figueroa**: según su retrato, casaca azul noche, chupa y vueltas rojas, charreteras de plata, pelo empolvado y sin barba.
 - **Sin fuente**: fajines, plumas, bicornio de los dragones (la lámina de 1778 muestra tricornio), alabardas y escudos.
