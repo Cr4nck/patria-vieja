@@ -7,8 +7,10 @@ const BASE_L={/* cara inicial por bando y género */
   criollo_f:{piel:0xeeba92,pelo:0x46302a,ojos:0x5a3820,h:'trenza_lado',cara:{r:0,j:1,q:1,n:0,m:4}},
   mapuche_m:{piel:0xd69a6c,pelo:0x2c2426,ojos:0x3c2214,h:'melena_suelta',cara:{r:0,j:0,q:1,n:0,m:4}},
   mapuche_f:{piel:0xd4966a,pelo:0x2c2426,ojos:0x3c2214,h:'trenzas_largas',cara:{r:0,j:0,q:1,n:0,m:4}}};
-const baseL=(fac,gen)=>BASE_L[(fac==='mapuche'?'mapuche_':'criollo_')+(gen==='f'?'f':'m')];
-const natL=(fac,gen)=>{const B=baseL(fac,gen);return{piel:B.piel,pelo:B.pelo,ojos:B.ojos};};
+/* personajes listos: cara, pelo y ropa propios; van en S.ap.x */
+const LISTOS=[0,{n:'Arquero sonriente',d:'Alegre y de buena puntería. Un homenaje.',cls:'cazador',gen:'m',piel:0xdca077,pelo:0x231d20,ojos:0x3a2114,h:'chasquilla',cara:{r:1,j:0,q:1,n:2,m:5,ms:1.18}}];
+const baseL=(fac,gen,x)=>gen!=='f'&&LISTOS[x]||BASE_L[(fac==='mapuche'?'mapuche_':'criollo_')+(gen==='f'?'f':'m')];
+const natL=(fac,gen,x)=>{const B=baseL(fac,gen,x);return{piel:B.piel,pelo:B.pelo,ojos:B.ojos};};
 const tono=(c,k)=>k>0?new THREE.Color(c).lerp(new THREE.Color(0xffffff),k).getHex():new THREE.Color(c).multiplyScalar(1+k).getHex();
 /* ropa de partida según los dibujos; si se elige un color de ropa, se usa la versión con chaleco, corpiño o ikülla de ese color */
 function ropaInicial(fac,cls,gen){const f=gen==='f',R=fac==='realistas',LINO=0xf1e6cd,LINO2=0xfbf4e2,CU=0x8a5a38,CU2=0x5a3626,W=[['piel',{brazo:f?0:1,pierna:!f}]];
@@ -17,7 +19,9 @@ function ropaInicial(fac,cls,gen){const f=gen==='f',R=fac==='realistas',LINO=0xf
   else if(f)W.push(['camisa_lino',{c:LINO,c2:LINO2,manga:'puno',cuello:'bajo'}],['falda_larga',{c:0x8a5c40}],['faja_ancha',{c:R?0xd9982e:0x2f6fb5}],['botin_cordon',{c:0x8a5230,c2:0x3e241a}]);
   else W.push(['camisa_lino',{c:LINO,c2:LINO2}],['pantalon_suelto',{c:0x7d5c42,c2:0x694a34}],['faja_ancha',{c:R?0xd9982e:0xc8353c}],['ojota_tiras',{c:CU,c2:CU2}]);
   if(cls==='hierbatero')W.push(['canasto',{e:fac==='mapuche'?.075:.04}]);return W;}
-function ropaL(fac,cls,gen,arma,tela){if(arma==='ropa'&&!tela)return ropaInicial(fac,cls,gen);const R=fac==='realistas',M=fac==='mapuche',f=gen==='f',mil=arma==='casaca'||arma==='coraza',LINO=0xf3ead6,LINO2=0xfffaf0,CU=0x5a3626,CU2=0x8c5a38;
+/* arquero homenaje: camisa oscura, coleto de cuero, muñequera de arquero y faja del color del bando */
+const ropaArquero=(fac,cls)=>[['piel',{brazo:1,pierna:1}],['camisa',{c:0x39465a,c2:0x4a5a72,escote:1}],['pantalon_suelto',{c:0x7d5c42,c2:0x694a34}],['coleto',{c:0x9a6438,c2:0x6a4026}],['faja_ancha',{c:fac==='realistas'?0xd9982e:0xc8353c}],['munequera',{c:0x7a4a2c,c2:0x4a2a1c}],['botin_cordon',{c:0x7a4a2c,c2:0x3e241a}],...(cls==='hierbatero'?[['canasto',{e:.05}]]:[])];
+function ropaL(fac,cls,gen,arma,tela,x){if(arma==='ropa'&&!tela)return x&&gen!=='f'&&fac!=='mapuche'?ropaArquero(fac,cls):ropaInicial(fac,cls,gen);const R=fac==='realistas',M=fac==='mapuche',f=gen==='f',mil=arma==='casaca'||arma==='coraza',LINO=0xf3ead6,LINO2=0xfffaf0,CU=0x5a3626,CU2=0x8c5a38;
   if(M){const c=tela||{guerrero:0x2f6f9f,cazador:0xb5344a,hierbatero:0x4f8a4a}[cls],W=[];
     if(f){W.push(['piel',{brazo:2}],['kupam',{c:0x33303c,borde:c}]);if(arma==='poncho')W.push(['poncho',{c,c2:0x33303c,dibujo:'cruces',largo:.85}]);else if(arma==='ropa')W.push(['ikulla',{c,borde:0xf0c95a}]);
       if(arma==='cuero'||arma==='casaca')W.push(['coleto',{c:0x9a6a40,c2:0x6a4428}]);if(arma==='coraza')W.push(['coraza',{c:0x7a4e30,borde:0xc9d2da}]);W.push(['plata',{}],['calzado',{c:CU,c2:CU2,tipo:'ojota'}]);}
@@ -34,16 +38,16 @@ function ropaL(fac,cls,gen,arma,tela){if(arma==='ropa'&&!tela)return ropaInicial
   if(arma==='poncho')W.push(['poncho',{c,c2:o,dibujo:'listas'}]);if(arma==='cuero')W.splice(W.length-(cls==='hierbatero'?2:1),0,['coleto',{c:0x9a6438,c2:0x6a4026}]);
   if(mil){W.push(['casaca',{c,vivos:R?0xf0c04a:0xd8433c,charreteras:cls==='guerrero'?0xe6b548:0}]);W.push(arma==='coraza'?['coraza',{c:0xb9c7d2,borde:0xe6b548}]:['correaje',{}],['cinturon',{c:0x34282a,e:arma==='coraza'?.05:.03}]);}
   if(cls==='hierbatero')W.push(['canasto',{e:arma==='coraza'?.075:mil||arma==='cuero'?.04:.03}]);return W;}
-function gorroL(fac,cls,gen,arma,g,tela,h){const R=fac==='realistas',M=fac==='mapuche',f=gen==='f',mil=arma==='casaca'||arma==='coraza',c=tela||(R?0xb8323e:0x2f6fb5),c2=R?0xf0c04a:0xf0c95a,op=(M?GORRAS.mapuche:GORRAS.criollo)[g][0];
-  const an={lado:1.06,melena:1.06,melena_suelta:1.14,parado:1,trenzas:1.02,trenzas_largas:1.05,corto:1.08,rulos:1.12}[h]||1.02;
+function gorroL(fac,cls,gen,arma,g,tela,h,x){const R=fac==='realistas',M=fac==='mapuche',f=gen==='f',mil=arma==='casaca'||arma==='coraza',c=tela||(R?0xb8323e:0x2f6fb5),c2=R?0xf0c04a:0xf0c95a,op=(M?GORRAS.mapuche:GORRAS.criollo)[g][0];
+  const an={lado:1.06,melena:1.06,melena_suelta:1.14,parado:1,chasquilla:1.17,trenzas:1.02,trenzas_largas:1.05,corto:1.08,rulos:1.12}[h]||1.02;
   if(M)return op==='nada'?null:{gorro:op==='trariplata'||!op&&f?'trarilonko_plata':tela?'trarilonko':'trarilonko_tejido',ancho:an};
   if(op==='nada')return null;if(op)return{gorro:op,c,c2,esc:ESC[fac]};
   if(mil&&cls==='guerrero')return{gorro:R?'chaco':'birretina',c,c2:ORO,esc:ESC[fac],pluma:R?0xf0c04a:0xf6f2ea,pluma2:R?0xd22c34:0x4a86ea};
-  return cls==='cazador'&&!f&&(arma!=='ropa'||tela)?{gorro:'bonete',c,c2,esc:ESC[fac]}:null;}
+  return cls==='cazador'&&!f&&!x&&(arma!=='ropa'||tela)?{gorro:'bonete',c,c2,esc:ESC[fac]}:null;}
 /* dato completo de un personaje elegible */
-function lisoDe(fac,cls,gen,arma,ap){ap=limpiaAp(ap);const B=baseL(fac,gen),cara={v:1,piel:ap.p?PIELES[ap.p]:B.piel,ojos:ap.o?OJOS[ap.o]:B.ojos,d:ap.d};for(const k of ['r','j','q','n','m'])cara[k]=ap[k]?ap[k]:B.cara[k]||0;
+function lisoDe(fac,cls,gen,arma,ap){ap=limpiaAp(ap);const B=baseL(fac,gen,ap.x),cara={v:1,piel:ap.p?PIELES[ap.p]:B.piel,ojos:ap.o?OJOS[ap.o]:B.ojos,d:ap.d};for(const k of ['r','j','q','n','m'])cara[k]=ap[k]?ap[k]:B.cara[k]||0;if(!ap.m&&B.cara.ms)cara.ms=B.cara.ms;
   if(gen!=='f'&&ap.b)cara.barba=BARBAS[ap.b][0];const tela=ap.t?TELAS[ap.t]:0,h=ap.h?PEINADOS[ap.h][0]:B.h;
-  const g=gorroL(fac,cls,gen,arma,ap.g,tela,h);return{cuerpo:{edad:'joven',mujer:gen==='f'?1:0},cara,pelo:{estilo:h,color:ap.c?PELOS[ap.c]:B.pelo,largo:0},gorro:g||undefined,ropa:ropaL(fac,cls,gen,arma,tela),aros:gen==='f'&&fac==='mapuche'?0xdfe5ea:0,chaway:1};}
+  const g=gorroL(fac,cls,gen,arma,ap.g,tela,h,ap.x);return{cuerpo:{edad:'joven',mujer:gen==='f'?1:0},cara,pelo:{estilo:h,color:ap.c?PELOS[ap.c]:B.pelo,largo:0},gorro:g||undefined,ropa:ropaL(fac,cls,gen,arma,tela,ap.x),aros:gen==='f'&&fac==='mapuche'?0xdfe5ea:0,chaway:1};}
 /* pasa el aspecto del jugador (arma y escudo ya elegidos en L) al estilo liso */
 const ANCHO_L=[1,.9,1.16];
 function elegible(L,fac,cls,gen,arma,ap){ap=limpiaAp(ap);const D=lisoDe(fac,cls,gen,arma,ap);D.cuerpo.ancho=ANCHO_L[ap.w];return{model:'Vecino',h:(gen==='f'?1.8:1.84)*ESTATURA[ap.e],weapon:L.weapon,fino:L.fino,shield:L.shield,noCape:true,liso:D};}
