@@ -94,8 +94,8 @@ function canLearn(br,i){const n=br.nodes[i],h=heroM();if((S.tree||[]).includes(n
 /* cuántos puntos se pueden gastar ahora mismo (0 si ninguna habilidad está al alcance todavía) */
 function porAprender(){return S.cls&&heroM()&&(TREE[S.cls]||[]).some(br=>br.nodes.some((n,i)=>canLearn(br,i)))?treePts():0;}
 /* aviso sobre la barra de habilidades mientras quede algún punto por usar */
-function updPuntos(){let el=$('ptsB');if(!el){el=document.createElement('button');el.id='ptsB';el.type='button';el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(playing&&!paused)openTree();});$('hud').append(el);}
-  const n=porAprender(),k=n?n+BIND.tree:'';if(el.dataset.k===k)return;el.dataset.k=k;el.classList.toggle('hide',!n);if(n)el.innerHTML=`<i>⬆</i>${n===1?'Tienes 1 punto':`Tienes ${n} puntos`} para mejorar${isTouch?'':` <kbd>${esc(keyName(BIND.tree))}</kbd>`}`;}
+function updPuntos(){let el=$('ptsB');if(!el){el=document.createElement('button');el.id='ptsB';el.type='button';el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(playing&&!paused)openTree();});$(isTouch?'topr':'hud').prepend(el);}
+  const n=porAprender(),k=n?n+BIND.tree:'';if(el.dataset.k===k)return;el.dataset.k=k;el.classList.toggle('hide',!n);if(n)el.innerHTML=isTouch?`<i>⬆</i>${n}<span>&nbsp;punto${n===1?'':'s'}</span>`:`<i>⬆</i>${n===1?'Tienes 1 punto':`Tienes ${n} puntos`} para mejorar <kbd>${esc(keyName(BIND.tree))}</kbd>`;}
 function openTree(){if(!playing)return;paused=true;if(document.pointerLockElement)document.exitPointerLock();S.tree=S.tree||[];drawTree();$('treeP').classList.remove('hide');}
 function drawTree(){const h=heroM(),pts=treePts();const cn=CLASSES[S.cls].n[S.fac][S.gen==='f'?1:0];const B=BLOCKS[S.cls];
   $('trS').innerHTML=`${esc(S.name)} · ${esc(cn)} · Nivel ${h?h.lvl:1} · <b style="color:#f6d98a">${pts} punto${pts===1?'':'s'} libre${pts===1?'':'s'}</b>`;

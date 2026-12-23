@@ -19,7 +19,7 @@ function mpOther(peer,p){let o=MP.others.get(peer);const key=p.f+p.c+p.g+JSON.st
   const fresh=p.s>=0&&Date.now()-p.st<6000;o.el.querySelector('.mk').textContent=fresh?SAYS[p.s]:'';o.el.classList.toggle('talk',fresh);
   if(fresh&&o.lastSay!==p.st){o.lastSay=p.st;tone(980,.06,'triangle',.03);}}
 function mpRemove(peer){const o=MP.others.get(peer);if(!o)return;if(o.gl)scene.remove(o.gl);o.c.dispose();o.el.remove();MP.others.delete(peer);}
-function mpBadge(){const n=MP.others.size;$('pOn').textContent=n?`👥 ${n+1} en línea`:'👥 Solo tú';$('pOn').classList.toggle('on',n>0);}
+function mpBadge(){const n=MP.others.size;$('pOn').textContent=n?`👥 ${n+1}${isTouch?'':' en línea'}`:'👥 Solo tú';$('pOn').classList.toggle('on',n>0);}
 /* Fuera de Claude (GitHub Pages) se usa el servidor de salas en Cloudflare con la misma forma que "room".
    La dirección la escribe GitHub Actions al publicar. La sala se elige en la portada o con ?sala=codigo en el link. */
 const PV_SERVIDOR='__PV_SERVIDOR__';
