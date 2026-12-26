@@ -183,7 +183,7 @@ tapBtn('bDash',()=>{dodge();keys.__run=true;});$('bDash').addEventListener('poin
 function nearestFoe(r){let best=null,bd=r;for(const f of foes){if(f.state==='down')continue;const d=Math.hypot(f.x-pl.x,f.z-pl.z);if(d<bd){bd=d;best=f;}}return best;}
 function faceFoe(r=6){const f=nearestFoe(r);if(f)pl.face=Math.atan2(f.x-pl.x,f.z-pl.z);return f;}
 function meleeHit(r,cone,mult,st=0){let hit=false;for(const f of foes){if(f.state==='down'||Math.abs(f.c.g.position.y-pl.y)>3.2)continue;const dx=f.x-pl.x,dz=f.z-pl.z,d=Math.hypot(dx,dz);if(d>r)continue;let a=Math.atan2(dx,dz)-pl.face;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>cone&&d>1.2)continue;damageFoe(f,mult,st&&rnd()<st?1.4:0);chispaSable(f.x,f.z,f.c.g.position.y+1.25,mult>1.3?1.35:1);hit=true;}if(hit)SFX.hit();return hit;}
-function areaHit(x,z,r,mult,stun=0){let n=0;for(const f of foes){if(f.state==='down')continue;if(Math.hypot(f.x-x,f.z-z)<=r){damageFoe(f,mult,stun);n++;}}if(n)SFX.hit();return n;}
+function areaHit(x,z,r,mult,stun=0){let n=0;for(const f of foes){if(f.state==='down')continue;if(Math.hypot(f.x-x,f.z-z)<=r){damageFoe(f,mult,stun);if(r<5&&mult>=1&&n<3)chispaSable(f.x,f.z,f.c.g.position.y+1.25);n++;}}if(n)SFX.hit();return n;}
 const shots=[];
 const tipoTiro=K=>K.sling?'honda':K.bolas?'bolas':'arco';
 function shoot(target,bolt){const K=KIT[activeM().id];const m=bolt?tiroNuevo(tipoTiro(K)):new THREE.Mesh(orbGeo,new THREE.MeshStandardMaterial({color:0xfff2b0,emissive:0xffc040,emissiveIntensity:3}));m.position.set(pl.x+Math.sin(pl.face)*.6,pl.y+1.3,pl.z+Math.cos(pl.face)*.6);scene.add(m);
@@ -257,7 +257,7 @@ function updFoes(dt){const cam=camera.position;for(let i=foes.length-1;i>=0;i--)
     else if(dpl>(f.boss?2.8:f.elite?2.4:1.9)){stepFoe(f,(pl.x-f.x)/dpl,(pl.z-f.z)/dpl,(f.boss?3.9:3.4)*D.sp*(isBoss(f)&&f.hp<f.max*.4?1.3:1)*dt);if(c.lock<=0)c.play('Running_A');}
     else if(f.t<=0){f.state='wind';f.t=1.1*D.wind;f.face=Math.atan2(pl.x-f.x,pl.z-f.z);f.wind=ring(f.x,f.z,0xff5a4a,2.3,.75);if(c.lock<=0)c.play('Idle');}
     else if(c.lock<=0)c.play('Idle');}
-  else if(f.state==='slam'){if(f.t<=0){f.wind=null;c.play('2H_Melee_Attack_Spin',{once:true,speed:1.3});ring(f.x,f.z,0xffb060,6.5,.5);burst(f.x,H(f.x,f.z)+.3,f.z,0xd8c8a8,24,6,.7,1.5);tone(90,.4,'sawtooth',.07,-40);if(Math.hypot(f.x-pl.x,f.z-pl.z)<6)hurtPlayer(Math.round((10+f.lvl*5)*D.dmg*(isBoss(f)?BK().dmg:1)*(.9+rnd()*.2)),f.x,f.z);f.state='chase';f.t=1.2*D.cd;}}
+  else if(f.state==='slam'){if(f.t<=0){f.wind=null;c.play('2H_Melee_Attack_Spin',{once:true,speed:1.3});ring(f.x,f.z,0xffb060,6.5,.5);if(!golpeTierra(f.x,f.z,1.5))burst(f.x,H(f.x,f.z)+.3,f.z,0xd8c8a8,24,6,.7,1.5);tone(90,.4,'sawtooth',.07,-40);if(Math.hypot(f.x-pl.x,f.z-pl.z)<6)hurtPlayer(Math.round((10+f.lvl*5)*D.dmg*(isBoss(f)?BK().dmg:1)*(.9+rnd()*.2)),f.x,f.z);f.state='chase';f.t=1.2*D.cd;}}
   else if(f.state==='aim'){f.face=Math.atan2(pl.x-f.x,pl.z-f.z);if(f.t<=0){foeThrow(f,Math.round((5+f.lvl*3.2)*D.dmg*(.9+rnd()*.2)));f.state='chase';f.t=(1.5+rnd()*1.1)*D.cd;}}
   else if(f.state==='wind'){if(f.t<=.35&&!f.swung){f.swung=true;c.play('1H_Melee_Attack_Chop',{once:true,speed:1.3});}
     if(f.t<=0){f.swung=false;if(Math.hypot(f.x-pl.x,f.z-pl.z)<(f.boss?3.6:2.5)){let a=Math.atan2(pl.x-f.x,pl.z-f.z)-f.face;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)<1.3)hurtPlayer(Math.round((7+f.lvl*4)*(f.boss?1.3:f.elite?1.25:1)*(isBoss(f)?BK().dmg:1)*D.dmg*(.9+rnd()*.2)),f.x,f.z);}

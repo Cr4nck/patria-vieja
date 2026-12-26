@@ -89,7 +89,7 @@ function galopeTick(dt){const va=YB.n===4&&DU.activa;
   for(const c of GALOPE){if(!va){c.g.visible=false;c.z=null;efectoFin(c.e);c.e=null;continue;}if(parado())continue;
     if(c.z===null)c.z=pl.z+6+c.i*9;c.z-=(10.5+c.i*.7)*dt;
     if(c.z<pl.z-48||c.z<-30){c.z=pl.z+16+rnd()*14;efectoFin(c.e);c.e=null;}
-    const f=T*13+c.i*1.9;c.g.visible=true;c.g.position.set(c.x,Math.abs(Math.sin(f*.5))*.28,c.z);c.g.rotation.z=Math.sin(f)*.07;c.head.rotation.z=-.2-Math.sin(f)*.12;c.patas.forEach((p,k)=>{p.rotation.z=Math.sin(f+(k<2?0:2.2)+(k%2)*.6)*.85;});
+    c.g.visible=true;c.g.position.set(c.x,galopa(c,T*13+c.i*1.9),c.z);
     if(!c.e)c.e=efecto('polvo',c.x,.05,c.z+.9,{esc:1.7});else if(c.e.t<=0)c.e=null;else c.e.h.setLocation(c.x,.05,c.z+.9);}}
 
 /* ---------- Soldados del campamento ---------- */

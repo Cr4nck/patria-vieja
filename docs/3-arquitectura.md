@@ -81,7 +81,7 @@
 | `e_game.js` | Estado de la partida (`S`), bucle del juego, combate, historia, sonido. |
 | `e2_movimiento.js` | Movimiento libre: doble salto, trepar, techos (`cajaT`), planear, viento (`VIENTOS`) y vuelos de aros (`VUELOS`, uno por zona). |
 | `e3_habilidades.js` | Efectos de habilidades y ataques en movimiento. |
-| `e5_efectos.js` | Chispas de sable, humo de cañón, impacto y polvo de caballos con Effekseer: `efecto(nombre,x,y,z)`. Se baja al empezar a jugar. Si no está, si la calidad es Baja o si el equipo va lento, devuelve `null` y se ven los efectos de siempre: **quien la llame debe funcionar igual sin ella**. |
+| `e5_efectos.js` | Chispas de sable, humo de cañón, golpes en la tierra, cortina de humo y polvo con Effekseer; también las salvas del Castillo San José y de Talca y los caballos al galope del Wallmapu: `efecto(nombre,x,y,z)`. Se baja al empezar a jugar. Si no está, si la calidad es Baja o si el equipo va lento, devuelve `null` y se ven los efectos de siempre: **quien la llame debe funcionar igual sin ella**. |
 | `f_ui.js` | HUD, menús, guardado y ranuras. |
 | `f2_creador.js` | Creación de personaje e inventario con el personaje en grande. |
 | `f3_inicio.js` | Menú de inicio, ficha del jugador con medallas, personajes guardados y «Con amigos». |

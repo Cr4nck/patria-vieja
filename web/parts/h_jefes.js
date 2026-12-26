@@ -22,8 +22,8 @@ function bossStates(f,dt,dpl){const D=DF(),c=f.c,rage=f.hp<f.max*.4;
   if(f.state==='volley'){if(f.t<=0){const n=rage?7:5,a0=Math.atan2(pl.x-f.x,pl.z-f.z),dmg=Math.round((6+f.lvl*3.4)*D.dmg*BK().dmg);
       for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.2,r=Math.min(18,dpl)+(rnd()-.5)*2;foeThrowTo(f,f.x+Math.sin(a)*r,f.z+Math.cos(a)*r,dmg);}
       tone(380,.12,'triangle',.05,-200);f.state='chase';f.t=.9*D.cd;}return true;}
-  if(f.state==='chargeW'){if(f.t<=0){if(f.wind){scene.remove(f.wind);f.wind.geometry.dispose();f.wind=null;}f.state='charge';f.t=.62;c.play('Running_A',{speed:2});burst(f.x,H(f.x,f.z)+.3,f.z,0xd8c8a8,10,4,.5,1);}return true;}
-  if(f.state==='charge'){stepFoe(f,f.cdir[0],f.cdir[1],19*D.sp*dt);if(rnd()<.4)burst(f.x,H(f.x,f.z)+.2,f.z,0xd8c8a8,1,2,.4,.8);
+  if(f.state==='chargeW'){if(f.t<=0){if(f.wind){scene.remove(f.wind);f.wind.geometry.dispose();f.wind=null;}f.state='charge';f.t=.62;c.play('Running_A',{speed:2});f.pol=estela(f,38,1.7);burst(f.x,H(f.x,f.z)+.3,f.z,0xd8c8a8,f.pol?3:10,4,.5,1);}return true;}
+  if(f.state==='charge'){stepFoe(f,f.cdir[0],f.cdir[1],19*D.sp*dt);if(!f.pol&&rnd()<.4)burst(f.x,H(f.x,f.z)+.2,f.z,0xd8c8a8,1,2,.4,.8);
     if(!f.hitC&&Math.hypot(f.x-pl.x,f.z-pl.z)<2){f.hitC=true;hurtPlayer(Math.round((12+f.lvl*5)*D.dmg*BK().dmg),f.x,f.z);}
     if(f.t<=0){if(rage&&!f.again){f.again=true;const d=Math.hypot(pl.x-f.x,pl.z-f.z)||1;const dx=(pl.x-f.x)/d,dz=(pl.z-f.z)/d;f.state='chargeW';f.cdir=[dx,dz];f.face=Math.atan2(dx,dz);f.t=.55;f.hitC=false;f.wind=laneTele(f.x,f.z,dx,dz,13,2.6);}
       else{f.again=false;f.state='chase';f.t=1.1*D.cd;c.play('Idle');}}return true;}
