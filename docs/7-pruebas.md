@@ -60,6 +60,8 @@ cd web && python3 -m http.server 8000
 
 - **Edificios:** `bash pruebas/edificios/build.sh` arma en `pruebas/edificios/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`), con un botón para ir a 13 lugares de Santiago. No guarda partidas.
 
+- **Píxeles 3D:** `bash pruebas/pixel/build.sh` arma en `pruebas/pixel/sale/` una muestra del juego completo dibujado en píxeles, con cámara más alta, día y noche, fogatas y matorral de flor. `pixel.js` tiene el estilo y `prueba.js` el menú de la muestra. No cambia `web/`; en la muestra, «Pasear ahora» no guarda y «Jugar la historia» guarda aparte (`pvpix-`).
+
 ## Probar Godot
 
 - Abrir `godot/project.godot` con Godot 4.8 y apretar *Play*.
