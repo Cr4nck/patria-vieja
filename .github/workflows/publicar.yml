@@ -90,13 +90,13 @@ jobs:
 
       - name: Copiar versión web actual
         run: |
-          cp -r web/index.html web/privacidad.html web/reglas.html web/m web/portada.jpg build/
+          cp -r web/index.html web/privacidad.html web/reglas.html web/m web/efectos web/portada.jpg build/
           sed -i "s#__PV_SERVIDOR__#${{ needs.servidor.outputs.url }}#" build/index.html
           # aventura de prueba con amigos: /patria-vieja/amigos/
           bash pruebas/combate/build.sh amigos
           mkdir -p build/amigos
           cp pruebas/combate/sale/amigos/index.html build/amigos/
-          cp -r web/m build/amigos/
+          cp -r web/m web/efectos build/amigos/
           sed -i "s#__PV_SERVIDOR__#${{ needs.servidor.outputs.url }}#" build/amigos/index.html
           touch build/.nojekyll
 

@@ -75,9 +75,22 @@ function armaLugar(){if(YB.armado)return;YB.armado=true;COSAS.userData.noWarm=tr
 const C0={cielo:new THREE.Color(0x1c2c52),luna:new THREE.Color(0xa8c0ff),hemi:new THREE.Color(0x9fb6ee)},C1={cielo:new THREE.Color(0xf6c79a),luna:new THREE.Color(0xffe4c4),hemi:new THREE.Color(0xe6ecff)};
 const cielo=new THREE.Color();
 function luz(dt){YB.luz+=clamp(YB.luzA-YB.luz,-dt*.35,dt*.35);const k=YB.luz;cielo.lerpColors(C0.cielo,C1.cielo,k);scene.background=cielo;scene.fog.color.copy(cielo);scene.fog.near=lerp(20,55,k);scene.fog.far=lerp(78,330,k);sky.visible=false;
-  sun.color.lerpColors(C0.luna,C1.luna,k);sun.intensity=lerp(1.1,1.9,k);hemi.color.lerpColors(C0.hemi,C1.hemi,k);hemi.intensity=lerp(.95,1.05,k);matBrillo.opacity=lerp(.75,.15,k);
+  sun.color.lerpColors(C0.luna,C1.luna,k);sun.intensity=lerp(1.1,1.9,k);hemi.color.lerpColors(C0.hemi,C1.hemi,k);hemi.intensity=lerp(.95,1.05,k);matBrillo.opacity=lerp(.75,.15,k);EFE.luz=lerp(.42,1,k);
   estrellas.material.opacity=1-k;estrellas.position.copy(camera.position);for(const g of YB.gente)g.visible=k>.3;
   for(const f of FUEGOS){const s=1+Math.sin(T*9+f.ph)*.14;f.f.scale.set(s,1.1+Math.sin(T*13+f.ph)*.2,s);f.f2.scale.y=1+Math.sin(T*17+f.ph)*.25;}}
+
+/* ---------- La huida: los cañones truenan otra vez y los caballos sueltos escapan asustados (inventado, solo adorno) ---------- */
+let turnoCan=0;
+const _pe=peligro;peligro=function(...a){_pe(...a);if(a[8]!=='canon'||!YB.can.length)return;const c=YB.can[turnoCan++%2];if(T-(c.tiro||-9)<1.5)return;c.tiro=T;efecto('canon',c.x,1.2,c.z-1.9,{ang:Math.PI});tone(58,.35,'sawtooth',.05,-20);};
+/* corren por fuera del cerco: no chocan con nadie ni pegan */
+const GALOPE=[];
+function galopeTick(dt){const va=YB.n===4&&DU.activa;
+  if(va&&!GALOPE.length)for(let i=0;i<(LOW?2:4);i++){const c=caballo([0x6a3e22,0x3a2a22,0xb08050,0x8a8078][i]);c.g.rotation.y=Math.PI/2;if(LOW)c.g.traverse(o=>{o.castShadow=false;});c.x=AX+(i%2?19.3:-19.3);c.z=null;c.i=i;c.g.visible=false;COSAS.add(c.g);GALOPE.push(c);}
+  for(const c of GALOPE){if(!va){c.g.visible=false;c.z=null;efectoFin(c.e);c.e=null;continue;}if(parado())continue;
+    if(c.z===null)c.z=pl.z+6+c.i*9;c.z-=(10.5+c.i*.7)*dt;
+    if(c.z<pl.z-48||c.z<-30){c.z=pl.z+16+rnd()*14;efectoFin(c.e);c.e=null;}
+    const f=T*13+c.i*1.9;c.g.visible=true;c.g.position.set(c.x,Math.abs(Math.sin(f*.5))*.28,c.z);c.g.rotation.z=Math.sin(f)*.07;c.head.rotation.z=-.2-Math.sin(f)*.12;c.patas.forEach((p,k)=>{p.rotation.z=Math.sin(f+(k<2?0:2.2)+(k%2)*.6)*.85;});
+    if(!c.e)c.e=efecto('polvo',c.x,.05,c.z+.9,{esc:1.7});else if(c.e.t<=0)c.e=null;else c.e.h.setLocation(c.x,.05,c.z+.9);}}
 
 /* ---------- Soldados del campamento ---------- */
 const RE_=ESC.realistas,azul_=(o,x)=>soldadoL({weapon:'sword',h:1.86,cal:.8,...o},{c:0x2b4690,vivos:0xcf3036,solapa:0xcf3036,pelo:corto_(0x3a2a22),gorro:bicornioL(ESC.patriotas,0x4a86ea),...x});
@@ -144,7 +157,7 @@ alCaer=function(f,todos){sinVigia(f);if(YB.n===1&&todos)abre('Avanza hacia los c
 function revisaCan(){if(YB.n===2&&!YB.libre&&YB.can.every(c=>c.k>=1)&&!foes.some(f=>f.state!=='down'))abre('Los cañones son nuestros. Falta el capitán.');}
 function charla(id,name,role,l,cb){if(document.pointerLockElement){paused=true;document.exitPointerLock();}for(const k in keys)keys[k]=false;openDlg({name,role},l,()=>{captura();cb&&cb();});}
 function amanece(){DU.activa=false;YB.luzA=1;const v=DU.vez;setTimeout(()=>{if(v!==DU.vez)return;charla('b','Santiago Bueras','Capitán patriota',['¡Mira allá atrás! Está aclarando…','Creímos que era una avanzada. ¡Es el ejército realista completo, son miles!','Ya vieron que somos pocos. ¡Atrás todos, al Maule! ¡Yo les muestro el camino!'],()=>tramo(4,true));},3200);}
-function tickYB(dt){luz(dt);velaCarpas();if(!DU.activa||parado())return;const n=YB.n;
+function tickYB(dt){luz(dt);galopeTick(dt);velaCarpas();if(!DU.activa||parado())return;const n=YB.n;
   if(YB.meta)DU.guia=(n===4||YB.libre||n===0)&&!(n===0&&nearestFoe(7))?YB.meta:null;
   if(!ESPEJO&&n===0&&JUG().some(p=>p.z>42.5)){if(foes.some(f=>f.state!=='down'&&!f.vigia)){letrero('Primero ríndelos: te siguen.');return;}for(const f of [...foes]){sinVigia(f);if(f.state!=='down'){f.c.dispose();f.el.remove();foes.splice(foes.indexOf(f),1);}}tramo(1);return;}
   if(!ESPEJO&&YB.libre&&JUG().some(p=>p.z>TR[n+1].z0+2.5)){tramo(n+1);return;}

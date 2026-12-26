@@ -58,6 +58,8 @@ cd web && python3 -m http.server 8000
 
 - **Inicio y ficha:** `bash pruebas/interfaz/build.sh` arma en `pruebas/interfaz/sale/` el juego de esta rama con dos personajes de ejemplo para mirar el inicio, la ficha, los personajes y «Con amigos». No guarda partidas.
 
+- **Efectos de batalla:** `bash pruebas/efectos/build.sh` arma en `pruebas/efectos/sale/` la huida de Yerbas Buenas, con cuadros por segundo a la vista. No toca las partidas del juego.
+
 - **Edificios:** `bash pruebas/edificios/build.sh` arma en `pruebas/edificios/sale/` el juego de esta rama (`index.html`) y el publicado (`antes.html`), con un botón para ir a 13 lugares de Santiago. No guarda partidas.
 
 ## Probar Godot

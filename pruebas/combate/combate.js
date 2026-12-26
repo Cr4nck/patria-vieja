@@ -221,7 +221,7 @@ let turno=f=>f.boss||foes.filter(o=>o!==f&&['tajo','toma','embiste'].includes(o.
 let tapa=()=>false;const PELIGROS=[];
 function peligro(tipo,x,z,ang,a,b,t,dmg,quien){PELIGROS.push({v:aviso(tipo,x,z,ang,a,b,t),tipo,x,z,ang,a,b,t,dmg,quien});}
 function updPeligros(dt){for(let i=PELIGROS.length-1;i>=0;i--){const p=PELIGROS[i];p.t-=dt;if(p.t>0)continue;PELIGROS.splice(i,1);const dx=pl.x-p.x,dz=pl.z-p.z;let da;
-  if(p.tipo==='circulo'){da=Math.hypot(dx,dz)<p.a+.1;ring(p.x,p.z,0xffb060,p.a+.3,.45);burst(p.x,.3,p.z,0xc8a878,12,6,.7,1.3);tone(70,.3,'sawtooth',.05,-30);}
+  if(p.tipo==='circulo'){da=Math.hypot(dx,dz)<p.a+.1;ring(p.x,p.z,0xffb060,p.a+.3,.45);if(!(p.quien==='canon'&&efecto('impacto',p.x,.05,p.z)))burst(p.x,.3,p.z,0xc8a878,12,6,.7,1.3);tone(70,.3,'sawtooth',.05,-30);}
   else{const s=Math.sin(p.ang),c=Math.cos(p.ang),al=dx*s+dz*c;da=al>0&&al<p.a&&Math.abs(dx*c-dz*s)<p.b/2+.2;for(let k=1;k<6;k++)burst(p.x+s*p.a*k/6,.8,p.z+c*p.a*k/6,0xffe0a0,1,2,.3);tone(150,.15,'square',.04,-90);}
   if(da){DU.ultimo=p.quien;hurtPlayer(p.dmg,p.x,p.z);}}}
 const ONDAS=[],geoOnda=new THREE.CylinderGeometry(1,1,.55,56,1,true);
