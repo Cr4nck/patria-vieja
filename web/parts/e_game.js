@@ -57,7 +57,7 @@ const starGeo=new THREE.OctahedronGeometry(.12,0),orbGeo=new THREE.IcosahedronGe
 function burst(x,y,z,col=0xffe08a,n=10,spd=4,life=.6,size=1){for(let i=0;i<n;i++){const m=new THREE.Mesh(starGeo,glowMat(col));m.position.set(x,y,z);m.scale.setScalar(size*(.6+rnd()*.8));scene.add(m);
   const a=rnd()*6.28,b=rnd()*1.4-.2;FX.push({m,v:new THREE.Vector3(Math.cos(a)*Math.cos(b)*spd,Math.sin(b)*spd+1.5,Math.sin(a)*Math.cos(b)*spd),life,t:0,g:-6});}}
 function ring(x,z,col,r1,life=.5,y){const m=new THREE.Mesh(ringGeo,glowMat(col));m.position.set(x,(y??H(x,z))+.15,z);scene.add(m);FX.push({m,ring:r1,life,t:0});return m;}
-function updFX(dt){vfxTick(dt);for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;const k=f.t/f.life;
+function updFX(dt){vfxTick(dt);efectosTick(dt);for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;const k=f.t/f.life;
   if(f.v){f.v.y+=f.g*dt;f.m.position.addScaledVector(f.v,dt);f.m.rotation.x+=dt*6;f.m.rotation.y+=dt*5;}
   if(f.ring){const s=.3+f.ring*Math.sqrt(k);f.m.scale.set(s,1,s);}
   if(f.pop)f.m.scale.setScalar(f.pop*(.35+.65*Math.sqrt(k)));
@@ -182,7 +182,7 @@ tapBtn('bDash',()=>{dodge();keys.__run=true;});$('bDash').addEventListener('poin
 /* ---------- Combate ---------- */
 function nearestFoe(r){let best=null,bd=r;for(const f of foes){if(f.state==='down')continue;const d=Math.hypot(f.x-pl.x,f.z-pl.z);if(d<bd){bd=d;best=f;}}return best;}
 function faceFoe(r=6){const f=nearestFoe(r);if(f)pl.face=Math.atan2(f.x-pl.x,f.z-pl.z);return f;}
-function meleeHit(r,cone,mult,st=0){let hit=false;for(const f of foes){if(f.state==='down'||Math.abs(f.c.g.position.y-pl.y)>3.2)continue;const dx=f.x-pl.x,dz=f.z-pl.z,d=Math.hypot(dx,dz);if(d>r)continue;let a=Math.atan2(dx,dz)-pl.face;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>cone&&d>1.2)continue;damageFoe(f,mult,st&&rnd()<st?1.4:0);hit=true;}if(hit)SFX.hit();return hit;}
+function meleeHit(r,cone,mult,st=0){let hit=false;for(const f of foes){if(f.state==='down'||Math.abs(f.c.g.position.y-pl.y)>3.2)continue;const dx=f.x-pl.x,dz=f.z-pl.z,d=Math.hypot(dx,dz);if(d>r)continue;let a=Math.atan2(dx,dz)-pl.face;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>cone&&d>1.2)continue;damageFoe(f,mult,st&&rnd()<st?1.4:0);chispaSable(f.x,f.z,f.c.g.position.y+1.25,mult>1.3?1.35:1);hit=true;}if(hit)SFX.hit();return hit;}
 function areaHit(x,z,r,mult,stun=0){let n=0;for(const f of foes){if(f.state==='down')continue;if(Math.hypot(f.x-x,f.z-z)<=r){damageFoe(f,mult,stun);n++;}}if(n)SFX.hit();return n;}
 const shots=[];
 const tipoTiro=K=>K.sling?'honda':K.bolas?'bolas':'arco';

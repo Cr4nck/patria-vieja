@@ -58,7 +58,7 @@ function updBlock(dt){const m=activeM();const want=(held('block')||keys.__blk)&&
 function blockDmg(dmg,fx,fz){if(!blk.on||fx===undefined)return dmg;const b=blockInfo();
   if(b.front){let a=Math.atan2(fx-pl.x,fz-pl.z)-pl.face;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>1.3)return dmg;}
   pl.stam=Math.max(0,pl.stam-b.cost);
-  const att=nearestFoeTo(fx,fz);
+  const att=nearestFoeTo(fx,fz);if(att&&Math.hypot(att.x-pl.x,att.z-pl.z)<4)chispaSable(att.x,att.z,pl.y+1.3,1.2);
   if(b.parry&&blk.t<b.parry){if(att&&Math.hypot(att.x-pl.x,att.z-pl.z)<5)att.stun=Math.max(att.stun,att.boss?.5:1.6);popNum(pl.x,pl.y+2.3,pl.z,'¡Parada perfecta!','c');tone(1200,.08,'square',.04);tone(1600,.1,'triangle',.04);blk.contra=TS('contra')?3:0;burst(pl.x+Math.sin(pl.face),pl.y+1.2,pl.z+Math.cos(pl.face),0xffe08a,10,3,.4);return 0;}
   if(rnd()<TS('pavis')){popNum(pl.x,pl.y+2.3,pl.z,'¡Pavés!','c');tone(900,.08,'square',.04);return 0;}
   const out=Math.max(0,Math.round(dmg*(1-b.red)));

@@ -169,6 +169,7 @@ function introHTML(first){const F=FAC[S.fac],sd=SIDE[S.fac];const sur=S.fac==='m
 /* Créditos y licencias de lo que usa el juego (las licencias MIT piden mostrar el aviso de copyright) */
 function showCredits(){$('helpBox').innerHTML=`<h3>Créditos y licencias</h3>
 <p>Un juego de <b>Mambitos Studio by jivl</b>.</p>
+<p><b>Efectos de batalla:</b> <i>Effekseer</i>, © 2011 Effekseer Project. Licencia MIT.</p>
 <p><b>Personajes 3D:</b> <i>KayKit Adventurers</i>, de Kay Lousberg (kaylousberg.itch.io). Licencia CC0: de uso libre.</p>
 <p><b>Motor 3D:</b> Three.js, © 2010-2024 three.js authors. Licencia MIT.</p>
 <p><b>Imagen de portada:</b> creada con Claude (Anthropic) para Mambitos Studio.</p>

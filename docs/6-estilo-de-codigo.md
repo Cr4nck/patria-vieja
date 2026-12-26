@@ -12,7 +12,7 @@
      EXPANSIÓN: VALPARAÍSO, EL PUERTO DEL REINO (1810)
      ========================================================= */
   ```
-- **Sin librerías nuevas** salvo que Josi lo apruebe. El juego web usa solo Three.js; Godot no usa complementos.
+- **Sin librerías nuevas** salvo que Josi lo apruebe. El juego web usa solo Three.js y Effekseer (efectos de batalla); Godot no usa complementos.
 - **Sin archivos de recursos pesados** si se pueden generar con código (música, sonidos y edificios se generan con código).
 - Textos para el jugador: ver «Textos» en [2-diseno.md](2-diseno.md).
 
