@@ -4,6 +4,7 @@
 cd "$(dirname "$0")" && bash ../../web/build.sh && mkdir -p sale/m
 cp ../../web/m/{Knight,Barbarian,Mage,Rogue,Rogue_Hooded,Vecino}.json sale/m/
 cp ../../web/{portada.jpg,privacidad.html,reglas.html} sale/
+cp -r ../../web/efectos sale/
 python3 - <<'P'
 import re
 s=open('../../web/index.html').read();s=re.sub(r'<title>.*?</title>','<title>Patria Vieja en píxeles</title>',s,count=1)

@@ -26,6 +26,7 @@
 | `web/build.sh` | Une las piezas en `web/index.html`. |
 | `web/index.html` | Archivo armado. **No se edita a mano**: se regenera con `build.sh`. |
 | `web/m/*.json` | Modelos 3D (KayKit, `Vecino`, `OHiggins`; `.glb` en base64 dentro de JSON). |
+| `web/efectos/` | Efectos de batalla: **Effekseer** 1.80.8 para web (licencia MIT, unos 340 KB comprimido) y los efectos propios (`.efk` y sus dibujos). Los efectos son **generados** por `herramientas/efectos/hacer.py`. |
 | `web/privacidad.html`, `web/reglas.html` | Páginas de privacidad y reglas, para niños y apoderados. |
 | `godot/` | El mismo juego en **Godot 4.8**, renderizador *Compatibilidad* (para que ande en web y celular). |
 | `godot/scripts/` | Scripts GDScript, uno por tema. |
@@ -35,6 +36,7 @@
 | `servidor/` | Servidor de salas (Cloudflare Worker, `src/index.js`, `wrangler.toml`). |
 | `herramientas/exportar_datos.js` | Copia los datos de la web a `godot/datos/web.json`. |
 | `herramientas/hornear/` | Copia a Godot lo que se ve en la web: `hornear.sh` (el mundo), `personajes.sh` (personajes y ropa) y `mirador` (el fondo de la creación). |
+| `herramientas/efectos/hacer.py` | Hace los efectos de `web/efectos/` con el editor de Effekseer. |
 | `herramientas/personajes/` | Scripts e imágenes de referencia para aligerar y pintar modelos detallados. |
 | `pruebas/movimiento/` | Arma una copia del juego que parte en el cerro Santa Lucía para probar el movimiento (`build.sh`, sale en `sale/`, no se sube). |
 | `pruebas/edificios/` | Arma una copia del juego para pasear por Santiago y comparar los edificios de antes y de ahora (`build.sh`, sale en `sale/`, no se sube). |
@@ -79,6 +81,7 @@
 | `e_game.js` | Estado de la partida (`S`), bucle del juego, combate, historia, sonido. |
 | `e2_movimiento.js` | Movimiento libre: doble salto, trepar, techos (`cajaT`), planear, viento (`VIENTOS`) y vuelos de aros (`VUELOS`, uno por zona). |
 | `e3_habilidades.js` | Efectos de habilidades y ataques en movimiento. |
+| `e5_efectos.js` | Chispas de sable, humo de cañón, impacto y polvo de caballos con Effekseer: `efecto(nombre,x,y,z)`. Se baja al empezar a jugar. Si no está, si la calidad es Baja o si el equipo va lento, devuelve `null` y se ven los efectos de siempre: **quien la llame debe funcionar igual sin ella**. |
 | `f_ui.js` | HUD, menús, guardado y ranuras. |
 | `f2_creador.js` | Creación de personaje e inventario con el personaje en grande. |
 | `f3_inicio.js` | Menú de inicio, ficha del jugador con medallas, personajes guardados y «Con amigos». |
@@ -135,7 +138,7 @@ Si en la web cambia algo **que se ve**, hay que volver a copiarlo: `herramientas
 Se corre al subir a `main` (o a mano con *workflow_dispatch*):
 
 1. **servidor:** si existe el secreto `CLOUDFLARE_API_TOKEN`, publica `servidor/` con `wrangler deploy` y guarda la dirección `wss://…workers.dev`.
-2. **construir:** descarga Godot 4.8, exporta `godot/` a `build/godot/`, copia `web/index.html`, `privacidad.html`, `reglas.html`, `web/m/` y `web/portada.jpg` a `build/`, y reemplaza `__PV_SERVIDOR__` por la dirección del servidor.
+2. **construir:** descarga Godot 4.8, exporta `godot/` a `build/godot/`, copia `web/index.html`, `privacidad.html`, `reglas.html`, `web/m/`, `web/efectos/` y `web/portada.jpg` a `build/`, y reemplaza `__PV_SERVIDOR__` por la dirección del servidor.
 3. **publicar:** sube `build/` a GitHub Pages.
 
 Ojo: `web/index.html` se publica tal como está en el repo. **Si cambias una pieza y no corres `build.sh`, el cambio no se publica.**

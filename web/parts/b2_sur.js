@@ -161,17 +161,17 @@ function surTick(dt){if(!inSur(pl.z)&&playing)return;for(const p of smokeP){p.t+
   makeHorse(ax-19,az-9,.6,0x6a3e22,5);makeHorse(ax-21,az-4,1.1,0xe8e0d0,6);
 })();
 /* caballos sencillos */
-function makeHorse(x,z,ry,col,k){const g=new THREE.Group();const y=surH(x,z);g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
+function caballo(col){const g=new THREE.Group(),patas=[];
   const mat=new THREE.MeshToonMaterial({color:col,gradientMap:GRAD}),dark=new THREE.MeshToonMaterial({color:0x2a1e18,gradientMap:GRAD});
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.3,6,12),mat);body.rotation.z=Math.PI/2;body.position.y=1.35;body.castShadow=true;g.add(body);
-  for(const [a,b] of [[-.65,-.25],[-.65,.25],[.65,-.25],[.65,.25]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.09,.07,1.15,6),mat);l.position.set(a,.58,b);l.castShadow=true;g.add(l);const hf=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.14,6),dark);hf.position.set(a,.07,b);g.add(hf);}
+  for(const [a,b] of [[-.65,-.25],[-.65,.25],[.65,-.25],[.65,.25]]){const p=new THREE.Group();p.position.set(a,1.15,b);g.add(p);patas.push(p);/* giran desde arriba, para galopar */const l=new THREE.Mesh(new THREE.CylinderGeometry(.09,.07,1.15,6),mat);l.position.y=-.57;l.castShadow=true;p.add(l);const hf=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.14,6),dark);hf.position.y=-1.08;p.add(hf);}
   const head=new THREE.Group();head.position.set(.95,1.6,0);g.add(head);
   const neck=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,.95,8),mat);neck.rotation.z=-.7;neck.position.set(.28,.32,0);head.add(neck);
   const hd=new THREE.Mesh(new THREE.BoxGeometry(.75,.3,.3),mat);hd.position.set(.72,.62,0);hd.rotation.z=-.5;head.add(hd);
   const mane=new THREE.Mesh(new THREE.BoxGeometry(.7,.12,.08),dark);mane.position.set(.18,.58,0);mane.rotation.z=-.7;head.add(mane);
   for(const s of [-.09,.09]){const e=new THREE.Mesh(new THREE.ConeGeometry(.06,.18,4),mat);e.position.set(.5,.86,s);head.add(e);}
-  const tail=new THREE.Mesh(new THREE.ConeGeometry(.12,.9,6),dark);tail.position.set(-1.12,1.05,0);tail.rotation.z=-.45;g.add(tail);
-  HORSES.push({g,head,ph:k*1.7});sAdd(x,z,1.1);}
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(.12,.9,6),dark);tail.position.set(-1.12,1.05,0);tail.rotation.z=-.45;g.add(tail);return {g,head,patas};}
+function makeHorse(x,z,ry,col,k){const {g,head}=caballo(col);g.position.set(x,surH(x,z),z);g.rotation.y=ry;scene.add(g);HORSES.push({g,head,ph:k*1.7});sAdd(x,z,1.1);}
 
 /* ---------- Bosque del sur: araucarias, coigües y canelos ---------- */
 const STREES=[];
